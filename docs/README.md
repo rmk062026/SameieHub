@@ -41,6 +41,7 @@ Disse ble skrevet i samme endring som koden, milepæl for milepæl, og beskriver
 | Dokument | Innhold |
 |---|---|
 | [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md) | Teknologier, valg, dataflyt, øvingsspørsmål og demonstrasjonsplan |
+| [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md) | Mermaid-diagrammer: arkitektur, dataflyt, database, brukerflyt, møter (planlagt), Windows, backup og CI |
 
 ## Møteadministrasjon
 

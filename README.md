@@ -30,6 +30,10 @@ I Windows-versjonen avslutter du med «Avslutt SameieHub» nederst i menyen (ikk
 - Brukerveiledning (installere, starte, sikkerhetskopi, oppdatere, avinstallere, feil): [docs/BRUKERVEILEDNING.md](docs/BRUKERVEILEDNING.md). Installasjonsfilen er **ikke signert**, og veiledningen forklarer hva det betyr.
 - Utgivelsesprosess og sjekkliste: [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md) og [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Windows-versjonen er klar for **intern testing**. Den er ikke prøvd på en ren maskin eller av andre brukere, og er derfor ikke klar for distribusjon.
 
+## Diagrammer og teknisk forklaring
+- [docs/SYSTEM_DIAGRAMS.md](docs/SYSTEM_DIAGRAMS.md): arkitektur, dataflyt, database, brukerflyt, Windows-oppstart, backup og CI.
+- [docs/KODEHODE_TECHNICAL_EXPLANATIONS.md](docs/KODEHODE_TECHNICAL_EXPLANATIONS.md): teknologivalg og begrunnelser.
+
 ## Dokumentasjon
 Se [docs/README.md](docs/README.md) for indeks og anbefalt leserekkefølge. Forklaringer for å forstå og presentere prosjektet: [Prosjektstruktur](docs/PROJECT_STRUCTURE.md), [Arkitekturen forklart](docs/ARCHITECTURE_EXPLAINED.md), [Kodegjennomgang](docs/CODE_WALKTHROUGH.md), [Designbeslutninger](docs/DESIGN_DECISIONS.md), [Mine bidrag](docs/MY_CONTRIBUTIONS.md) og [Presentasjonsguide](docs/PRESENTATION_GUIDE.md).
 
