@@ -23,21 +23,20 @@ public class NavigationConsistencyTests : ChargingUiTestBase
     // Main navigation
 
     [Fact]
-    public void NavMenu_HasTheAgreedOrder_WithTheBackupLinkSeparatedLast_AndNoDashboardOrMeetingEntry()
+    public void NavMenu_HasTheAgreedOrder_WithMeetingsAfterBoardCases_AndTheBackupLinkSeparatedLast()
     {
         var cut = Render<NavMenu>();
 
         var links = cut.FindAll("#main-nav a");
         Assert.Equal(
-            ["Oversikt", "Styresaker", "Oppgaver", "Boenheter", "Elbillading", "Sikkerhetskopi"],
+            ["Oversikt", "Styresaker", "Møter", "Oppgaver", "Boenheter", "Elbillading", "Sikkerhetskopi"],
             links.Select(link => link.TextContent.Trim()).ToList());
         Assert.Equal(
-            ["/", "/styresaker", "/oppgaver", "/boenheter", "/elbillading", "/innstillinger/sikkerhetskopi"],
+            ["/", "/styresaker", "/moter", "/oppgaver", "/boenheter", "/elbillading", "/innstillinger/sikkerhetskopi"],
             links.Select(link => link.GetAttribute("href")).ToList());
         Assert.Contains("nav-separated", links[^1].ClassName);
-        Assert.DoesNotContain("nav-separated", string.Join(" ", links.Take(5).Select(link => link.ClassName)));
+        Assert.DoesNotContain("nav-separated", string.Join(" ", links.Take(6).Select(link => link.ClassName)));
         Assert.DoesNotContain("Dashboard", cut.Markup);
-        Assert.DoesNotContain("møte", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

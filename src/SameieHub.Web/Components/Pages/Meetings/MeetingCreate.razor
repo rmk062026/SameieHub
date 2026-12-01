@@ -1,0 +1,18 @@
+@page "/moter/ny"
+@inject MeetingService MeetingService
+@inject NavigationManager Navigation
+
+<PageTitle>Nytt møte – SameieHub</PageTitle>
+
+<PageHeader Title="Nytt møte" Description="Legg inn møtet først. Agenda og deltakere legger du til etterpå." BackHref="/moter" BackText="Møter" />
+
+<MeetingForm SubmitText="Lagre" OnSave="RegisterAsync" />
+
+@code {
+    private async Task RegisterAsync(MeetingDetails details)
+    {
+        var meeting = await MeetingService.RegisterAsync(details);
+
+        Navigation.NavigateTo($"/moter/{meeting.Id}?status=opprettet");
+    }
+}

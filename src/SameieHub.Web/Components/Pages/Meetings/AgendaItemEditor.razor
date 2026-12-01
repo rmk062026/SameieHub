@@ -1,0 +1,81 @@
+<div class="border rounded p-3 my-2" data-testid="agenda-editor">
+    <label for="@($"item-title-{_key}")" class="form-label">Tittel</label>
+    <input id="@($"item-title-{_key}")" class="form-control item-title" maxlength="@AgendaItem.MaxTitleLength" @bind="_title" />
+    <label for="@($"item-description-{_key}")" class="form-label mt-2">Beskrivelse</label>
+    <textarea id="@($"item-description-{_key}")" class="form-control item-description" rows="2" maxlength="@AgendaItem.MaxDescriptionLength" @bind="_description"></textarea>
+    <div class="row g-2 mt-1">
+        <div class="col-md-4">
+            <label for="@($"item-status-{_key}")" class="form-label">Status</label>
+            <select id="@($"item-status-{_key}")" class="form-select item-status" @bind="_status">
+                @foreach (var status in Enum.GetValues<AgendaItemStatus>())
+                {
+                    <option value="@status">@MeetingText.AgendaStatusText(status)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-8">
+            <label for="@($"item-case-{_key}")" class="form-label">Styresak (valgfritt)</label>
+            <select id="@($"item-case-{_key}")" class="form-select item-case" @bind="_boardCaseId">
+                <option value="">Ingen</option>
+                @foreach (var boardCase in BoardCases)
+                {
+                    <option value="@boardCase.Id">@boardCase.Title</option>
+                }
+            </select>
+        </div>
+    </div>
+    <label for="@($"item-minutes-{_key}")" class="form-label mt-2">Referat for punktet</label>
+    <textarea id="@($"item-minutes-{_key}")" class="form-control item-minutes" rows="3" maxlength="@AgendaItem.MaxMinutesLength" @bind="_minutes"></textarea>
+    <div class="form-actions">
+        <button type="button" class="btn btn-primary btn-sm save-item" @onclick="SaveAsync">@SaveText</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OnCancel">Avbryt</button>
+    </div>
+</div>
+
+@code {
+    private readonly string _key = Guid.NewGuid().ToString("N")[..8];
+    private string _title = string.Empty;
+    private string? _description;
+    private AgendaItemStatus _status = AgendaItemStatus.NotHandled;
+    private string _boardCaseId = string.Empty;
+    private string? _minutes;
+
+    [Parameter]
+    public AgendaItemDetails? Initial { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<BoardCase> BoardCases { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string SaveText { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Func<AgendaItemDetails, Task<bool>> OnSave { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Initial != null)
+        {
+            _title = Initial.Title;
+            _description = Initial.Description;
+            _status = Initial.Status;
+            _boardCaseId = Initial.BoardCaseId?.ToString() ?? string.Empty;
+            _minutes = Initial.Minutes;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await OnSave(new AgendaItemDetails
+        {
+            Title = _title,
+            Description = _description,
+            Status = _status,
+            Minutes = _minutes,
+            BoardCaseId = int.TryParse(_boardCaseId, out var id) ? id : null
+        });
+    }
+}
