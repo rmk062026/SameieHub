@@ -55,6 +55,18 @@ Alt lagres lokalt på maskinen din, ingenting sendes til internett. Mappen er `%
 
 Installasjon, oppdatering og avinstallasjon **endrer ikke** denne mappen.
 
+## Møter
+
+> Møtedelen er ikke med i en utgitt versjon ennå.
+
+1. Gå til **Møter** og velg **Nytt møte**. Fyll inn tittel, type (styremøte eller årsmøte/sameiermøte) og dato.
+2. På møtesiden legger du til **agendapunkter** og **deltakere**. Under hvert punkt kan du skrive referat og legge til **forslag og vedtak** med resultat og stemmetall.
+3. Etter møtet velger du **Marker som gjennomført**, fyller ut referatet og velger **Godkjenn referatet**.
+4. Et godkjent møte er **låst**. Må noe rettes, velger du **Gjenåpne møtet**. Den godkjente versjonen blir liggende, og neste godkjenning lager en ny.
+5. For et vedtatt forslag kan du velge **Lag oppfølgingsoppgave**. Oppgaven vises under **Oppgaver**.
+
+Planlagte møter kan avlyses. Bare planlagte og avlyste møter som aldri har vært godkjent, kan slettes. En styresak som er brukt i et møte, kan ikke slettes. SameieHub sender ikke innkallinger.
+
 ## 5. Sikkerhetskopi og gjenoppretting
 
 - **Lage sikkerhetskopi:** gå til **Sikkerhetskopi** i menyen og velg «Lag og last ned sikkerhetskopi». Du får én fil (`.db`) i nedlastingsmappen. Flytt den til et trygt sted, gjerne på en annen disk. Filen er ikke kryptert og inneholder personopplysninger: ikke send den i vanlig e-post eller legg den i en delt mappe. Lag en kopi jevnlig, og alltid før du gjenoppretter eller oppdaterer.

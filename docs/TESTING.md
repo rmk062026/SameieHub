@@ -164,3 +164,15 @@ Se [ARCHITECTURE.md](ARCHITECTURE.md), «Sikkerhetskontroll av gjenopprettingen 
 - `scripts/Test-InterruptedUpdate.ps1` (15 kontroller, også i CI): en oppdatering som feiler midt i (en programfil holdes åpen) lar programmappen være ufullstendig, men dataene urørt, og samme installasjonsfil repareres. Se `WINDOWS_DISTRIBUTION_PLAN.md`, F.4.
 - `scripts/Build-Release.ps1` kontrollerer selv utgivelsesfilene (ingen database, logg, symbol eller nøkkel, ingen testkroker, riktig versjon, zip med `SameieHub.exe`), og arbeidsflyten `Release build` kontrollerer kontrollsummene og kjører installasjonstesten mot utgivelsesinstallasjonen.
 - Ikke testet (se [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)): ren maskin uten .NET, en annen Windows-bruker, Edge, Firefox, interaktiv veiviser, SmartScreen og skjermleser.
+
+## Møteadministrasjon
+
+| Fil | Tester |
+|---|---|
+| `Domain/MeetingStatusRulesTests` | statusoverganger og redigeringsvern (min del) |
+| `Domain/MeetingTests`, `MeetingPartsTests` | validering av møtet og delene |
+| `Domain/MeetingServiceTests` | tjenesten med fake repository: låsing, versjoner, rekkefølge, oppfølging |
+| `Infrastructure/MeetingPersistenceTests` | ekte SQLite: omstart, fremmednøkler, migrering uten datatap |
+| `Web/MeetingPagesTests` | sidene med bUnit |
+
+Kontrollert i nettleser 1. desember mot en egen, midlertidig database: registrere møte, agendapunkt, vedtak, gjennomføre, oppfølgingsoppgave, godkjenne, og bredde 375 px uten sideveis rulling. **Ikke** kontrollert for hånd: gjenåpning, avlysning, sletting og tastaturbruk (de tre første dekkes av tester), og installasjonspakken med møtedelen utover det CI gjør.

@@ -21,7 +21,7 @@ graph TD
     Infra --> Domain
 ```
 
-1. **Domain** inneholder reglene (`HousingUnit`, `TaskItem`, `MeetingStatusRules` på møtegrenen) og tjenestene. Det vet ingenting om database eller nettleser.
+1. **Domain** inneholder reglene (`HousingUnit`, `TaskItem`, `Meeting` og `MeetingStatusRules` på møtegrenen) og tjenestene. Det vet ingenting om database eller nettleser.
 2. **Infrastructure** lagrer i SQLite med EF Core og implementerer interfacene Domain definerer (`IHousingUnitRepository` → `EfHousingUnitRepository`).
 3. **Web** viser sidene og kaller tjenestene gjennom Dependency Injection.
 4. En arkitekturtest (`DependencyDirectionTests`) passer på at Domain aldri begynner å bruke EF Core eller Blazor.
@@ -59,11 +59,11 @@ Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
 ## 7. Kjente begrensninger
 
-Én bruker og ingen innlogging; ukryptert database; en åpen side følger ikke sesjonsutløpet; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ikke ferdig; ingen endringshistorikk.
+Én bruker og ingen innlogging; ukryptert database; en åpen side følger ikke sesjonsutløpet; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ny, ligger på egen gren og er lite prøvd for hånd; ingen endringshistorikk.
 
 ## 8. Videreutvikling
 
-Ferdig møteadministrasjon (registrering, agenda, referat, vedtak), tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon, brukertest med et styre.
+Møter på oversikten, utskrift av referat, tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon, brukertest med et styre.
 
 ## 9. Øvingsspørsmål
 

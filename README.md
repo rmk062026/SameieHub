@@ -6,6 +6,8 @@ Lokalt administrasjonsprogram for små sameier: oversikt over boenheter, styresa
 
 ![CI](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml/badge.svg)
 
+**Møteadministrasjon:** styremøter og årsmøter med agenda, deltakere, referat, vedtak og oppfølgingsoppgaver er implementert på grenen `feature/meeting-management`, og er ikke utgitt ennå. Se [docs/MEETING_REQUIREMENTS.md](docs/MEETING_REQUIREMENTS.md).
+
 ## Demo
 
 En fiktiv demodatabase (Fiktivdalen Sameie, med ladeanlegg og avstemminger) viser programmet med realistiske data. Dobbeltklikk `scripts\Start-demo.cmd` (oppretter demoen ved behov og åpner nettleseren), eller bruk `.\scripts\demo.ps1 create` og `.\scripts\demo.ps1 start`. Den vanlige databasen berøres aldri. Se [docs/DEMO.md](docs/DEMO.md).

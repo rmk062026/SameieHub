@@ -56,3 +56,7 @@ En oppgave har tittel (obligatorisk), beskrivelse, kategori (Generell eller Vedl
 
 ## Utenfor v1.0
 Økonomi og felleskostnader · flere brukere/innlogging · dokumentarkiv · ekstern tilgang · flere sameier · eksterne integrasjoner · egen modell for carport, kobling til eksternt ladesystem, automatisk avlesning, fjernstyring og fakturering av ladestrøm (elbilladere og målere finnes som egen modell, se Elbillading over).
+
+## Møter
+
+Styremøter og årsmøter/sameiermøter med agenda, deltakere, referat, forslag og vedtak, statuser med låsing og bevarte referatversjoner, og oppfølgingsoppgaver. Kravene står i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md). Implementert på `feature/meeting-management`, ikke utgitt.

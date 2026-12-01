@@ -927,3 +927,13 @@ Den publiserte `SameieHub.exe` bruker alltid beskyttet Windows-modus, og ingen i
 
 ### Avslutning, omstart og Om (M8-5)
 `ShutdownService` (singleton, registrert i `WebAppSetup`) er den eneste veien til å stoppe programmet fra grensesnittet, og den gjør noe bare i Windows-modus. Knappen i sidemenyen (`ShutdownControl`) og pipekommandoen `STOP` bruker den begge. Den planlegger `StopApplication()` etter 1,5 sekunder og varsler alle åpne sider, som bytter innholdet med en melding (`ShutdownNotice` i `MainLayout`). Det finnes ingen HTTP-adresse for dette: forespørselen kommer over Blazor-forbindelsen som tilgangsvakten beskytter. Ved «Avslutt og start på nytt» merker tjenesten at programmet skal starte igjen. `Program.cs` starter da `SameieHub.exe` på nytt (`RestartLaunch`), men først etter at instanssperren og databasen er frigitt, og det nye programmet venter på prosessen og sperren (`--restarted-after=<nummer>`) før en ventende gjenoppretting gjennomføres i den vanlige oppstarten. `AppVersion` leser versjonen fra assemblyen, og `/om` viser den. Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg E.
+
+## Møteadministrasjon
+
+Krav og tabeller står i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md). Lagdelingen er den samme som for de andre modulene: `Meetings`-sidene kaller `MeetingService`, som bruker `IMeetingRepository` (implementert av `EfMeetingRepository`).
+
+- **Én tjeneste for hele møtet.** Agenda, deltakere og vedtak har ingen mening uten møtet, så de har ikke egne tjenester eller repositories. Alternativet, ett par per tabell, ville gitt flere klasser uten egne regler.
+- **Én vei til låsingen.** Alle endringer går gjennom `Meeting.MarkChanged`, som spør `MeetingStatusRules.EnsureCanEdit`. Statusendringer går gjennom `Meeting.ChangeStatus`, som spør `EnsureCanChange`. Dermed finnes reglene bare ett sted.
+- **Referatversjonen er en kopi, ikke en visning.** Ved godkjenning lagres hele møtet som JSON (`MeetingSnapshot`) i samme transaksjon som statusen. Alternativet, å versjonere hver tabell, er mye mer komplisert.
+- **Hver lagring er én transaksjon:** endringen og møtets `UpdatedAt` lagres med ett kall til `SaveChanges`.
+- **Fremmednøkler er `RESTRICT`**, unntatt koblingen mellom vedtak og oppfølgingsoppgave.

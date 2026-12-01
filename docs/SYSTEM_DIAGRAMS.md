@@ -1,8 +1,8 @@
 # SameieHub: systemdiagrammer
 
-Tegnet 1. desember 2026 ut fra koden på `main`. Forklaringene til teknologivalgene står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md). **Heltrukne** bokser og piler er implementert. Alt som er merket **PLANLAGT** (stiplet), finnes ikke i koden ennå. Det gjelder møteadministrasjonen, unntatt statusreglene (se del 5).
+Tegnet 1. desember 2026 ut fra koden på `main`. Forklaringene til teknologivalgene står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md). **Heltrukne** bokser og piler er implementert. Møteadministrasjonen (del 5) finnes på grenen `feature/meeting-management` og er ikke flettet til `main`.
 
-Innhold: [1 Arkitektur](#1-overordnet-systemarkitektur) · [2 Dataflyt](#2-dataflyt-opprette-en-styresak) · [3 Database](#3-databasen-er-diagram) · [4 Brukerflyt](#4-brukerflyt) · [5 Møter](#5-møteadministrasjon-planlagt) · [6 Windows](#6-windows-oppstart-og-tilgang) · [7 Backup](#7-sikkerhetskopiering-og-gjenoppretting) · [8 Test og CI](#8-testing-og-ci)
+Innhold: [1 Arkitektur](#1-overordnet-systemarkitektur) · [2 Dataflyt](#2-dataflyt-opprette-en-styresak) · [3 Database](#3-databasen-er-diagram) · [4 Brukerflyt](#4-brukerflyt) · [5 Møter](#5-møteadministrasjon) · [6 Windows](#6-windows-oppstart-og-tilgang) · [7 Backup](#7-sikkerhetskopiering-og-gjenoppretting) · [8 Test og CI](#8-testing-og-ci)
 
 ---
 
@@ -183,9 +183,8 @@ flowchart LR
     M --> K["Sikkerhetskopi"]
     M --> A["Om SameieHub"]
     M -->|bare Windows-versjonen| X(["Avslutt SameieHub"])
-    P["Møter (PLANLAGT)"]:::planned
+    P["Møter (PLANLAGT)"]
     M -.-> P
-    classDef planned stroke-dasharray: 5 5
 ```
 
 ### 4b. Opprette, redigere og slette (likt mønster)
@@ -214,9 +213,8 @@ flowchart TD
     SD --> OD["Oppgave"]
     SD --> BE
     OD --> SD
-    MD["Møte (PLANLAGT)"]:::planned -.agendapunkt.-> SD
+    MD["Møte (PLANLAGT)"] -.agendapunkt.-> SD
     MD -.oppfølging av vedtak.-> OD
-    classDef planned stroke-dasharray: 5 5
 ```
 
 - **Hvorfor:** samme mønster overalt gjør programmet lett å lære. Adressene forhåndsvelger koblingen (`/oppgaver/ny?styresak=…`).
@@ -225,9 +223,9 @@ flowchart TD
 
 ---
 
-## 5. Møteadministrasjon (PLANLAGT)
+## 5. Møteadministrasjon
 
-**Implementert:** `MeetingStatus` og statusreglene (`MeetingStatusRules`, 44 testtilfeller) på grenen `feature/meeting-management`, commit `73240b1`. **Planlagt:** alt annet i denne delen (møter, agenda, deltakere, referat, vedtak, lagring og sider). Kilde: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+Implementert på `feature/meeting-management`. Statusreglene (`MeetingStatusRules`, 44 testtilfeller, commit `73240b1`) er min del; resten er generert av Claude. Kilde: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
 ### 5a. Statusoverganger (implementert: min del)
 
@@ -250,14 +248,13 @@ I koden heter statusene `Planned`, `Held`, `Approved` og `Cancelled`.
 
 ```mermaid
 flowchart TD
-    Mt["Møte"]:::planned --> Ag["Agendapunkter<br/>Ikke behandlet, Behandlet, Utsatt"]:::planned
-    Mt --> De["Deltakere<br/>rolle, fremmøte, stemmerett"]:::planned
-    Mt --> Re["Samlet referat"]:::planned
-    Ag --> Pr["Referat per punkt"]:::planned
-    Ag --> Ve["Forslag og vedtak<br/>resultat og stemmetall"]:::planned
+    Mt["Møte"] --> Ag["Agendapunkter<br/>Ikke behandlet, Behandlet, Utsatt"]
+    Mt --> De["Deltakere<br/>rolle, fremmøte, stemmerett"]
+    Mt --> Re["Samlet referat"]
+    Ag --> Pr["Referat per punkt"]
+    Ag --> Ve["Forslag og vedtak<br/>resultat og stemmetall"]
     Ve -.valgfritt.-> Sa["Styresak"]
     Ve -.oppfølging.-> Op["Oppgave"]
-    classDef planned stroke-dasharray: 5 5
 ```
 
 ### 5c. Godkjenning, låsing og gjenåpning
@@ -265,8 +262,8 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     actor U as Bruker
-    participant M as Møtet (planlagt)
-    participant V as Referatversjoner (planlagt)
+    participant M as Møtet
+    participant V as Referatversjoner
 
     U->>M: Godkjenn
     M->>M: MeetingStatusRules sjekker overgangen
@@ -278,23 +275,23 @@ sequenceDiagram
     M->>V: lagre versjon 2, versjon 1 beholdes
 ```
 
-### 5d. Planlagt datamodell
+### 5d. Datamodell
 
 ```mermaid
 erDiagram
-    Meetings ||--o{ AgendaItems : planlagt
-    Meetings ||--o{ MeetingAttendees : planlagt
-    Meetings ||--o{ MeetingMinutesVersions : planlagt
-    AgendaItems ||--o{ MeetingDecisions : planlagt
-    BoardCases |o--o{ AgendaItems : planlagt
-    BoardCases |o--o{ MeetingDecisions : planlagt
-    MeetingDecisions ||--o{ DecisionFollowUps : planlagt
-    TaskItems ||--o| DecisionFollowUps : planlagt
+    Meetings ||--o{ AgendaItems : har
+    Meetings ||--o{ MeetingAttendees : har
+    Meetings ||--o{ MeetingMinutesVersions : har
+    AgendaItems ||--o{ MeetingDecisions : har
+    BoardCases |o--o{ AgendaItems : har
+    BoardCases |o--o{ MeetingDecisions : har
+    MeetingDecisions ||--o{ DecisionFollowUps : har
+    TaskItems ||--o| DecisionFollowUps : har
 ```
 
 - **Hvorfor:** bare nye tabeller, så eksisterende data røres ikke. Dagens møtedato og vedtak på styresaker beholdes.
-- **Filer:** `src/SameieHub.Domain/MeetingStatusRules.cs`, `tests/SameieHub.Tests/Domain/MeetingStatusRulesTests.cs` (på møtegrenen).
-- **Slik forklarer jeg det:** «Statusreglene har jeg arbeidet med selv, med veiledning. Resten av møtemodulen er planlagt.»
+- **Filer:** `src/SameieHub.Domain/MeetingStatusRules.cs`, `tests/SameieHub.Tests/Domain/MeetingStatusRulesTests.cs`, `MeetingService.cs`, `EfMeetingRepository.cs`, `Components/Pages/Meetings/`.
+- **Slik forklarer jeg det:** «Statusreglene har jeg arbeidet med selv, med veiledning. Resten av møtemodulen har Claude laget etter mine krav, og den bruker reglene mine.»
 
 ---
 
@@ -417,7 +414,7 @@ flowchart LR
     A["Arkitekturtest"] --> D
 ```
 
-Antall per 1. desember 2026: domene 639, infrastruktur 365, web 496, oppstart 231, arkitektur 2, totalt 1733 på `main` (1777 på møtegrenen, med de 44 testtilfellene for møtestatusene).
+Antall per 1. desember 2026 på møtegrenen: domene 721, infrastruktur 371, web 512, oppstart 231, arkitektur 2, totalt 1837 (1733 på `main`).
 
 ### 8b. GitHub Actions
 

@@ -148,7 +148,7 @@ CREATE TABLE "TaskItems" (
 | Oppstart og Windows | 231 | `AccessGuardTests` | tilgang, oppstart, avslutning |
 | Arkitektur | 2 | `DependencyDirectionTests` | avhengighetsretning |
 
-Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene for møtestatusene er med (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
+Totalt 1733 tester på `main` og 1837 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
 
 - **AAA:** *Arrange* (klargjør), *Act* (én handling), *Assert* (kontroller).
 - **Fake mot mock:** prosjektet bruker håndskrevne **fakes** (`FakeBoardCaseRepository` med `IsFailing`), ingen mock-bibliotek.
@@ -193,7 +193,7 @@ Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene 
 
 ## 19. Møteadministrasjonens datamodell og statusregler
 
-**Status:** statusreglene er ferdige på grenen `feature/meeting-management` (commit `73240b1`). Resten av modulen er planlagt. Krav og datamodell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+**Status:** statusreglene er ferdige på grenen `feature/meeting-management` (commit `73240b1`). Resten av modulen er implementert av Claude på samme gren (ikke flettet til `main`). Krav og datamodell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
 - **Statuser:** Planlagt → Gjennomført → Godkjent, og Avlyst. Godkjente og avlyste møter er låst. Et godkjent møte kan gjenåpnes til Gjennomført.
 - **I koden:** `MeetingStatusRules` har `CanChange`, `EnsureCanChange`, `CanEdit` og `EnsureCanEdit`. `CanChange` bruker `switch` på paret `(from, to)`, og alt som ikke står i listen, gir `false`.
@@ -201,7 +201,7 @@ Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene 
 - **Hvorfor både `Can…` og `Ensure…`:** brukergrensesnittet spør hva som er lov (`Can`), mens handlinger som ikke skal skje, stoppes med et unntak (`Ensure`).
 - **Testene:** 44 testtilfeller med `[Theory]` og `[InlineData]`: alle 16 kombinasjonene, redigeringsreglene, ugyldige verdier og gjenåpning.
 - **Min del:** jeg skrev koden inn i Visual Studio med kodeeksempler og veiledning fra ChatGPT.
-- **Planlagt:** hver godkjenning skal lagre en referatversjon, og nye tabeller skal bare legges til, så eksisterende data beholdes.
+- **Resten av modulen:** hver godkjenning lagrer en referatversjon, og migreringen legger bare til nye tabeller, så eksisterende data beholdes. `Meeting` bruker reglene mine i `MarkChanged` og `ChangeStatus`.
 - **Spørsmål:** *Hva skjer med `(MeetingStatus)99`?* `Enum.IsDefined` er `false`, og metoden kaster `ArgumentOutOfRangeException`.
 
 ## 20. Kjente begrensninger og teknisk gjeld
@@ -215,7 +215,7 @@ Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene 
 | Distribusjon | usignert; ren maskin, annen Windows-bruker og Firefox ikke testet |
 | Dokumentasjon | enkelte eldre dokumenter er utdaterte (se statusmerknaden øverst) |
 
-Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** ferdig møtemodul, tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon og brukertest med et styre.
+Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** møter på oversikten, utskrift av referat, tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon og brukertest med et styre.
 
 ## 21. Arbeidsdeling og bruk av AI
 

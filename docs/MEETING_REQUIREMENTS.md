@@ -1,6 +1,6 @@
 # Møteadministrasjon: krav og datamodell (MM0)
 
-Skrevet 1. desember 2026. Kravene i del 1 er prosjekteierens. Standardvalgene i del 3 er foreslått av Claude for å komme i mål, og kan endres av prosjekteieren før den delen implementeres. Ingen møtetabeller finnes ennå.
+Skrevet 1. desember 2026. Kravene i del 1 er prosjekteierens. Standardvalgene i del 3 er foreslått av Claude for å komme i mål, og kan endres av prosjekteieren før den delen implementeres. **Status 1. desember 2026:** modulen er implementert på grenen `feature/meeting-management` (se del 6). Den er ikke flettet til `main` og ikke utgitt.
 
 **Mål:** en sammenhengende, leveringsklar SameieHub innen **fredag 4. desember 2026**. Få funksjoner som virker, ikke flest mulig.
 
@@ -74,7 +74,7 @@ Alle tider (`CreatedAt`, `UpdatedAt`, `ApprovedAt`) er UTC. `enum` lagres som te
 | Tabell | Felt | Regler |
 |---|---|---|
 | `Meetings` | `Id`, `Type` (`MeetingType`), `Title` (påkrevd, 200), `Date`, `StartTime?`, `Location?` (200), `Status` (`MeetingStatus`), `Minutes?` (samlet referat, 8000), `CreatedAt`, `UpdatedAt` | Ny møte er `Planned` |
-| `AgendaItems` | `Id`, `MeetingId`, `Position`, `Title` (påkrevd, 200), `Description?` (4000), `Status` (`AgendaItemStatus`: `NotHandled`, `Handled`, `Postponed`), `Minutes?` (4000), `BoardCaseId?` | `Position` ≥ 1, unik per møte |
+| `AgendaItems` | `Id`, `MeetingId`, `Position`, `Title` (påkrevd, 200), `Description?` (4000), `Status` (`AgendaItemStatus`: `NotHandled`, `Handled`, `Postponed`), `Minutes?` (4000), `BoardCaseId?` | `Position` ≥ 1, holdes fortløpende av tjenesten (ingen unik indeks, fordi to punkter bytter plass i samme lagring) |
 | `MeetingAttendees` | `Id`, `MeetingId`, `Name` (påkrevd, 100), `Role?` (100), `Attendance` (`NotRegistered`, `Present`, `Absent`, `ByProxy`), `HasVotingRight` | |
 | `MeetingDecisions` | `Id`, `AgendaItemId`, `Proposal` (påkrevd, 4000), `Result` (`NotDecided`, `Adopted`, `Rejected`, `Withdrawn`), `VotesFor?`, `VotesAgainst?`, `VotesAbstained?`, `BoardCaseId?` | Stemmetall ≥ 0 |
 | `MeetingMinutesVersions` | `Id`, `MeetingId`, `VersionNumber`, `ApprovedAt`, `Content` | Unik (`MeetingId`, `VersionNumber`); endres og slettes aldri |
@@ -82,7 +82,7 @@ Alle tider (`CreatedAt`, `UpdatedAt`, `ApprovedAt`) er UTC. `enum` lagres som te
 
 **Fremmednøkler:** alle `RESTRICT`, unntatt `DecisionFollowUps.TaskItemId` og `.MeetingDecisionId` (`CASCADE` av koblingsraden, A13). Sletting av et møte som kan slettes (A11), sletter agenda, deltakere og vedtak i **én transaksjon** i repositoryet.
 
-**Grunntype som lages nå:** `MeetingStatus` (`src/SameieHub.Domain/MeetingStatus.cs`), på grenen `feature/meeting-management`. Øvrige typer og tabeller lages i neste trinn.
+**Migrering:** `AddMeetings` lager bare de seks tabellene over. `Content` i en referatversjon er møtet lagret som JSON (`MeetingSnapshot`), slik det så ut ved godkjenningen.
 
 ## 5. Arbeidsdeling
 
@@ -90,7 +90,26 @@ Alle tider (`CreatedAt`, `UpdatedAt`, `ApprovedAt`) er UTC. `enum` lagres som te
 |---|---|---|
 | MM0: krav og datamodell | Claude (dette dokumentet), godkjennes av eieren | 1. desember |
 | Statusregler, redigeringsvern og xUnit-testene | **Jeg**, med ChatGPT som veileder. Ferdig 1. desember (`73240b1`) | 1.–2. desember |
-| Resten av modulen (entiteter, tjeneste, lagring, migrering, UI, tester) | Claude, **etter ny godkjenning** | 2.–3. desember |
+| Resten av modulen (entiteter, tjeneste, lagring, migrering, UI, tester) | Claude, godkjent 1. desember. Implementert 1. desember | 1.–3. desember |
 | Kontroll, dokumentasjon, innlevering | Begge | 4. desember |
 
 **Kuttrekkefølge ved tidsnød:** først dashbord og demo (A16), så oppfølgingsoppgaver, så stemmetall. Statusregler, referat, agenda, vedtak og bevaring av data kuttes ikke.
+
+## 6. Implementert (1. desember 2026)
+
+Generert av Claude på grenen `feature/meeting-management`, med prosjekteierens godkjenning. `MeetingStatusRules` og testene for den er mine og er ikke endret.
+
+| Del | Hvor |
+|---|---|
+| Entiteter og referatversjon | `src/SameieHub.Domain/Meeting*.cs`, `AgendaItem*.cs`, `Decision*.cs` |
+| Tjeneste og repositorykontrakt | `MeetingService`, `IMeetingRepository` |
+| Lagring og migrering | `EfMeetingRepository`, `AddMeetings` |
+| Sider | `src/SameieHub.Web/Components/Pages/Meetings/`, og «Behandlet i møter» på styresaken |
+
+**Valg tatt under implementeringen (kan endres):**
+
+- Oppfølgingsoppgave kan lages for et **vedtatt** forslag når møtet er **Gjennomført** eller **Godkjent**. Det endrer ikke møtet eller den godkjente versjonen.
+- Oppgaven får vedtakets styresak hvis det ikke er valgt en annen.
+- Fjernes et agendapunkt, fjernes også forslagene under det (etter bekreftelse).
+
+**Ikke gjort:** møter på dashbordet og i demodataene (A16, valgfritt), utskrift og PDF.
