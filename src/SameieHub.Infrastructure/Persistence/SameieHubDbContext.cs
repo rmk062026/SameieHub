@@ -25,6 +25,18 @@ public class SameieHubDbContext : DbContext
 
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
 
+    public DbSet<Meeting> Meetings => Set<Meeting>();
+
+    public DbSet<AgendaItem> AgendaItems => Set<AgendaItem>();
+
+    public DbSet<MeetingAttendee> MeetingAttendees => Set<MeetingAttendee>();
+
+    public DbSet<MeetingDecision> MeetingDecisions => Set<MeetingDecision>();
+
+    public DbSet<MeetingMinutesVersion> MeetingMinutesVersions => Set<MeetingMinutesVersion>();
+
+    public DbSet<DecisionFollowUp> DecisionFollowUps => Set<DecisionFollowUp>();
+
     // SQLite stores DateTime as text without a time zone and EF Core reads it back as Unspecified.
     // Everything we store is UTC, so it is marked as UTC again when it is read.
     private static readonly ValueConverter<DateTime, DateTime> UtcDateTimeConverter =
@@ -41,6 +53,7 @@ public class SameieHubDbContext : DbContext
         ConfigureBoardCase(modelBuilder);
         ConfigureTaskItem(modelBuilder);
         ConfigureCharging(modelBuilder);
+        ConfigureMeetings(modelBuilder);
     }
 
     public const string OneFacilityConstraint = "CK_ChargingFacilities_OneFacility";
@@ -111,6 +124,55 @@ public class SameieHubDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
         reading.HasIndex(entity => new { entity.MeterId, entity.ReadAt }).IsUnique();
         reading.ToTable(table => table.HasCheckConstraint(NonNegativeKwhConstraint, "CAST(\"Kwh\" AS REAL) >= 0"));
+    }
+
+    /// <summary>
+    /// The meeting tables. Foreign keys are restricted, so a board case used in a meeting cannot be deleted. The one exception is the
+    /// follow-up link: deleting the task or the decision removes only the link between them.
+    /// </summary>
+    private static void ConfigureMeetings(ModelBuilder modelBuilder)
+    {
+        var meeting = modelBuilder.Entity<Meeting>();
+        meeting.HasKey(entity => entity.Id);
+        meeting.Ignore(entity => entity.CanBeEdited);
+        meeting.Property(entity => entity.Title).IsRequired();
+        meeting.Property(entity => entity.Type).HasConversion<string>();
+        meeting.Property(entity => entity.Status).HasConversion<string>();
+        meeting.Property(entity => entity.CreatedAt).HasConversion(UtcDateTimeConverter);
+        meeting.Property(entity => entity.UpdatedAt).HasConversion(UtcDateTimeConverter);
+
+        var item = modelBuilder.Entity<AgendaItem>();
+        item.HasKey(entity => entity.Id);
+        item.Property(entity => entity.Title).IsRequired();
+        item.Property(entity => entity.Status).HasConversion<string>();
+        item.HasOne<Meeting>().WithMany().HasForeignKey(entity => entity.MeetingId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne<BoardCase>().WithMany().HasForeignKey(entity => entity.BoardCaseId).OnDelete(DeleteBehavior.Restrict);
+
+        var attendee = modelBuilder.Entity<MeetingAttendee>();
+        attendee.HasKey(entity => entity.Id);
+        attendee.Property(entity => entity.Name).IsRequired();
+        attendee.Property(entity => entity.Attendance).HasConversion<string>();
+        attendee.HasOne<Meeting>().WithMany().HasForeignKey(entity => entity.MeetingId).OnDelete(DeleteBehavior.Restrict);
+
+        var decision = modelBuilder.Entity<MeetingDecision>();
+        decision.HasKey(entity => entity.Id);
+        decision.Property(entity => entity.Proposal).IsRequired();
+        decision.Property(entity => entity.Result).HasConversion<string>();
+        decision.HasOne<AgendaItem>().WithMany().HasForeignKey(entity => entity.AgendaItemId).OnDelete(DeleteBehavior.Restrict);
+        decision.HasOne<BoardCase>().WithMany().HasForeignKey(entity => entity.BoardCaseId).OnDelete(DeleteBehavior.Restrict);
+
+        var version = modelBuilder.Entity<MeetingMinutesVersion>();
+        version.HasKey(entity => entity.Id);
+        version.Property(entity => entity.Content).IsRequired();
+        version.Property(entity => entity.ApprovedAt).HasConversion(UtcDateTimeConverter);
+        version.HasOne<Meeting>().WithMany().HasForeignKey(entity => entity.MeetingId).OnDelete(DeleteBehavior.Restrict);
+        version.HasIndex(entity => new { entity.MeetingId, entity.VersionNumber }).IsUnique();
+
+        var followUp = modelBuilder.Entity<DecisionFollowUp>();
+        followUp.HasKey(entity => new { entity.MeetingDecisionId, entity.TaskItemId });
+        followUp.HasIndex(entity => entity.TaskItemId).IsUnique();
+        followUp.HasOne<MeetingDecision>().WithMany().HasForeignKey(entity => entity.MeetingDecisionId).OnDelete(DeleteBehavior.Cascade);
+        followUp.HasOne<TaskItem>().WithMany().HasForeignKey(entity => entity.TaskItemId).OnDelete(DeleteBehavior.Cascade);
     }
 
     private static void ConfigureBoardCase(ModelBuilder modelBuilder)

@@ -96,7 +96,9 @@ public class BackupTransferTests : IAsyncLifetime
         Assert.Equal(BackupFileStatus.Current, upload.Inspection.Status);
         Assert.Equal(9, upload.Content!.HousingUnits);
         Assert.Equal(1, upload.Content.BoardCases);
-        Assert.Equal(1, upload.Content.Tasks);
+        // The test data has one task of its own and one follow-up task created from a meeting decision.
+        Assert.Equal(2, upload.Content.Tasks);
+        Assert.Equal(1, upload.Content.Meetings);
         Assert.Equal(8, upload.Content.Chargers);
         Assert.Equal(27, upload.Content.MeterReadings);
     }

@@ -28,6 +28,14 @@ internal static class DatabaseTestData
         await database.BoardCases.RegisterDecisionAsync(boardCase.Id, "Vedtatt av styret", new DateOnly(2026, 11, 10));
         await database.Tasks.RegisterAsync(new TaskItemDetails { Title = "Oppgave", HousingUnitId = unit.Id, BoardCaseId = boardCase.Id, AssignedTo = AssignedTo });
 
+        var meeting = await database.Meetings.RegisterAsync(new MeetingDetails { Title = "Styremøte", Date = new DateOnly(2026, 11, 10), StartTime = new TimeOnly(18, 0) });
+        var item = await database.Meetings.AddAgendaItemAsync(meeting.Id, new AgendaItemDetails { Title = "Sak", BoardCaseId = boardCase.Id });
+        var decision = await database.Meetings.AddDecisionAsync(item.Id, new MeetingDecisionDetails { Proposal = "Vedta", Result = DecisionResult.Adopted, VotesFor = 2 });
+        await database.Meetings.AddAttendeeAsync(meeting.Id, new MeetingAttendeeDetails { Name = "Test Deltaker", Attendance = AttendanceStatus.Present, HasVotingRight = true });
+        await database.Meetings.ChangeStatusAsync(meeting.Id, MeetingStatus.Held);
+        await database.Meetings.ChangeStatusAsync(meeting.Id, MeetingStatus.Approved);
+        await database.Meetings.CreateFollowUpAsync(decision.Id, new TaskItemDetails { Title = "Følg opp vedtaket" });
+
         var setup = await ChargingSetup.CreateAsync(database);
         await database.Charging.RegisterReadingSetAsync(setup.Set(60, 0m, ChargingSetup.Same(0m)));
         await database.Charging.RegisterReadingSetAsync(setup.Set(30, 0.001m, ChargingSetup.Same(0.001m)));
