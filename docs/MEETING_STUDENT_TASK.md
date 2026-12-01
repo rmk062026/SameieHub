@@ -48,7 +48,7 @@ public static class MeetingStatusRules
 
 - **Samme status til samme status er ikke en overgang** (`false`). Den som kaller, hopper over kallet når statusen ikke endres.
 - **Redigering:** `Planned` og `Held` kan redigeres. `Approved` og `Cancelled` kan ikke. Et godkjent møte må gjenåpnes først. (Avlyst som «låst» er en antakelse. Vil du ha det annerledes, si fra **før** du skriver testene.)
-- **Ugyldige verdier:** en tallverdi som ikke finnes i `enum`-en (for eksempel `(MeetingStatus)99`), skal i alle fire metodene gi `ArgumentOutOfRangeException`. Det gjelder begge parameterne i `CanChange`.
+- **Ugyldige verdier:** verdiene i `MeetingStatus` starter på 1, som i de andre `enum`-ene. En tallverdi som ikke finnes (for eksempel `default(MeetingStatus)`, altså 0, eller `(MeetingStatus)99`), skal i alle fire metodene gi `ArgumentOutOfRangeException`. Det gjelder begge parameterne i `CanChange`.
 - Meldingene i unntakene er engelske og uten personopplysninger.
 
 ## 4. Testene du skal skrive
