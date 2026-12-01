@@ -89,7 +89,7 @@ Alle tider (`CreatedAt`, `UpdatedAt`, `ApprovedAt`) er UTC. `enum` lagres som te
 | Del | Hvem | Når (forslag) |
 |---|---|---|
 | MM0: krav og datamodell | Claude (dette dokumentet), godkjennes av eieren | 1. desember |
-| Statusregler, redigeringsvern og xUnit-testene | **Studenten**, med ChatGPT | 1.–2. desember |
+| Statusregler, redigeringsvern og xUnit-testene | **Jeg**, med ChatGPT som veileder. Ferdig 1. desember (`73240b1`) | 1.–2. desember |
 | Resten av modulen (entiteter, tjeneste, lagring, migrering, UI, tester) | Claude, **etter ny godkjenning** | 2.–3. desember |
 | Kontroll, dokumentasjon, innlevering | Begge | 4. desember |
 
