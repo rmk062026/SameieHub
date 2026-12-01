@@ -1,6 +1,6 @@
 # SameieHub: systemdiagrammer
 
-Tegnet 1. desember 2026 ut fra koden på `main`. Forklaringene til teknologivalgene står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md). **Heltrukne** bokser og piler er implementert. Alt som er merket **PLANLAGT** (stiplet), finnes ikke i koden ennå: det gjelder møteadministrasjonen.
+Tegnet 1. desember 2026 ut fra koden på `main`. Forklaringene til teknologivalgene står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md). **Heltrukne** bokser og piler er implementert. Alt som er merket **PLANLAGT** (stiplet), finnes ikke i koden ennå. Det gjelder møteadministrasjonen, unntatt statusreglene (se del 5).
 
 Innhold: [1 Arkitektur](#1-overordnet-systemarkitektur) · [2 Dataflyt](#2-dataflyt-opprette-en-styresak) · [3 Database](#3-databasen-er-diagram) · [4 Brukerflyt](#4-brukerflyt) · [5 Møter](#5-møteadministrasjon-planlagt) · [6 Windows](#6-windows-oppstart-og-tilgang) · [7 Backup](#7-sikkerhetskopiering-og-gjenoppretting) · [8 Test og CI](#8-testing-og-ci)
 
@@ -43,7 +43,7 @@ flowchart TD
 - **Viser:** fire prosjekter og hvor databasen ligger.
 - **Hvorfor:** reglene (`Domain`) skal ikke avhenge av database eller nettleser. `DependencyDirectionTests` håndhever det.
 - **Filer:** `SameieHub.slnx`, de fire `.csproj`, `ServiceCollectionExtensions.cs`, `Hosting/WebAppSetup.cs`, `SameieHubDbContext.cs`.
-- **Si:** «Alle avhengigheter peker innover mot domenet. Domenet beskriver hva det trenger med interfaces, og infrastrukturen oppfyller dem.»
+- **Slik forklarer jeg det:** «Alle avhengigheter peker innover mot domenet. Domenet beskriver hva det trenger med interfaces, og infrastrukturen oppfyller dem.»
 
 ---
 
@@ -96,7 +96,7 @@ sequenceDiagram
 - **Viser:** hele veien ned og feilveien opp.
 - **Hvorfor:** domenet er sannheten om reglene; UI oversetter bare feilen til norsk.
 - **Filer:** `BoardCaseForm.razor`, `BoardCaseCreate.razor`, `BoardCaseService.cs`, `BoardCase.cs`, `EfBoardCaseRepository.cs`, `BoardCaseFieldMessages.cs`.
-- **Si:** «Skjemaet sjekker det enkle. Entiteten sjekker alt. Feilen kommer tilbake som et unntak med navnet på feltet.»
+- **Slik forklarer jeg det:** «Skjemaet sjekker det enkle. Entiteten sjekker alt. Feilen kommer tilbake som et unntak med navnet på feltet.»
 
 ---
 
@@ -165,7 +165,7 @@ Databasen har i tillegg egne regler: bare ett ladeanlegg (`CHECK Id = 1`), bare 
 
 - **Hvorfor:** historikk skal aldri forsvinne stille.
 - **Filer:** `SameieHubDbContext.cs` (`ConfigureBoardCase`, `ConfigureTaskItem`, `ConfigureCharging`), `Persistence/Migrations/`.
-- **Si:** «En boenhet med oppgaver kan ikke slettes. Brukeren kan deaktivere den i stedet.»
+- **Slik forklarer jeg det:** «En boenhet med oppgaver kan ikke slettes. Brukeren kan deaktivere den i stedet.»
 
 ---
 
@@ -221,15 +221,15 @@ flowchart TD
 
 - **Hvorfor:** samme mønster overalt gjør programmet lett å lære. Adressene forhåndsvelger koblingen (`/oppgaver/ny?styresak=…`).
 - **Filer:** `Layout/NavMenu.razor`, sidene under `Components/Pages/`.
-- **Si:** «Lærer du én modul, kan du de andre.»
+- **Slik forklarer jeg det:** «Lærer du én modul, kan du de andre.»
 
 ---
 
 ## 5. Møteadministrasjon (PLANLAGT)
 
-**Ingenting i denne delen er implementert**, unntatt `enum`-en `MeetingStatus` på grenen `feature/meeting-management`. Kilde: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md) og [MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md).
+**Implementert:** `MeetingStatus` og statusreglene (`MeetingStatusRules`, 44 testtilfeller) på grenen `feature/meeting-management`, commit `73240b1`. **Planlagt:** alt annet i denne delen (møter, agenda, deltakere, referat, vedtak, lagring og sider). Kilde: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
-### 5a. Statusoverganger (studentens del)
+### 5a. Statusoverganger (implementert: min del)
 
 ```mermaid
 stateDiagram-v2
@@ -269,7 +269,7 @@ sequenceDiagram
     participant V as Referatversjoner (planlagt)
 
     U->>M: Godkjenn
-    M->>M: statusreglene sjekker overgangen
+    M->>M: MeetingStatusRules sjekker overgangen
     M->>V: lagre versjon 1
     Note over M: Endringer nektes (låst)
     U->>M: Gjenåpne (bekreft)
@@ -293,7 +293,8 @@ erDiagram
 ```
 
 - **Hvorfor:** bare nye tabeller, så eksisterende data røres ikke. Dagens møtedato og vedtak på styresaker beholdes.
-- **Si:** «Dette er planen. Statusreglene skriver jeg selv.»
+- **Filer:** `src/SameieHub.Domain/MeetingStatusRules.cs`, `tests/SameieHub.Tests/Domain/MeetingStatusRulesTests.cs` (på møtegrenen).
+- **Slik forklarer jeg det:** «Statusreglene har jeg arbeidet med selv, med veiledning. Resten av møtemodulen er planlagt.»
 
 ---
 
@@ -354,7 +355,7 @@ sequenceDiagram
 ```
 
 - **Filer:** `Program.cs`, `Hosting/WindowsHost.cs`, `WindowsStartup.cs`, `InstanceLock.cs`, `AccessSession.cs`, `AccessGuardMiddleware.cs`, `ShutdownService.cs`, `RestartLaunch.cs`.
-- **Si:** «Programmet er en lokal webserver. Bare nettleseren det selv åpner, får tilgang.»
+- **Slik forklarer jeg det:** «Programmet er en lokal webserver. Bare nettleseren det selv åpner, får tilgang.»
 
 ---
 
@@ -399,7 +400,7 @@ flowchart TD
 
 - **Hvorfor:** en database byttes aldri mens den er i bruk, den gamle slettes ikke, og en avbrutt gjenoppretting oppdages ved neste start.
 - **Filer:** `BackupPage.razor`, `Backup/BackupTransfer.cs`, `Backup/SqliteDatabaseBackup.cs`, `Backup/DatabaseBackupValidator.cs`, `Restore/SqliteDatabaseRestore.cs`, `Restore/BackupFileInspector.cs`.
-- **Si:** «Først klargjør vi og kontrollerer. Byttet skjer ved oppstart, med mulighet til å angre.»
+- **Slik forklarer jeg det:** «Først klargjør vi og kontrollerer. Byttet skjer ved oppstart, med mulighet til å angre.»
 
 ---
 
@@ -416,7 +417,7 @@ flowchart LR
     A["Arkitekturtest"] --> D
 ```
 
-Antall per 1. desember 2026: domene 639, infrastruktur 365, web 496, oppstart 231, arkitektur 2, totalt 1733.
+Antall per 1. desember 2026: domene 639, infrastruktur 365, web 496, oppstart 231, arkitektur 2, totalt 1733 på `main` (1777 på møtegrenen, med de 44 testtilfellene for møtestatusene).
 
 ### 8b. GitHub Actions
 
@@ -430,4 +431,4 @@ flowchart TD
 
 - **Hvorfor:** testene på flere nivåer finner ulike feil, og CI kjører dem på en ren GitHub-maskin.
 - **Filer:** `tests/SameieHub.Tests/`, `.github/workflows/ci.yml`, `release-build.yml`, `scripts/Test-WindowsPackage.ps1`, `Test-Installer.ps1`, `Test-InterruptedUpdate.ps1`.
-- **Si:** «Hver endring bygges og testes automatisk, også selve installasjonsfilen.»
+- **Slik forklarer jeg det:** «Hver endring bygges og testes automatisk, også selve installasjonsfilen.»

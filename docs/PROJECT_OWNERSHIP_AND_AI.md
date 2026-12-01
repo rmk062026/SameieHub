@@ -1,137 +1,133 @@
-# Prosjekteierskap og AI-assistert utvikling
+# Mitt prosjekt: rolle, valg og bruk av AI
 
-Skrevet 1. desember 2026 av Claude Code, ut fra prosjektets dokumenter, Git-historikk og oppdragene i utviklingssamtalene. Dette dokumentet er et **grunnlag**. Prosjekteieren må lese det, rette det som ikke stemmer, og bare presentere det som er riktig.
+## Min rolle i SameieHub
 
-> **Kort sagt:** prosjekteieren har definert hva som skulle bygges, stilt krav, godkjent milepæler og styrt AI-agentene. **Claude Code har skrevet programkoden, testene og dokumentasjonen.** Prosjekteieren har per 1. desember **ikke skrevet noen C#-kode** i programmet. En avgrenset del (statusregler for møter) skal prosjekteieren skrive selv.
+SameieHub er et prosjekt jeg har valgt å utvikle som en del av C#-utdanningen hos Kodehode. Jeg ønsket å lage et program som faktisk kan brukes til å administrere et mindre sameie, og som jeg kan bygge videre på etter utdanningen.
 
-## Hvor sikre er opplysningene
+Jeg har vært kravstiller og prosjekteier. Jeg har bestemt hvilke funksjoner programmet skal ha, hvordan de skal fungere, og hvilke krav som skal stilles til kvalitet og brukervennlighet. Jeg har prioritert rekkefølgen, delt arbeidet i milepæler, godkjent eller endret forslag og prøvd programmet selv. Utviklingen og arkitekturvalgene har jeg styrt med AI som hjelpemiddel.
 
-| Merke | Betyr |
+Målet mitt har vært et fungerende system, samtidig som jeg lærer mer om C#, databaser, testing og hvordan delene i en applikasjon samarbeider.
+
+## Arbeidsdelingen
+
+| Hvem | Hva |
 |---|---|
-| **[Repo]** | Kan etterprøves i repoet (dokument eller commit) |
-| **[Oppdrag]** | Står i et oppdrag eller svar i utviklingssamtalen. Samtalene ligger **ikke** i repoet, så andre kan ikke kontrollere dem uten at eieren viser dem |
-| **[Etterpå]** | Faglig begrunnelse skrevet i ettertid, ikke en historisk beslutning |
+| Jeg | idé, behov og krav, domenekunnskap, prioriteringer, regler for arbeidet, godkjenninger, praktisk utprøving, statusreglene for møter (med veiledning) |
+| Claude Code | det meste av implementeringen: C#- og Razor-kode, tester, migreringer, skript, installasjonsoppsett, CI og dokumentasjon |
+| ChatGPT | sparring og planlegging, gjennomgang av tekniske løsninger, kodeveiledning og kodeeksempler |
 
-**Om Git-historikken:** alle commits har prosjekteierens konto (`rmk062026`) som forfatter, fordi agenten committet fra eierens maskin. Forfatterfeltet viser derfor **ikke** hvem som skrev koden. `Co-Authored-By`-linjen viser AI-bidraget: 108 av 110 commits per 27. november. De to uten er de to første (`27453b3`, `fb713d2`).
+I Git viser linjen `Co-Authored-By` hvilke commits Claude har bidratt til. Forfatterfeltet alene sier ikke hvem som har skrevet koden, fordi Claude Code committer fra min konto.
 
-## 1. Prosjektidé og mål
+## Koden jeg har arbeidet med
 
-- Et lokalt administrasjonsprogram for et lite sameie (selveide boliger i tomannsboliger), med boenheter, styresaker, oppgaver og elbillading. **[Repo]** `CLAUDE.md`, `REQUIREMENTS.md`.
-- Tre formål: Kodehode-innlevering i C#/.NET, et brukbart produkt og et porteføljeprosjekt. **[Repo]** `CLAUDE.md`.
-- Krav fra start: må kunne kjøres uten Visual Studio, SDK og internett; backup er obligatorisk; personopplysninger bare lokalt. **[Repo]** `CLAUDE.md`.
+I møteadministrasjonen hadde jeg en egen kodeoppgave: reglene for hvilke statusoverganger et møte kan ha, og vernet mot å endre godkjente og avlyste møter.
 
-## 2. Roller
-
-| Rolle | Hvem | Hva |
-|---|---|---|
-| Prosjekteier, kravstiller | Eieren | mål, behov, krav, avgrensninger, prioritering, godkjenning |
-| Beslutningstaker | Eieren | godkjenner eller endrer forslag, bestemmer rekkefølge og stoppunkter |
-| Arkitekturansvar | Eieren, med forslag fra AI | vurderer og godkjenner struktur og teknologivalg (`MY_CONTRIBUTIONS.md`, del 3) |
-| Sparring og veiledning | ChatGPT | planlegging, formulering av oppdrag, gjennomgang, undervisning |
-| Implementering | Claude Code | kode, tester, dokumentasjon, manuelle prøver, commits |
-
-«Arkitekturansvarlig» betyr her at eieren **tar ansvaret for og godkjenner** valgene. Det betyr ikke at eieren har funnet på mønstrene eller skrevet dem.
-
-## 3. Hvem tok hvilke beslutninger
-
-| Beslutning | Hvem | Kilde |
-|---|---|---|
-| Teknologistakk (.NET 10, Blazor Server, SQLite, EF Core, xUnit, GitHub Actions) | Eier (diskutert med ChatGPT) | **[Repo]** `CLAUDE.md`, `MY_CONTRIBUTIONS.md` 4 |
-| Tre lag, ingen unødvendige lag eller abstraksjoner | Eier (regel) | **[Repo]** `CLAUDE.md` |
-| Kodestil: enkel C# for en nybegynner | Eier (regel) | **[Repo]** `CLAUDE.md` |
-| Milepælsarbeid med stopp og godkjenning | Eier | **[Repo]** `CLAUDE.md` |
-| To eiere per boenhet | Eier (behov) | **[Repo]** `MY_CONTRIBUTIONS.md` 10; commit `7015801` |
-| Målerstruktur: hovedmåler, to skap, åtte undermålere | Eier (domenekunnskap) | **[Repo]** `MY_CONTRIBUTIONS.md` 6; commit `72bca6c` |
-| Repository per entitet, `IDbContextFactory`, `RESTRICT`, regler i entiteter | Foreslått og implementert av Claude innenfor eierens regler, godkjent gjennom milepæler | **[Repo]** `ARCHITECTURE.md`, `DESIGN_DECISIONS.md` |
-| Redesign av grensesnittet (R0–R7) | Eier godkjente plan | **[Repo]** `REDESIGN_PLAN.md`; commits `12f721e`, `5096640`–`f373965` |
-| Windows-distribusjon: alternativ A, D1–D12 | Eier godkjente med presiseringer | **[Repo]** `WINDOWS_DISTRIBUTION_PLAN.md` (statuslinjen og beslutningstabellen) |
-| Ingen måte å slå av tilgangsvakten i den publiserte filen | Eier gjorde det til krav i M8-4 | **[Oppdrag]**; **[Repo]** vedlegg D.1, commit `5c59b30` |
-| Møtekravene (typer, statuser, referatversjoner) | Eier | **[Oppdrag]** 1. desember; **[Repo]** `MEETING_REQUIREMENTS.md` del 1 |
-| Standardvalgene for møter (A1–A16) | **Foreslått av Claude**, gjelder til eieren endrer dem | **[Repo]** `MEETING_REQUIREMENTS.md` del 3 |
-| Studenten skriver statusreglene selv; tidsbegrenset unntak | Eier | **[Repo]** `CLAUDE.md` |
-
-Mange tekniske detaljvalg (klassenavn, feilhåndtering, testoppsett, skriptene) er tatt av Claude uten at eieren har vurdert dem hver for seg. De er godkjent samlet gjennom milepælsrapporter.
-
-## 4. Teknologivalg og alternativer
-
-Se den fulle tabellen i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md), del 25, som skiller dokumenterte begrunnelser fra dem som er utledet i ettertid. De viktigste:
-
-| Valg | Alternativer nevnt i prosjektet | Begrunnelse i ettertid **[Etterpå]** |
-|---|---|---|
-| Blazor Server | WebAssembly, MAUI/WPF **[Repo]** | ingen API, tjenester brukes direkte |
-| SQLite + EF Core | JSON-filer, SQL Server **[Repo]** | én fil, relasjoner, migreringer |
-| Tre lag | ett prosjekt **[Repo]** | testbare regler |
-| Inno Setup | andre pakkemåter i planen **[Repo]** | installasjon uten administrator |
-
-## 5. Hvordan AI-agentene ble styrt og kontrollert
-
-1. **Faste regler** i `CLAUDE.md`: avgrensninger, kodestil, personvern, testkrav, GitHub-konto, forbud mot nye pakker og lag uten godkjenning. **[Repo]**
-2. **Avgrensede oppdrag** med eksplisitte forbud og stoppunkt («stopp og vent på godkjenning»). **[Oppdrag]**
-3. **Krav om bevis:** build, tester, CI, kontrollrapport, commit-hash. **[Repo]** `CLAUDE.md`
-4. **Krav om ærlighet:** skille mellom testet og ikke testet, ikke kalle noe ferdig som ikke er prøvd. **[Oppdrag]**; **[Repo]** `RELEASE_CHECKLIST.md`
-5. **Uavhengig kontroll:** gjennomgang med ChatGPT og praktisk prøving av programmet. **[Repo]** `MY_CONTRIBUTIONS.md` 9
-6. **Tekniske sperrer:** automatiske tester og CI på hver push, arkitekturtest. **[Repo]**
-
-**Begrensning i kontrollen:** eieren har ikke gått gjennom all kode linje for linje. Testene er skrevet av samme agent som koden.
-
-## 6. Akseptansekriterier, feilfunn og korrigeringer
-
-| Eksempel | Kriterium eller funn | Resultat | Kilde |
-|---|---|---|---|
-| Demodata | ChatGPT fant svak kontroll av databasebane og av komplett seeding; eieren prioriterte retting | rettet | **[Repo]** `MY_CONTRIBUTIONS.md` 9; commit `dbd483a` |
-| Brukeropplevelse | eieren prøvde demoen: lading lå i merknadsfelt, oppstart via PowerShell var tungvint | egen lademodul; dobbeltklikk-start | **[Repo]** `MY_CONTRIBUTIONS.md` 9; commit `62f006b` |
-| Gjenoppretting | uavklart tilstand måtte stoppe programmet | rettet og bevist med sjekksummer | **[Repo]** commit `bba9657` |
-| Windows-sikkerhet (M8-4) | «ingen miljøvariabel skal kunne slå av vakten» | rettet og testet mot installert fil | **[Repo]** vedlegg D, commit `5c59b30` |
-| Ren maskin (D12) | krav før reell distribusjon | **ikke oppfylt**, står åpent | **[Repo]** `RELEASE_CHECKLIST.md` |
-| Sesjonsutløp | funnet i sluttkontrollen; eieren krevde at det ikke ble markert løst | utredet, **ikke løst** | **[Repo]** `WINDOWS_ACCEPTANCE_REPORT.md` 3 |
-| Arbeidsdeling for møter | eieren ville skrive kode selv, deretter tidsbegrenset unntak med reservert del | gjelder til 4. desember | **[Repo]** `CLAUDE.md` |
-
-## 7. Hvilken kode er AI-implementert
-
-**All eksisterende C#- og Razor-kode, alle 1733 tester, migreringene, skriptene, installasjonsoppsettet, CI-arbeidsflytene og dokumentasjonen**, unntatt eventuelle filer fra de to første commitene (opprettet som prosjektfiler). `MeetingStatus` (en `enum` med fire verdier) på møtegrenen er også laget av Claude.
-
-## 8. Hvilken kode har studenten skrevet
-
-**Per 1. desember 2026: ingen.**
-
-Planlagt: `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs` (se [MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md)). Fyll ut **etter** at det er gjort:
-
-| Felt | Fylles ut av eieren |
+| | |
 |---|---|
-| Filer jeg skrev | |
-| Commit-hash | |
-| Antall tester jeg skrev | |
-| Hjelp jeg fikk (forklaringer, hint, kopiert kode) | |
-| Det jeg ikke forstår ennå | |
+| Filer | `src/SameieHub.Domain/MeetingStatusRules.cs`<br>`tests/SameieHub.Tests/Domain/MeetingStatusRulesTests.cs` |
+| Commit | [`73240b1`](https://github.com/rmk062026/SameieHub/commit/73240b1) på grenen `feature/meeting-management` |
+| Tester | 44 beståtte testtilfeller for statusreglene; 1777 av 1777 tester bestått totalt |
+| Bygg | `dotnet build SameieHub.slnx` bestått |
 
-## 9. Hva studenten har lært og kan forklare
+**Hvordan jeg jobbet:** jeg skrev koden inn i Visual Studio med kodeeksempler og faglig veiledning fra ChatGPT, gikk gjennom forklaringene og kjørte testene selv. Løsningen er altså ikke utviklet helt på egen hånd.
 
-Claude kan **ikke** vite hva eieren har lært. Læringsmålene står i `MY_CONTRIBUTIONS.md` del 11, som selv sier at de er mål og ikke en påstand om at alt beherskes. Kryss av **bare** det du kan forklare uten å lese:
+Grunnlaget var laget på forhånd: `enum`-en `MeetingStatus` og en beskrivelse av reglene og testene som skulle dekkes ([MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md)), begge skrevet av Claude. Reglene i beskrivelsen bygger på møtekravene jeg satte.
 
-- [ ] Klasser, objekter, `private set` og konstruktører
-- [ ] Interfaces og Dependency Injection
-- [ ] `async` / `await`
-- [ ] Repository og tjeneste, og hvorfor de er adskilt
-- [ ] EF Core, `DbContext` og migreringer
-- [ ] Fremmednøkler og `RESTRICT`
-- [ ] Hele veien fra klikk til database (diagram 2)
-- [ ] Enhetstest mot integrasjonstest, og Arrange–Act–Assert
-- [ ] Git-gren, pull request og CI
-- [ ] Mine egne statusregler og testene
+**Hva koden viser:**
 
-## 10. Begrensninger og videreutvikling
+- en statisk klasse uten tilstand i domenelaget
+- `switch` på et par av verdier, `(from, to)`
+- forskjellen på `Can…` (svarer) og `Ensure…` (stopper med unntak)
+- kontroll av ugyldige `enum`-verdier med `Enum.IsDefined`
+- `[Theory]` og `[InlineData]` for å teste alle 16 statuskombinasjonene
 
-- **Programmet:** én bruker, ingen innlogging, ukryptert database, kjent sesjonsbegrensning, usignert installasjon, ikke prøvd på ren maskin eller av ekte brukere.
-- **Arbeidsmåten:** rask fremdrift ga mye kode eieren må lære i etterkant (`MY_CONTRIBUTIONS.md` 13). Eldre dokumenter er delvis utdaterte.
-- **Videre:** ferdigstille møtemodulen, binde forbindelser til sesjonen, teste på ren maskin, signere installasjonen, brukerteste med et styre, mer egenskrevet kode.
+## Valg jeg har tatt
 
-## 11. Forslag til kort presentasjon (2–3 minutter)
+### Bestemt av meg
 
-> «SameieHub er et lokalt program for et lite sameie, med boenheter, styresaker, oppgaver og elbillading.
-> Jeg har vært prosjekteier: jeg har bestemt hva som skulle bygges, satt regler for hvordan, godkjent hver milepæl og prøvd resultatet. Kunnskapen om det fysiske ladeanlegget er min.
-> Koden er skrevet av en AI-agent, Claude Code. Jeg har brukt ChatGPT til planlegging og forklaringer.
-> Kontrollen har vært faste regler, automatiske tester, CI og krav om å si hva som ikke er testet. Det fant blant annet en vei rundt tilgangsvernet, som ble tettet, og en svakhet ved sesjonsutløp, som fortsatt står åpen.
-> Selv har jeg skrevet … *(bare det som er sant)*.
-> Det viktigste jeg har lært er …»
+| Valg | Kilde |
+|---|---|
+| Hva programmet skal dekke, og hva som er utenfor første versjon | `CLAUDE.md`, `REQUIREMENTS.md` |
+| Lokalt program som skal kunne kjøres uten utviklerverktøy og internett, med backup | `CLAUDE.md` |
+| Personopplysninger bare i den lokale databasen | `CLAUDE.md` |
+| Enkel arkitektur uten unødvendige lag, og kode en C#-student kan forstå | `CLAUDE.md` |
+| Milepælsarbeid med stopp og godkjenning | `CLAUDE.md` |
+| To eiere per boenhet | `MY_CONTRIBUTIONS.md`, commit `7015801` |
+| Målerstrukturen for elbillading (hovedmåler, to skap, åtte undermålere) | `MY_CONTRIBUTIONS.md`, commit `72bca6c` |
+| At den publiserte versjonen ikke skal kunne slå av tilgangsvernet | `WINDOWS_DISTRIBUTION_PLAN.md`, vedlegg D |
+| Møtekravene: møtetyper, statuser, referatversjoner og vedtak | `MEETING_REQUIREMENTS.md`, del 1 |
 
-**Ikke si:** «jeg har programmert SameieHub», «jeg designet arkitekturen alene» eller «alt er testet».
+Teknologistakken (C#/.NET 10, Blazor Server, SQLite, EF Core, xUnit og GitHub Actions) kom jeg frem til gjennom diskusjoner med ChatGPT (`MY_CONTRIBUTIONS.md`, del 4).
+
+### Foreslått av AI og godkjent av meg
+
+| Løsning | Hvorfor den er nyttig |
+|---|---|
+| Et repository-interface per entitet | domenet kan testes uten database |
+| `IDbContextFactory` med en kortlevd `DbContext` | en Blazor-forbindelse lever lenge |
+| `ON DELETE RESTRICT` | data slettes aldri stille |
+| Regler i entitetene, `private set` | ett sted per regel |
+| UTC for tidspunkt, `DateOnly` for datoer | riktig også ved sommertid |
+| Engangskode og sesjonscookie i Windows-versjonen | bare min egen nettleser får tilgang |
+| Backup med SQLites egen funksjon og gjenoppretting ved oppstart | databasen byttes aldri mens den er i bruk |
+| Standardvalgene for møter (A1–A16) | gjør kravene konkrete nok til å bygge |
+
+Mange mindre detaljvalg (klassenavn, testoppsett, skript) har Claude tatt uten at jeg har vurdert dem hver for seg. Dem har jeg godkjent samlet gjennom kontrollrapportene.
+
+Begrunnelser og alternativer står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md).
+
+## Hvordan jeg har styrt og kontrollert AI
+
+- **Faste regler** i `CLAUDE.md`: avgrensninger, kodestil, personvern, testkrav og GitHub-rutiner. Ingen nye pakker eller lag uten godkjenning.
+- **Avgrensede oppdrag** med stoppunkt, der jeg godkjenner før neste steg.
+- **Krav om bevis:** bygg, tester, CI, kontrollrapport og commit-hash.
+- **Skille mellom testet og ikke testet**, se `RELEASE_CHECKLIST.md`.
+- **Gjennomgang med ChatGPT** og praktisk utprøving.
+- **Automatiske tester og CI** på hver push, og en test som vokter arkitekturen.
+
+Oppdragene mine ble gitt i samtaler som ikke ligger i repoet. Det som kan kontrolleres her, er reglene, dokumentene, commit-historikken og CI.
+
+## Eksempler på feilfunn og forbedringer
+
+| Hva | Hva jeg gjorde | Kilde |
+|---|---|---|
+| Svak kontroll av demodatabasen, funnet i en gjennomgang med ChatGPT | prioriterte retting før videre arbeid | commit `dbd483a` |
+| Elbillading gjemt i merknadsfeltet, og tungvint oppstart, oppdaget da jeg prøvde demoen | ba om en egen modul og enklere oppstart | commit `72bca6c`, `62f006b` |
+| En vei rundt tilgangsvernet i Windows-versjonen | gjorde det til krav å tette den | commit `5c59b30` |
+| En åpen side beholder tilgang etter at sesjonen er utløpt | krevde at det skulle stå som uløst til det faktisk er løst | `WINDOWS_ACCEPTANCE_REPORT.md`, del 3 |
+
+## Læringsmål
+
+Dette er områdene jeg arbeider med og skal kunne forklare:
+
+- klasser, objekter, `private set` og konstruktører
+- interfaces og Dependency Injection
+- `async` og `await`
+- tjenester og repositories
+- EF Core, `DbContext`, migreringer og fremmednøkler
+- dataflyten fra klikk til database
+- enhetstester, integrasjonstester og Arrange–Act–Assert
+- Git-grener, pull requests og CI
+- statusreglene for møter og testene av dem
+
+## Kjente begrensninger
+
+- Én bruker, ingen innlogging, og databasen er ikke kryptert.
+- En åpen forbindelse følger ikke sesjonsutløpet.
+- Installasjonsfilen er ikke signert, og programmet er ikke prøvd på en ren Windows-maskin eller av andre brukere.
+- Møteadministrasjonen er ikke ferdig: statusreglene finnes, men møter kan ikke registreres ennå.
+- Jeg har skrevet en liten del av koden og har mer å lære av resten.
+
+## Videreutvikling
+
+Ferdigstille møteadministrasjonen, binde hver forbindelse til sesjonen, teste på ren maskin, signere installasjonen, prøve programmet med et styre, og skrive mer av koden selv.
+
+## Kort presentasjon (2–3 minutter)
+
+> «SameieHub er et lokalt program for et lite sameie, med boenheter, styresaker, oppgaver og elbillading. Jeg laget det som C#-prosjekt hos Kodehode, og jeg ønsker å bruke det videre.
+>
+> Jeg har bestemt hva programmet skal gjøre, satt regler for hvordan det skal bygges, godkjent hver milepæl og prøvd resultatet. Kunnskapen om ladeanlegget kommer fra meg.
+>
+> Det meste av koden er skrevet av Claude Code, og jeg har brukt ChatGPT til planlegging og veiledning. Selv har jeg arbeidet med statusreglene for møter og testene til dem, med kodeeksempler og veiledning fra ChatGPT.
+>
+> Kvaliteten har jeg kontrollert med faste regler, automatiske tester og CI. Det har avdekket svakheter, noen er rettet, og noen står fortsatt som kjente begrensninger.»

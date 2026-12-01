@@ -1,8 +1,8 @@
-# SameieHub: teknisk forklaringsguide for Kodehode
+# SameieHub: mine tekniske forklaringer
 
-Skrevet 1. desember 2026 ut fra koden på `main`. Målet er at du skal kunne **forklare** teknologiene og valgene, ikke lære svar utenat. Les koden som det vises til, og si det med egne ord. Diagrammene står i [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md).
+Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare dem under presentasjonen. Alt viser til faktisk kode. Diagrammene står i [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md), og arbeidsdelingen mellom meg og AI-verktøyene i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
 
-## Slik leser du begrunnelsene
+## Slik leser jeg begrunnelsene
 
 | Merke | Betyr |
 |---|---|
@@ -10,20 +10,18 @@ Skrevet 1. desember 2026 ut fra koden på `main`. Målet er at du skal kunne **f
 | **[Utledet]** | Faglig begrunnelse som følger av koden og arkitekturen. Det er **ikke** en påstand om hva noen tenkte da valget ble gjort |
 | **[Mulig alternativ]** | Noe man kunne valgt. Det sies **ikke** at det ble vurdert, med mindre det står |
 
-> **Ærlighet først.** Nesten all kode, alle tester og all dokumentasjon er skrevet av Claude Code (AI). Se del 24. Si aldri «jeg skrev» om noe du ikke har skrevet. Si heller «løsningen gjør», «prosjektet bruker» og «jeg bestemte» når det er sant.
-
-**Statusmerknad:** `DESIGN_DECISIONS.md`, `PRESENTATION_GUIDE.md` og `MY_CONTRIBUTIONS.md` ble skrevet før backup, gjenoppretting og Windows-versjonen var ferdige. Utsagn der om at de «ikke er laget» er utdaterte.
+> Noen eldre dokumenter (`DESIGN_DECISIONS.md` og `MY_CONTRIBUTIONS.md`) ble skrevet før backup, gjenoppretting og Windows-versjonen var ferdige. Der de sier at dette ikke er laget, er det utdatert.
 
 ---
 
 ## 1. C# og .NET 10
 
 - **Hva:** C# er et sterkt typet, objektorientert språk. .NET er kjøretiden og bibliotekene. Prosjektet retter seg mot `net10.0`.
-- **Hvorfor:** **[Dokumentert]** `CLAUDE.md` og `DESIGN_DECISIONS.md` 1: stakken er valgt, og prosjektet er en Kodehode-innlevering der eieren lærer C#/.NET.
+- **Hvorfor:** **[Dokumentert]** `CLAUDE.md` og `DESIGN_DECISIONS.md` 1: stakken er valgt, og prosjektet er en Kodehode-innlevering der jeg lærer C#/.NET.
 - **[Mulig alternativ]** Java, Python eller JavaScript/Node.
 - **Fordeler:** feil fanges ved bygging; språk, web, database og test henger sammen. **Ulemper:** programmet trenger .NET-kjøretiden, derfor publiseres det *self-contained* (ca. 125 MB mappe, 40 MB installasjonsfil).
 - **I koden:** alle `.csproj`; `<Nullable>enable</Nullable>`.
-- **Muntlig:** «Jeg valgte C#/.NET fordi det er det jeg lærer, og alt fra database til nettleser kan skrives i samme språk.»
+- **Fremfor alternativene:** jeg lærer C# på Kodehode, og alt fra database til nettleser kan skrives i samme språk.
 - **Spørsmål:** *Hva er forskjellen på kompilering og kjøring i .NET?* C# kompileres til mellomkode (IL), som kjøretiden (CLR) oversetter til maskinkode når programmet kjører.
 
 ## 2. OOP: klasser, objekter, konstruktører, innkapsling og interfaces
@@ -33,7 +31,7 @@ Skrevet 1. desember 2026 ut fra koden på `main`. Målet er at du skal kunne **f
 - **[Mulig alternativ]** «Anemiske» dataklasser med reglene i tjenester eller i UI.
 - **Fordeler:** ett sted per regel. **Ulemper:** mer kode enn rene dataklasser.
 - **I koden:** `BoardCase` (konstruktør, `UpdateDetails`, `ChangeStatus`); `IBoardCaseRepository` implementeres av `EfBoardCaseRepository` og `FakeBoardCaseRepository`.
-- **Muntlig:** «Man kan ikke lage en styresak uten tittel, fordi konstruktøren kaller `UpdateDetails`, som validerer.»
+- **Slik forklarer jeg det:** «Man kan ikke lage en styresak uten tittel, fordi konstruktøren kaller `UpdateDetails`, som validerer.»
 - **Spørsmål:** *Hvorfor har `BoardCase` en privat, tom konstruktør?* EF Core trenger den for å bygge objektet fra databasen; ingen andre kan bruke den.
 
 ## 3. `public`, `private`, properties, `get` og `set`
@@ -42,7 +40,7 @@ Skrevet 1. desember 2026 ut fra koden på `main`. Målet er at du skal kunne **f
 - **Hvorfor:** **[Utledet]** `public string Title { get; private set; }` lar alle lese, men bare entiteten endre.
 - **I koden:** alle entiteter; `internal` brukes for hjelpeklasser som bare `Domain` skal se (`TextRules`), og for `Hosting/` i `Web` (testprosjektet får tilgang med `InternalsVisibleTo`).
 - **[Mulig alternativ]** offentlige `set` (enklere, men da kan hvem som helst lage ugyldige objekter).
-- **Muntlig:** «`private set` gjør at status bare kan endres gjennom `ChangeStatus`, som sjekker regelen.»
+- **Slik forklarer jeg det:** «`private set` gjør at status bare kan endres gjennom `ChangeStatus`, som sjekker regelen.»
 - **Spørsmål:** *Forskjellen på `set` og `init`?* `init` kan bare settes når objektet lages (brukt i `BoardCaseDetails`).
 
 ## 4. `enum`, `record`, nullable typer og unntak
@@ -60,22 +58,24 @@ Skrevet 1. desember 2026 ut fra koden på `main`. Målet er at du skal kunne **f
 - **Hvorfor:** **[Dokumentert]** `CLAUDE.md`: async/await for I/O. **[Utledet]** Blazor Server deler tråder mellom forbindelser, så blokkering gir treg respons.
 - **I koden:** alle repository-metoder; `BoardCaseService.RegisterAsync`. Metoder som bare videresender, returnerer `Task` uten `async` (`GetByIdAsync`).
 - **Unngå:** `.Result` og `.Wait()` (kan gi vranglås og skjuler unntak).
-- **Muntlig:** «Mens databasen jobber, kan serveren gjøre andre ting.»
+- **Slik forklarer jeg det:** «Mens databasen jobber, kan serveren gjøre andre ting.»
 - **Spørsmål:** *Er `async` det samme som flere tråder?* Nei. Det handler om å ikke holde en tråd opptatt mens man venter.
 
 ## 6. Blazor Server og komponenter
 
 - **Hva:** brukergrensesnitt skrevet i Razor (HTML + C#). Koden kjører på serveren, og endringer sendes til nettleseren over en vedvarende forbindelse (en «krets»).
 - **Hvorfor:** **[Dokumentert]** (`ARCHITECTURE.md`, «Beslutninger»; alternativene WebAssembly og MAUI/WPF): «Én lokal prosess, ingen API, enklest å pakke».
+- **Fremfor alternativene:** WebAssembly ville trengt et eget API mot databasen, og WPF/MAUI ville gitt et annet grensesnittspråk (XAML). Med Blazor Server holder det med ett program.
 - **Fordeler:** komponentene kan bruke tjenestene direkte; testbar med bUnit. **Ulemper:** krever forbindelsen (brytes den, vises gjenkoblingsdialogen); programmet er en lokal webserver; et kjent hull om sesjonsutløp (del 22).
 - **I koden:** `Components/Pages/BoardCases/BoardCaseCreate.razor`, `BoardCaseForm.razor`; `[Parameter]`, `[SupplyParameterFromQuery]`, `OnInitializedAsync`, `EditForm`; `App.razor` bruker interaktiv rendering **uten prerender**.
-- **Muntlig:** «Når du klikker, sendes klikket til serveren, C#-koden kjører, og bare det som endret seg på siden oppdateres.»
+- **Slik forklarer jeg det:** «Når du klikker, sendes klikket til serveren, C#-koden kjører, og bare det som endret seg på siden oppdateres.»
 - **Spørsmål:** *Hva er forskjellen på Blazor Server og WebAssembly?* Server kjører koden på serveren; WebAssembly kjører den i nettleseren og ville trengt et API mot databasen.
 
 ## 7. SQLite, relasjonsdatabaser, SQL, fremmednøkler og integritet
 
 - **Hva:** en relasjonsdatabase lagrer tabeller med rader; en **primærnøkkel** identifiserer en rad; en **fremmednøkkel** peker til en rad i en annen tabell. SQLite er en database i én fil.
 - **Hvorfor:** **[Dokumentert]** (`ARCHITECTURE.md`): alternativer JSON-filer og SQL Server; «Én fil å sikkerhetskopiere, ingen server, relasjoner og migreringer».
+- **Fremfor alternativene:** JSON-filer gir ingen relasjoner eller fremmednøkler, og SQL Server krever en server som brukeren må drifte.
 - **Skjemaet** (generert av migreringene):
 
 ```sql
@@ -110,7 +110,7 @@ CREATE TABLE "TaskItems" (
 - **Hvorfor:** **[Dokumentert]** `ARCHITECTURE.md`: «Nok separasjon til å teste regler uten UI/DB, uten overarkitektur».
 - **I koden:** prosjektreferansene i `.csproj`; `DependencyDirectionTests` stopper bygget hvis `Domain` får EF Core eller Blazor.
 - **[Mulig alternativ]** ett prosjekt (raskere, men regler blandes med UI/EF) eller flere lag (overarkitektur).
-- **Muntlig:** «Reglene bestemmer ikke hvor data lagres. Lagringen retter seg etter reglene.»
+- **Slik forklarer jeg det:** «Reglene bestemmer ikke hvor data lagres. Lagringen retter seg etter reglene.»
 - **Spørsmål:** *Hvordan kan Domain bruke databasen uten å referere den?* Domain definerer interfacet, Infrastructure implementerer det, og DI kobler dem.
 
 ## 10. Repository Pattern og Dependency Injection
@@ -148,7 +148,7 @@ CREATE TABLE "TaskItems" (
 | Oppstart og Windows | 231 | `AccessGuardTests` | tilgang, oppstart, avslutning |
 | Arkitektur | 2 | `DependencyDirectionTests` | avhengighetsretning |
 
-Totalt 1733 tester (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
+Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene for møtestatusene er med (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
 
 - **AAA:** *Arrange* (klargjør), *Act* (én handling), *Assert* (kontroller).
 - **Fake mot mock:** prosjektet bruker håndskrevne **fakes** (`FakeBoardCaseRepository` med `IsFailing`), ingen mock-bibliotek.
@@ -158,7 +158,7 @@ Totalt 1733 tester (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de
 
 - **TDD:** test først, se den feile av riktig grunn, implementer, grønn, rydd. **[Dokumentert]** `CLAUDE.md`.
 - **Isolasjon:** hver SQLite-test får en egen database i en unik midlertidig mappe (`SqliteTestDatabase`); tiden styres av `ManualTimeProvider`; testene rører aldri brukerens database.
-- **Ærlig:** at testene finnes, beviser ikke at TDD ble fulgt i hvert tilfelle. AI-agenten skrev dem.
+- **Forbehold:** at testene finnes, beviser ikke at TDD ble fulgt i hver del.
 - **Spørsmål:** *Hva er en ustabil («flaky») test?* En som iblant feiler uten at koden er endret. Prosjektet har hatt noen (parallelle tester og delte SQLite-pooler), og de ble rettet.
 
 ## 15. Git, grener, pull requests og GitHub Actions
@@ -191,15 +191,20 @@ Totalt 1733 tester (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de
 - **[Mulig alternativ]** kopiere filen direkte (kan gi en ufullstendig kopi med WAL), eller eksport til tekst.
 - **Ulempe:** krever omstart; backupfilen er ukryptert.
 
-## 19. Møteadministrasjonens datamodell og statusregler (planlagt)
+## 19. Møteadministrasjonens datamodell og statusregler
 
-**Ikke implementert ennå.** Krav og modell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md). Statusregler (studentens del): [MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md).
+**Status:** statusreglene er ferdige på grenen `feature/meeting-management` (commit `73240b1`). Resten av modulen er planlagt. Krav og datamodell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
-- Statuser: Planlagt → Gjennomført → Godkjent, og Avlyst. Godkjente møter er låst til de gjenåpnes; hver godkjenning lagrer en referatversjon.
-- Nye tabeller bare som **tillegg**; dagens `MeetingDate` og vedtak på styresaker beholdes.
-- **Hvorfor egne reglersklasse [Utledet]:** statusreglene har ingen tilstand og kan testes helt alene.
+- **Statuser:** Planlagt → Gjennomført → Godkjent, og Avlyst. Godkjente og avlyste møter er låst. Et godkjent møte kan gjenåpnes til Gjennomført.
+- **I koden:** `MeetingStatusRules` har `CanChange`, `EnsureCanChange`, `CanEdit` og `EnsureCanEdit`. `CanChange` bruker `switch` på paret `(from, to)`, og alt som ikke står i listen, gir `false`.
+- **Hvorfor en egen statisk klasse:** reglene har ingen tilstand og trenger ingen database, så de kan testes helt alene.
+- **Hvorfor både `Can…` og `Ensure…`:** brukergrensesnittet spør hva som er lov (`Can`), mens handlinger som ikke skal skje, stoppes med et unntak (`Ensure`).
+- **Testene:** 44 testtilfeller med `[Theory]` og `[InlineData]`: alle 16 kombinasjonene, redigeringsreglene, ugyldige verdier og gjenåpning.
+- **Min del:** jeg skrev koden inn i Visual Studio med kodeeksempler og veiledning fra ChatGPT.
+- **Planlagt:** hver godkjenning skal lagre en referatversjon, og nye tabeller skal bare legges til, så eksisterende data beholdes.
+- **Spørsmål:** *Hva skjer med `(MeetingStatus)99`?* `Enum.IsDefined` er `false`, og metoden kaster `ArgumentOutOfRangeException`.
 
-## 20. Teknisk gjeld og kjente begrensninger
+## 20. Kjente begrensninger og teknisk gjeld
 
 | Område | Begrensning |
 |---|---|
@@ -210,18 +215,15 @@ Totalt 1733 tester (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de
 | Distribusjon | usignert; ren maskin, annen Windows-bruker og Firefox ikke testet |
 | Dokumentasjon | enkelte eldre dokumenter er utdaterte (se statusmerknaden øverst) |
 
-Teknisk gjeld er snarveier man bør betale tilbake senere. Å kunne nevne den viser forståelse.
+Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** ferdig møtemodul, tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon og brukertest med et styre.
 
-## 21. AI-bruk og dokumentasjon av bidrag
+## 21. Arbeidsdeling og bruk av AI
 
-- Claude Code har implementert programmet; ChatGPT er brukt til planlegging, gjennomgang og veiledning (`MY_CONTRIBUTIONS.md`).
-- Commits med AI-bidrag har linjen `Co-Authored-By`. 108 av 110 commits før 1. desember hadde den; de to uten er de aller første filene som ble opprettet.
-- **Det finnes per i dag ingen produksjonskode skrevet av prosjekteieren.** Det endres når statusreglene for møter er skrevet (`CLAUDE.md`, «Opphav til kode»).
-- Eierens bidrag etter egne dokumenter: idé, behov, krav, domenekunnskap (blant annet det fysiske ladeanlegget), prioriteringer, godkjenninger, praktisk testing.
+Jeg har bestemt krav og prioriteringer og godkjent løsningene. Claude Code har implementert det meste, og ChatGPT har veiledet. Min egen kodedel er statusreglene for møter. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Hele fordelingen står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
 
-## 22. Hvis læreren spør om det du ikke vet
+## 22. Når jeg ikke vet svaret
 
-Si: «Det må jeg se i koden», åpne filen og les. Eller «Det vet jeg ikke sikkert, men jeg tror … fordi …». Det er bedre enn å gjette selvsikkert.
+Jeg sier «det må jeg se i koden», åpner filen og leser. Eller: «Det vet jeg ikke sikkert, men jeg tror … fordi …».
 
 ---
 
@@ -243,17 +245,11 @@ Sekvensdiagrammet står i [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md), diagram 2.
 
 ---
 
-## 24. Hva du selv har skrevet (oppdater før innlevering)
+## 24. Koden jeg har arbeidet med
 
-**Per 1. desember 2026: ingen C#-kode i programmet.** Når møtereglene er skrevet og committet av deg, kan du si:
+> «Jeg har arbeidet med `MeetingStatusRules` og testene i `MeetingStatusRulesTests`: reglene for hvilke statusoverganger et møte kan ha, og vernet mot å endre godkjente og avlyste møter. Jeg skrev koden inn i Visual Studio med kodeeksempler og veiledning fra ChatGPT, gikk gjennom forklaringene og kjørte testene. Det meste av resten av programmet er skrevet av Claude Code etter mine krav og godkjenninger.»
 
-> «Jeg har selv skrevet `MeetingStatusRules` og testene i `MeetingStatusRulesTests`: reglene for hvilke statusoverganger et møte kan ha, og vernet mot å endre godkjente møter. Resten av programmet er skrevet av Claude Code etter krav og godkjenninger fra meg, og ChatGPT har veiledet.»
-
-Si det **bare** hvis det er sant. Brukte du kopiert kode fra ChatGPT, nevn det. Fyll ut:
-
-- Filer jeg skrev: …
-- Commit(s): …
-- Det jeg fikk hjelp til: …
+Commit `73240b1` på `feature/meeting-management`. 44 beståtte testtilfeller, 1777 av 1777 totalt.
 
 ---
 
@@ -275,7 +271,7 @@ Si det **bare** hvis det er sant. Brukte du kopiert kode fra ChatGPT, nevn det. 
 | Gjenoppretting ved oppstart | `ARCHITECTURE.md`/M5 | filen er ikke i bruk | bytte mens programmet kjører |
 | Self-contained + Inno Setup | uten SDK/internett; plan med alternativer | enkel for brukeren | MSIX, MSI, bare zip |
 | Engangskode og cookie | D4 før distribusjon | uten innlogging | passord, ingen vern |
-| Studenten skriver statusregler | tidsbegrenset unntak i `CLAUDE.md` | en reell, avgrenset del | hele modulen selv eller bare AI |
+| Jeg skriver statusreglene selv | tidsbegrenset unntak i `CLAUDE.md` | en reell, avgrenset del | hele modulen selv eller bare AI |
 
 Alternativer i siste kolonne er **ikke** påstander om at de ble vurdert, unntatt der det står.
 
@@ -318,9 +314,9 @@ Alternativer i siste kolonne er **ikke** påstander om at de ble vurdert, unntat
 25. **Hvorfor ikke bare stole på 127.0.0.1?** Andre nettsider og programmer på maskinen kan nå porten; derfor kode, cookie og `Origin`-kontroll.
 26. **Hva ville du endret for flere brukere?** Innlogging, tilgangsstyring, samtidighetskontroll, sannsynligvis en serverdatabase og kryptert trafikk.
 27. **Fakes kan lyve. Hvordan vet dere at databasekoden virker?** Egne tester mot ekte SQLite for lagring, relasjoner og migreringer.
-28. **Hvordan vet du at AI-generert kode er riktig?** Ikke fullt ut. Jeg bruker krav, tester, CI, gjennomgang og praktisk prøving, og jeg må kunne forklare de sentrale delene. Tester viser ikke fravær av feil.
-29. **Hva har du selv gjort?** Svar etter del 24, ærlig.
-30. **Hva ville du gjort annerledes?** For eksempel: skrevet mer kode selv tidligere, avklart møtedato kontra møte fra start, og prøvd på en ren maskin tidligere. (Bruk bare det du faktisk mener.)
+28. **Hvordan vet du at AI-generert kode er riktig?** Jeg kan ikke vite det fullt ut. Jeg bruker tydelige krav, automatiske tester, CI, gjennomgang og praktisk prøving, og jeg jobber med å forstå de sentrale delene. Tester viser ikke at det ikke finnes feil.
+29. **Hva har du selv gjort?** Krav, prioriteringer, godkjenninger, utprøving, og statusreglene for møter med tester, laget med veiledning og kodeeksempler fra ChatGPT.
+30. **Forklar en av dine egne tester.** `CanChange_AllStatusCombinations_ReturnsExpectedResult` er en `[Theory]` med 16 `[InlineData]`-rader, én per kombinasjon. Hver rad sier fra-status, til-status og forventet svar, så samme testmetode kjøres 16 ganger.
 
 ---
 
@@ -330,14 +326,16 @@ Bruk **demoen**, aldri din egen database. Forbered: kjør `.\scripts\demo.ps1 re
 
 | Min | Del | Vis | Si |
 |---|---|---|---|
-| 0–1 | Introduksjon | forsiden | problemet og hvem det er for; at AI har skrevet det meste |
+| 0–1 | Introduksjon | forsiden | problemet, hvem det er for, og hvordan jeg har arbeidet |
 | 1–4 | Brukerflyt | boenheter → styresak → oppgave → dashbord | koblingene mellom modulene |
 | 4–5 | Sikker sletting | slett boenhet med oppgaver | `RESTRICT` |
 | 5–6 | Elbillading | avstemming | akkumulerte målerstander mot forbruk |
 | 6–7 | Sikkerhetskopi | lag kopi, vis gjenopprettingssiden | hvorfor gjenoppretting skjer ved omstart (demoen tillater ikke gjenoppretting) |
-| 7–11 | Kode | `BoardCaseForm.SaveAsync` → `BoardCaseService.RegisterAsync` → `BoardCase.UpdateDetails` → `EfBoardCaseRepository.AddAsync` | dataflyten i del 23 |
-| 11–12 | Din egen kode | `MeetingStatusRules` og testene (hvis ferdig) | reglene og hvorfor |
+| 7–10 | Kode | `BoardCaseForm.SaveAsync` → `BoardCaseService.RegisterAsync` → `BoardCase.UpdateDetails` → `EfBoardCaseRepository.AddAsync` | dataflyten i del 23 |
+| 10–12 | Min egen kode | `MeetingStatusRules` og testene (på møtegrenen) | reglene, `switch`, `Can`/`Ensure`, `[Theory]` |
 | 12–13 | Tester og CI | `dotnet test` (ca. ett minutt, start tidlig), GitHub Actions | testtypene |
 | 13–15 | Begrensninger og spørsmål | | sesjonsproblemet, kryptering, ren maskin |
+
+**Før jeg starter:** velg riktig gren for det jeg skal vise (`git switch feature/meeting-management` for møtereglene).
 
 **Reserveplan:** ta skjermbilder av hovedsidene og en grønn CI-kjøring på forhånd, i tilfelle noe ikke starter.
