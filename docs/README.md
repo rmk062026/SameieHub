@@ -42,7 +42,7 @@ Disse ble skrevet i samme endring som koden, milepæl for milepæl, og beskriver
 |---|---|
 | [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md) | Teknologier, valg, dataflyt, øvingsspørsmål og demonstrasjonsplan |
 | [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md) | Mermaid-diagrammer: arkitektur, dataflyt, database, brukerflyt, møter (planlagt), Windows, backup og CI |
-| [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md) | Min rolle, valgene mine, koden jeg har arbeidet med og hvordan AI er brukt |
+| [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md) | Min korte, personlige beskrivelse av prosjektet, min rolle og bruken av AI |
 
 ## Møteadministrasjon
 

@@ -1,6 +1,6 @@
 # SameieHub: mine tekniske forklaringer
 
-Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare dem under presentasjonen. Alt viser til faktisk kode. Diagrammene står i [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md), og arbeidsdelingen mellom meg og AI-verktøyene i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
+Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare dem under presentasjonen. Alt viser til faktisk kode. Diagrammene står i [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md), og min rolle i prosjektet i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
 
 ## Slik leser jeg begrunnelsene
 
@@ -219,7 +219,7 @@ Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** 
 
 ## 21. Arbeidsdeling og bruk av AI
 
-Jeg har bestemt krav og prioriteringer og godkjent løsningene. Claude Code har implementert det meste, og ChatGPT har veiledet. Min egen kodedel er statusreglene for møter. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Hele fordelingen står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
+Jeg har bestemt krav og prioriteringer og godkjent løsningene. Claude Code har implementert det meste, og ChatGPT har veiledet. Min egen kodedel er statusreglene for møter. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Min egen korte beskrivelse står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
 
 ## 22. Når jeg ikke vet svaret
 
