@@ -194,9 +194,11 @@ public class ActivationPipeTests
     {
         var name = NewPipeName();
         var stopped = 0;
+        var stopCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var listener = ActivationListener.TryStart(name, () => Task.CompletedTask, NullLogger.Instance, () =>
         {
             Interlocked.Increment(ref stopped);
+            stopCalled.TrySetResult();
 
             return Task.CompletedTask;
         });
@@ -204,6 +206,8 @@ public class ActivationPipeTests
         var result = await ActivationClient.TryStopAsync(name, TimeSpan.FromSeconds(5));
 
         Assert.True(result);
+        // The program stops after it has answered, so the stop can come a moment after the answer.
+        await stopCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(1, stopped);
     }
 
