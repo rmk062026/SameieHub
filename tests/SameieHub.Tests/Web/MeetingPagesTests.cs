@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using SameieHub.Domain;
+using SameieHub.Web.Components.Pages.BoardCases;
 using SameieHub.Web.Components.Pages.Meetings;
 
 namespace SameieHub.Tests.Web;
@@ -222,6 +223,22 @@ public class MeetingPagesTests : UiTestBase
 
         Assert.Contains("er låst", cut.FindByTestId("meeting-locked").TextContent);
         Assert.Empty(cut.FindAll("form"));
+    }
+
+    [Fact]
+    public async Task BoardCasePage_ShowsTheMeetingsAndDecisionsForTheCase()
+    {
+        var boardCase = await Services.GetRequiredService<BoardCaseService>().RegisterAsync(new BoardCaseDetails { Title = "Gjerdet" });
+        var meeting = await RegisterMeetingAsync();
+        var item = await Meetings.AddAgendaItemAsync(meeting.Id, new AgendaItemDetails { Title = "Gjerde", BoardCaseId = boardCase.Id });
+        await Meetings.AddDecisionAsync(item.Id, new MeetingDecisionDetails { Proposal = "Gjerdet males.", Result = DecisionResult.Adopted, BoardCaseId = boardCase.Id });
+
+        var cut = Render<BoardCaseDetail>(parameters => parameters.Add(page => page.Id, boardCase.Id));
+
+        var section = cut.FindByTestId("case-meetings");
+        Assert.Contains("Styremøte desember", section.TextContent);
+        Assert.Contains("Vedtatt: Gjerdet males.", section.TextContent);
+        Assert.NotNull(section.QuerySelector($"a[href='/moter/{meeting.Id}']"));
     }
 
     [Fact]

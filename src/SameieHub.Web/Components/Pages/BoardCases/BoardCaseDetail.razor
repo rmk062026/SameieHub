@@ -227,6 +227,8 @@ else
         }
     </section>
 
+    <BoardCaseMeetings BoardCaseId="_boardCase.Id" />
+
     <Disclosure Label="Detaljer" Hint="Saksnummer · Prioritet · Merknader · Opprettet · Sist oppdatert">
         <dl class="detail-list">
             <DetailItem Label="Saksnummer" Value="@($"#{_boardCase.Id}")" />
@@ -259,7 +261,7 @@ else
                 <h2 id="delete-title">Slette «@_boardCase.Title» permanent?</h2>
                 <p id="delete-text">
                     <strong>Dette kan ikke angres.</strong> Styresaken og alle opplysninger om den, også vedtaket, blir slettet for alltid.
-                    Saker som er knyttet til oppgaver kan ikke slettes.
+                    Saker som er knyttet til oppgaver eller møter, kan ikke slettes.
                 </p>
                 <div class="form-actions">
                     <button type="button" class="btn btn-danger" disabled="@_isDeleting" @onclick="DeleteAsync">
@@ -531,7 +533,7 @@ else
         }
         catch (BoardCaseInUseException)
         {
-            _deleteError = "Styresaken kan ikke slettes fordi den er knyttet til oppgaver. Fjern koblingene først.";
+            _deleteError = "Styresaken kan ikke slettes fordi den er knyttet til oppgaver eller møter. Fjern koblingene først.";
             _confirmingDelete = false;
         }
         catch (KeyNotFoundException)
