@@ -177,14 +177,13 @@ Databasen har i tillegg egne regler: bare ett ladeanlegg (`CHECK Id = 1`), bare 
 flowchart LR
     M["Sidemeny"] --> O["Oversikt /"]
     M --> S["Styresaker"]
+    M --> P["Møter"]
     M --> T["Oppgaver"]
     M --> H["Boenheter"]
     M --> E["Elbillading"]
     M --> K["Sikkerhetskopi"]
     M --> A["Om SameieHub"]
     M -->|bare Windows-versjonen| X(["Avslutt SameieHub"])
-    P["Møter (PLANLAGT)"]
-    M -.-> P
 ```
 
 ### 4b. Opprette, redigere og slette (likt mønster)
@@ -213,8 +212,8 @@ flowchart TD
     SD --> OD["Oppgave"]
     SD --> BE
     OD --> SD
-    MD["Møte (PLANLAGT)"] -.agendapunkt.-> SD
-    MD -.oppfølging av vedtak.-> OD
+    MD["Møte"] -->|agendapunkt og vedtak| SD
+    MD -->|oppfølging av vedtak| OD
 ```
 
 - **Hvorfor:** samme mønster overalt gjør programmet lett å lære. Adressene forhåndsvelger koblingen (`/oppgaver/ny?styresak=…`).
