@@ -26,7 +26,7 @@
     </div>
     <label for="@($"item-minutes-{_key}")" class="form-label mt-2">Referat for punktet</label>
     <textarea id="@($"item-minutes-{_key}")" class="form-control item-minutes" rows="3" maxlength="@AgendaItem.MaxMinutesLength" @bind="_minutes"></textarea>
-    <div class="form-actions">
+    <div class="form-actions mt-2">
         <button type="button" class="btn btn-primary btn-sm save-item" @onclick="SaveAsync">@SaveText</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OnCancel">Avbryt</button>
     </div>

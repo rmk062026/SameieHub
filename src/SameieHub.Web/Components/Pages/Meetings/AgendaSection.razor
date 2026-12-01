@@ -38,8 +38,8 @@
                     }
                     else
                     {
-                        <div class="form-actions">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="edit-item" @onclick="() => _editingItemId = item.Id">Rediger punkt</button>
+                        <div class="form-actions mt-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Rediger punktet «@item.Title»" data-testid="edit-item" @onclick="() => _editingItemId = item.Id">Rediger punkt</button>
                             <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Flytt «@item.Title» opp" data-testid="move-up" disabled="@(item.Position == 1)" @onclick="() => MoveAsync(item.Id, true)">Opp</button>
                             <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Flytt «@item.Title» ned" data-testid="move-down" disabled="@(item.Position == Content.AgendaItems.Count)" @onclick="() => MoveAsync(item.Id, false)">Ned</button>
                             @if (_removingItemId == item.Id)
@@ -49,7 +49,7 @@
                             }
                             else
                             {
-                                <button type="button" class="btn btn-outline-danger btn-sm" data-testid="remove-item" @onclick="() => _removingItemId = item.Id">Fjern …</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" aria-label="Fjern punktet «@item.Title»" data-testid="remove-item" @onclick="() => _removingItemId = item.Id">Fjern …</button>
                             }
                         </div>
                     }
@@ -68,7 +68,7 @@
         }
         else
         {
-            <button type="button" id="add-agenda-item" class="btn btn-outline-secondary" @onclick="() => _adding = true">Legg til agendapunkt</button>
+            <button type="button" id="add-agenda-item" class="btn btn-outline-primary" @onclick="() => _adding = true">Legg til agendapunkt</button>
         }
     }
 </section>

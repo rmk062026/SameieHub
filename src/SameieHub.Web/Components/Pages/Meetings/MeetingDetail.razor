@@ -65,8 +65,11 @@ else
         </MoreActions>
     </PageHeader>
 
-    <ActionFeedback Message="@_message" OnDismiss="DismissFeedback" />
-    <ActionFeedback Message="@_actionError" Kind="FeedbackKind.Error" OnDismiss="DismissFeedback" />
+    @* The page is long and its actions are spread down it, so the answer stays in view. *@
+    <div class="sticky-feedback">
+        <ActionFeedback Message="@_message" OnDismiss="DismissFeedback" />
+        <ActionFeedback Message="@_actionError" Kind="FeedbackKind.Error" OnDismiss="DismissFeedback" />
+    </div>
 
     @if (_confirmingReopen)
     {
@@ -108,8 +111,8 @@ else
         {
             <label for="summary-minutes" class="visually-hidden">Samlet referat</label>
             <textarea id="summary-minutes" class="form-control" rows="5" maxlength="@Meeting.MaxMinutesLength" @bind="_minutes"></textarea>
-            <div class="form-actions">
-                <button type="button" id="save-minutes" class="btn btn-outline-secondary" disabled="@_isBusy" @onclick="SaveMinutesAsync">Lagre referatet</button>
+            <div class="form-actions mt-2">
+                <button type="button" id="save-minutes" class="btn btn-outline-primary" disabled="@_isBusy" @onclick="SaveMinutesAsync">Lagre referatet</button>
             </div>
         }
         else if (string.IsNullOrWhiteSpace(meeting.Minutes))

@@ -227,6 +227,28 @@ public class MeetingPagesTests : UiTestBase
     }
 
     [Fact]
+    public async Task Detail_RemovingADecisionOrAnAttendee_NeedsConfirmation()
+    {
+        var meeting = await RegisterMeetingAsync();
+        var item = await Meetings.AddAgendaItemAsync(meeting.Id, new AgendaItemDetails { Title = "Gjerde" });
+        await Meetings.AddDecisionAsync(item.Id, new MeetingDecisionDetails { Proposal = "Male" });
+        await Meetings.AddAttendeeAsync(meeting.Id, new MeetingAttendeeDetails { Name = "Test Person" });
+        var cut = RenderDetail(meeting.Id);
+
+        cut.FindByTestId("remove-decision").Click();
+        cut.FindByTestId("remove-attendee").Click();
+
+        Assert.Single((await ContentAsync(meeting.Id)).Decisions);
+        Assert.Single((await ContentAsync(meeting.Id)).Attendees);
+
+        cut.FindByTestId("confirm-remove-decision").Click();
+        cut.FindByTestId("confirm-remove-attendee").Click();
+
+        Assert.Empty((await ContentAsync(meeting.Id)).Decisions);
+        Assert.Empty((await ContentAsync(meeting.Id)).Attendees);
+    }
+
+    [Fact]
     public async Task BoardCasePage_ShowsTheMeetingsAndDecisionsForTheCase()
     {
         var boardCase = await Services.GetRequiredService<BoardCaseService>().RegisterAsync(new BoardCaseDetails { Title = "Gjerdet" });

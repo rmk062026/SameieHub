@@ -28,7 +28,15 @@
                 else
                 {
                     <button type="button" class="btn btn-outline-secondary btn-sm me-2" data-testid="edit-decision" @onclick="() => _editingId = decision.Id">Rediger vedtak</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm" data-testid="remove-decision" @onclick="() => RemoveAsync(decision.Id)">Fjern vedtak</button>
+                    @if (_removingId == decision.Id)
+                    {
+                        <button type="button" class="btn btn-danger btn-sm me-2" data-testid="confirm-remove-decision" @onclick="() => RemoveAsync(decision.Id)">Ja, fjern vedtaket</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _removingId = null">Avbryt</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm" data-testid="remove-decision" @onclick="() => _removingId = decision.Id">Fjern vedtak …</button>
+                    }
                 }
             }
 
@@ -43,7 +51,7 @@
                         <input id="@($"follow-due-{decision.Id}")" type="date" class="form-control" @bind="_followDue" />
                         <label for="@($"follow-who-{decision.Id}")" class="form-label mt-2">Ansvarlig (valgfritt)</label>
                         <input id="@($"follow-who-{decision.Id}")" class="form-control" maxlength="@TaskItem.MaxAssignedToLength" @bind="_followWho" />
-                        <div class="form-actions">
+                        <div class="form-actions mt-2">
                             <button type="button" class="btn btn-primary btn-sm save-follow-up" @onclick="() => FollowUpAsync(decision.Id)">Opprett oppgaven</button>
                             <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _followingUpId = null">Avbryt</button>
                         </div>
@@ -51,7 +59,7 @@
                 }
                 else
                 {
-                    <button type="button" class="btn btn-outline-secondary btn-sm mt-1" data-testid="add-follow-up" @onclick="() => StartFollowUp(decision.Id)">Lag oppfølgingsoppgave</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm mt-1" data-testid="add-follow-up" @onclick="() => StartFollowUp(decision.Id)">Lag oppfølgingsoppgave</button>
                 }
             }
         </div>
@@ -65,7 +73,7 @@
         }
         else
         {
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="add-decision" @onclick="() => _adding = true">Legg til forslag eller vedtak</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-testid="add-decision" @onclick="() => _adding = true">Legg til forslag eller vedtak</button>
         }
     }
 </div>
@@ -73,6 +81,7 @@
 @code {
     private bool _adding;
     private int? _editingId;
+    private int? _removingId;
     private int? _followingUpId;
     private string _followTitle = string.Empty;
     private DateOnly? _followDue;
@@ -131,6 +140,8 @@
 
     private async Task RemoveAsync(int decisionId)
     {
+        _removingId = null;
+
         await Run(() => MeetingService.RemoveDecisionAsync(decisionId), "Vedtaket er fjernet.");
     }
 
