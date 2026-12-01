@@ -1,5 +1,7 @@
 # Møtemodulen: arbeidsrutine og foreløpig implementasjonsplan
 
+> **Endret 1. desember 2026:** fram til innleveringen 4. desember gjelder et tidsbegrenset unntak. Kravene og datamodellen er nå i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md), og studentens reserverte del i [MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md). Der de er uenige med milepælene eller «åpne beslutninger» under, gjelder de to nye dokumentene. Arbeidsrutinen i del 1 gjelder fortsatt.
+
 **Status: forslag.** Dette er en teknisk plan for å lære og bygge modulen i små steg. Den er **ikke en funksjonsspesifikasjon**. Prosjekteieren og ChatGPT bestemmer kravene før implementeringen begynner (MM0). Ingen møtekode er skrevet.
 
 Relaterte dokumenter: [læringsguiden](MEETING_MODULE_LEARNING_GUIDE.md), [arkitekturen](MEETING_MODULE_ARCHITECTURE.md), [kodereferansen](MEETING_MODULE_REFERENCE.md).

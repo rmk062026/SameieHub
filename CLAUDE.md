@@ -44,7 +44,14 @@ Lokalt administrasjonsprogram for et lite sameie (selveide boliger i tomannsboli
 - Etter hver deloppgave: kort forklaring (hva ble laget, hvem har ansvar for hva, hvordan klassene samarbeider, viktige C#-konsepter, hvor i prosjektet koden finnes) med eksempler fra faktisk kode. Ingen lange teoriforelesninger.
 
 ## Unntak: møteadministrasjonen (MM0–MM11)
-Går foran reglene over om hvem som skriver koden. Plan: `docs/MEETING_MODULE_IMPLEMENTATION_PLAN.md`.
+Går foran reglene over om hvem som skriver koden. Plan: `docs/MEETING_MODULE_IMPLEMENTATION_PLAN.md`. Krav: `docs/MEETING_REQUIREMENTS.md`.
+
+### Tidsbegrenset unntak til innleveringen (godkjent 1. desember 2026, gjelder til fredag 4. desember 2026)
+Går foran punktene under om hvem som skriver koden.
+- Claude kan implementere hoveddelen av møtemodulen, men **hvert trinn krever uttrykkelig godkjenning**. Godkjent 1. desember: MM0 (krav og datamodell), grenen, utkast til pull request, grunntyper og kontrakt.
+- **Studentens reserverte del** (Claude skal ikke implementere den eller testene til den): regler for statusoverganger, validering av gyldige og ugyldige overganger, redigeringsvern for godkjente møter, og tilhørende xUnit-tester. Kontrakt: `docs/MEETING_STUDENT_TASK.md`. Resten av modulen skal bruke denne koden, uten midlertidig erstatningslogikk eller testunntak.
+
+### Vanlige regler for modulen
 - Prosjekteieren er hovedutvikler og skriver produksjonskoden selv (domene, tjenester, repositories, EF Core, Blazor og tester), med ChatGPT som veileder: teori, avgrensede oppgaver, kodegjennomgang og feilsøking.
 - Claude Code kan kartlegge eksisterende kode, skrive dokumentasjon og gjennomføre avtalte kontroller.
 - Claude implementerer **ikke** noe i møtemodulen uten uttrykkelig godkjenning.

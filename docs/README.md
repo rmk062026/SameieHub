@@ -36,10 +36,12 @@ Disse ble skrevet i samme endring som koden, milepæl for milepæl, og beskriver
 | [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md) | Plan for selvstendig Windows-versjon: arkitekturvalg, oppstart og avslutning, sikkerhet, lagring, installasjon og milepæler (M8, bare plan) |
 | [USABILITY_REVIEW.md](USABILITY_REVIEW.md) | Brukervennlighet, antakelser om det første sameiet og anbefalinger (M4T-P1.2) |
 
-## Møteadministrasjon: forberedelse (studenten skriver koden, ingen møtekode finnes)
+## Møteadministrasjon
 
 | Dokument | Innhold |
 |---|---|
+| [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md) | Avklarte krav, standardvalg og datamodell for møtemodulen (MM0) |
+| [MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md) | Studentens reserverte kodeoppgave: kontrakt for statusregler og tester |
 | [MEETING_MODULE_LEARNING_GUIDE.md](MEETING_MODULE_LEARNING_GUIDE.md) | Læringsguide: C#/.NET-konseptene med eksempler fra koden, øvelser og kontrollspørsmål |
 | [MEETING_MODULE_ARCHITECTURE.md](MEETING_MODULE_ARCHITECTURE.md) | Faktisk arkitektur og dataflyt, og hvordan en ny modul kobles inn |
 | [MEETING_MODULE_IMPLEMENTATION_PLAN.md](MEETING_MODULE_IMPLEMENTATION_PLAN.md) | Utviklingsrutine, foreslått faglig struktur, milepæler og åpne beslutninger |
