@@ -131,6 +131,7 @@ public class MeetingPagesTests : UiTestBase
         Assert.Contains("Versjon 1", cut.FindByTestId("minutes-version").TextContent);
         Assert.Contains("Møtet ble gjennomført.", cut.FindByTestId("minutes-version").TextContent);
         Assert.Empty(cut.FindAll("#add-agenda-item"));
+        Assert.DoesNotContain("Flere handlinger", cut.Markup);
         Assert.Empty(cut.FindAll("#summary-minutes"));
         Assert.Empty(cut.FindAll("[data-testid='attendee-editor']"));
         Assert.Empty(cut.FindAll("[data-testid='delete-meeting']"));
