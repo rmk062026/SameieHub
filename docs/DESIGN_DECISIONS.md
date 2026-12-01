@@ -1,5 +1,7 @@
 # Designbeslutninger
 
+> **Merk:** dette dokumentet ble skrevet tidlig. Backup, gjenoppretting og Windows-versjonen er laget etterpå, så der det står at de mangler, er det utdatert. Oppdatert oversikt: [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md).
+
 Dette dokumentet samler de viktigste beslutningene i SameieHub. For hver beslutning står det:
 
 1. **Valg:** hva vi valgte.
