@@ -10,7 +10,7 @@ Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare
 | **[Utledet]** | Faglig begrunnelse som følger av koden og arkitekturen. Det er **ikke** en påstand om hva noen tenkte da valget ble gjort |
 | **[Mulig alternativ]** | Noe man kunne valgt. Det sies **ikke** at det ble vurdert, med mindre det står |
 
-> Noen eldre dokumenter (`DESIGN_DECISIONS.md` og `MY_CONTRIBUTIONS.md`) ble skrevet før backup, gjenoppretting og Windows-versjonen var ferdige. Der de sier at dette ikke er laget, er det utdatert.
+> `DESIGN_DECISIONS.md` ble skrevet før backup, gjenoppretting og Windows-versjonen var ferdige. Der det står at dette ikke er laget, er det utdatert.
 
 ---
 
