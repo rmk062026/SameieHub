@@ -30,7 +30,7 @@ flowchart TD
 ### 1b. Fra nettleser til databasefil
 
 ```mermaid
-flowchart LR
+flowchart TD
     B["Nettleser"] <-->|Blazor-forbindelse| C["Razor-komponenter<br/>(Web)"]
     C --> S["Tjenester<br/>(Domain)"]
     S --> I["Interface<br/>(Domain)"]
@@ -53,28 +53,26 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    actor U as Bruker
     participant F as BoardCaseForm
-    participant P as BoardCaseCreate
     participant S as BoardCaseService
     participant E as BoardCase
     participant R as EfBoardCaseRepository
     participant DB as SQLite
 
-    U->>F: Trykker «Lagre»
-    F->>F: EditForm sjekker [Required]
-    F->>P: SaveAsync kaller OnSave(ToDetails())
-    P->>S: RegisterAsync(details)
-    S->>S: EnsureHousingUnitCanBeLinkedAsync
-    S->>E: new BoardCase(details, nå i UTC)
-    E->>E: UpdateDetails validerer alle felt
-    S->>R: AddAsync(boardCase)
-    R->>DB: SaveChangesAsync (INSERT)
+    F->>F: sjekk [Required]
+    F->>S: RegisterAsync
+    S->>S: sjekk boenheten
+    S->>E: new BoardCase
+    E->>E: valider alt
+    S->>R: AddAsync
+    R->>DB: INSERT
     DB-->>R: ny Id
     R-->>S: ferdig
-    S-->>P: boardCase
-    P-->>U: går til /styresaker/{id}
+    S-->>F: lagret sak
+    F->>F: gå til detaljsiden
 ```
+
+Brukeren trykker «Lagre» i `BoardCaseForm`. Skjemaet kaller `OnSave`, som er `BoardCaseCreate.RegisterAsync`; den kaller `BoardCaseService.RegisterAsync` og går til `/styresaker/{id}` etterpå. Tjenesten sjekker boenheten i `EnsureHousingUnitCanBeLinkedAsync`, entiteten validerer i `UpdateDetails`, og repositoryet lagrer med `SaveChangesAsync`.
 
 ### 2b. Valideringsfeil
 
@@ -193,7 +191,7 @@ flowchart LR
 ### 4b. Opprette, redigere og slette (likt mønster)
 
 ```mermaid
-flowchart LR
+flowchart TD
     L["Liste"] -->|Ny| N["Skjema: ny"]
     N -->|Lagre| D["Detaljside"]
     L -->|velg| D
@@ -209,7 +207,7 @@ flowchart LR
 ### 4c. Navigasjon mellom modulene
 
 ```mermaid
-flowchart LR
+flowchart TD
     BE["Boenhet"] -->|Ny styresak| SN["Ny styresak"]
     BE -->|Ny oppgave| ON["Ny oppgave"]
     SD["Styresak"] -->|Ny oppgave| ON
