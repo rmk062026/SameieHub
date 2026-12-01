@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using SameieHub.Domain;
 using SameieHub.Infrastructure;
 using SameieHub.Web.Components;
@@ -35,6 +36,7 @@ internal static class WebAppSetup
         if (windowsHost)
         {
             builder.Services.AddSingleton<AccessSession>();
+            builder.Services.AddScoped<CircuitHandler, SessionCircuitHandler>();
         }
     }
 

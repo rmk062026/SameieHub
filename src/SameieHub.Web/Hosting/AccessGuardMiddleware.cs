@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 
 namespace SameieHub.Web.Hosting;
@@ -43,12 +44,17 @@ internal sealed class AccessGuardMiddleware
             return;
         }
 
-        if (!IsFromOwnOrigin(context.Request) || !_session.IsValidSession(context.Request.Cookies[CookieName(context)]))
+        var sessionToken = context.Request.Cookies[CookieName(context)];
+        if (!IsFromOwnOrigin(context.Request) || !_session.IsValidSession(sessionToken))
         {
             await RefuseAsync(context);
 
             return;
         }
+
+        // Kept by Blazor for the connection this request may open, so SessionCircuitHandler can check the same session later.
+        var sessionId = new Claim(AccessSession.SessionIdClaim, AccessSession.SessionIdOf(sessionToken!));
+        context.User = new ClaimsPrincipal(new ClaimsIdentity([sessionId]));
 
         await _next(context);
     }

@@ -19,6 +19,9 @@ internal sealed class AccessSession
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(8);
 
+    /// <summary>The claim the access guard puts on a request, so an open connection can be checked against its own session.</summary>
+    public const string SessionIdClaim = "SameieHub.SessionId";
+
     private const int SecretBytes = 32;
     private const int MaxPresentedLength = 128;
     private const int MaxUnusedCodes = 20;
@@ -99,6 +102,22 @@ internal sealed class AccessSession
             RemoveExpired(_sessions);
 
             return _sessions.Count > 0;
+        }
+    }
+
+    /// <summary>An id for a session that can be kept for a connection: the hash of the token, which cannot be used as the cookie.</summary>
+    public static string SessionIdOf(string sessionToken)
+    {
+        return Convert.ToBase64String(HashOf(sessionToken));
+    }
+
+    public bool IsValidSessionId(string? sessionId)
+    {
+        lock (_lock)
+        {
+            RemoveExpired(_sessions);
+
+            return _sessions.Any(entry => Convert.ToBase64String(entry.Hash) == sessionId);
         }
     }
 
