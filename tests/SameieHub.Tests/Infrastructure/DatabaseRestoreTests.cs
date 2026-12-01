@@ -273,6 +273,32 @@ public class DatabaseRestoreTests : IAsyncLifetime
         Assert.Equal("[]", restored["ChargingFacilities"]);
     }
 
+    [Fact]
+    public async Task Restore_ABackupFromBeforeMeetings_GivesEmptyMeetingTables()
+    {
+        var olderFile = Path.Combine(_folder, "uten-moter.db");
+        await using (var older = await SqliteTestDatabase.CreateUnmigratedAsync())
+        {
+            await older.MigrateToMigrationAsync("AddChargingFacility");
+            await older.Service.RegisterAsync("Fiktivdalen 4");
+            await older.StopForResetAsync();
+            await CopyAsync(older.DatabasePath, olderFile);
+        }
+
+        var restore = NewRestore();
+        var preparation = await restore.PrepareAsync(olderFile);
+        await StopProgramAsync();
+        var outcome = restore.ApplyPendingRestore();
+
+        Assert.True(preparation.WasUpgraded);
+        Assert.Equal(RestoreOutcomeKind.Applied, outcome.Kind);
+        Assert.Empty(DatabaseBackupValidator.FindProblems(LivePath));
+        var restored = await SnapshotAsync(LivePath);
+        Assert.Contains("Fiktivdalen 4", restored["HousingUnits"]);
+        Assert.Equal("[]", restored["Meetings"]);
+        Assert.Equal("[]", restored["MeetingMinutesVersions"]);
+    }
+
     // Failures before publishing leave the live database as it was
 
     [Fact]
