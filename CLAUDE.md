@@ -48,7 +48,7 @@ Går foran reglene over om hvem som skriver koden. Plan: `docs/MEETING_MODULE_IM
 
 ### Tidsbegrenset unntak til innleveringen (godkjent 1. desember 2026, gjelder til fredag 4. desember 2026)
 Går foran punktene under om hvem som skriver koden.
-- Claude kan implementere hoveddelen av møtemodulen, men **hvert trinn krever uttrykkelig godkjenning**. Godkjent 1. desember: MM0 (krav og datamodell), grenen, utkast til pull request, grunntyper og kontrakt.
+- Claude kan implementere hoveddelen av møtemodulen, men **hvert trinn krever uttrykkelig godkjenning**. Godkjent 1. desember: MM0 (krav og datamodell), grenen, utkast til pull request, grunntyper og kontrakt. Godkjent 1. desember etter studentens commit `73240b1`: implementering av resten av modulen på `feature/meeting-management` i avgrensede milepæler med build, tester og CI. Studentens statusregler og tester endres ikke uten at det rapporteres først. Ingen Release eller tag.
 - **Studentens reserverte del** (Claude skal ikke implementere den eller testene til den): regler for statusoverganger, validering av gyldige og ugyldige overganger, redigeringsvern for godkjente møter, og tilhørende xUnit-tester. Kontrakt: `docs/MEETING_STUDENT_TASK.md`. Resten av modulen skal bruke denne koden, uten midlertidig erstatningslogikk eller testunntak.
 
 ### Vanlige regler for modulen
