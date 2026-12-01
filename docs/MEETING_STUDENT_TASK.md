@@ -1,5 +1,7 @@
 # Studentens kodeoppgave: statusregler for møter
 
+> **Historisk (1. desember 2026):** skrevet som forberedelse før møtemodulen ble implementert. Den ferdige løsningen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+
 Dette er **din** del av møtemodulen. Du skriver koden og testene selv, med ChatGPT som lærer. Claude skriver verken regelklassen eller testene. Koden blir en ekte del av programmet: all endring av møter skal gå gjennom den.
 
 Dokumentet er en **kontrakt**: det sier hva som skal skje, ikke hvordan du skriver det.

@@ -68,7 +68,9 @@ Kjørt av et midlertidig skript som styrer Edge gjennom Chrome DevTools Protocol
 
 ## 3. Sikkerhet: sesjonen til en etablert Blazor-forbindelse
 
-**Kjent problem, ikke løst.** `AccessGuardMiddleware` kontrollerer cookien når en forbindelse opprettes (negotiate og WebSocket), men ikke for hver melding etterpå. En Blazor-forbindelse (krets) som ble åpnet med en gyldig sesjon, kan derfor fortsette å lese og endre data etter at sesjonen er utløpt, så lenge forbindelsen holder. Å åpne en ny forbindelse krever ny gyldig cookie.
+> **Oppdatering 1. desember 2026: rettet.** Den anbefalte løsningen (punkt 1 og 2 under) er implementert: vakten legger en sesjons-id på forespørselen, og `SessionCircuitHandler` avviser meldinger fra en forbindelse med utløpt sesjon. Dekket av `SessionCircuitHandlerTests` og prøvd i nettleser (den innebygde Chromium-nettleseren) mot en testbygging med 45 sekunders sesjonstid: klikk på «Lagre» etter utløp ga «Ingen tilgang», og ingenting ble lagret. Ikke prøvd i Edge eller med flere faner. Teksten under beskriver tilstanden **før** rettingen.
+
+**Opprinnelig funn.** `AccessGuardMiddleware` kontrollerer cookien når en forbindelse opprettes (negotiate og WebSocket), men ikke for hver melding etterpå. En Blazor-forbindelse (krets) som ble åpnet med en gyldig sesjon, kan derfor fortsette å lese og endre data etter at sesjonen er utløpt, så lenge forbindelsen holder. Å åpne en ny forbindelse krever ny gyldig cookie.
 
 **Presisering av M8-6.** Kontrollen som ble lagt inn der (`AccessSession.HasValidSession()`, kalt av `ShutdownService.Request`) spør om **en vilkårlig** sesjon fortsatt er gyldig, ikke om **forbindelsens egen** sesjon er det. Den er derfor bare en delvis begrensning av «avslutt og start på nytt», og **problemet er ikke løst**. Det står som «Ikke bestått» i sjekklisten.
 
@@ -168,7 +170,7 @@ Siden den installerte filen ikke har testkroker, er dette det eneste som kunne o
 | Nivå | Vurdering |
 |---|---|
 | Klar for intern testing | **Ja** (som før) |
-| Klar for begrenset distribusjon | **Nei, ikke ennå.** Gjenstår: ren maskin, annen Windows-bruker, Firefox, test av en ekte bruker, og anbefalt rettelse av sesjonsproblemet. |
+| Klar for begrenset distribusjon | **Nei, ikke ennå.** Gjenstår: ren maskin, annen Windows-bruker, Firefox, test av en ekte bruker. Rettet etterpå: sesjonsproblemet. |
 | Klar for offentlig distribusjon | **Nei** |
 
 Nye bevis i denne runden: interaktiv veiviser, installasjon uten forhøyning, standardnettleser (Edge), Edge-flyt, reell gjenkobling og interaktiv oppdatering og avinstallasjon. Ingenting ble funnet som endrer status oppover eller nedover utover det.

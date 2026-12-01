@@ -1,47 +1,64 @@
 # SameieHub
 
-Lokalt administrasjonsprogram for små sameier: oversikt over boenheter, styresaker og oppgaver/vedlikehold. Bygget med C#, .NET 10, Blazor (Interactive Server) og SQLite. Kodehode-prosjekt og porteføljeeksempel.
-
-**Status:** M0–M1E ferdig: boenhetsregisteret (registrere, vise, redigere, søke, deaktivere og slette (M1F), med opptil to eiere per boenhet) i et norsk Blazor-grensesnitt med SQLite-lagring. Styresaker (M2, redesignet i M5D-R3): registrere, redigere, søke, filtrere med hurtigvalg, endre status, registrere vedtak (med vedtaksdato) og slette, med kobling til boenheter og snarvei fra boenhetens side. Oversikt (M4, redesignet i M5D-R1): tre tall, «Må følges opp», kommende saker med møtedato, elbilstatus og «Kom i gang» for nye sameier. Elbillading (M4E-C): ladeanlegg med felles hovedmåler og åtte undermålere (to sikringsskap), ladere per boenhet, samlet manuell avlesning med norsk tid, avstemming per periode med toleranse, historikk med korrigering og sletting, og seksjoner på boenhetssiden og dashboardet og demodata med komplett ladeanlegg (M4E-D). Oppgaver og vedlikehold (M3): domenemodell, tjeneste, SQLite-lagring med fremmednøkler til boenheter og styresaker, og et komplett norsk grensesnitt med oversikt, søk, filtre, sortering, forfalt/frist i dag, statusendring, kobling til boenheter og styresaker og sletting (M3D).
-
 ![CI](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml/badge.svg)
 
-**Møteadministrasjon:** styremøter og årsmøter med agenda, deltakere, referat, vedtak og oppfølgingsoppgaver er implementert på grenen `feature/meeting-management`, og er ikke utgitt ennå. Se [docs/MEETING_REQUIREMENTS.md](docs/MEETING_REQUIREMENTS.md).
+Et lokalt administrasjonsprogram for små sameier. Prosjektet er min innlevering i C#/.NET hos Kodehode, og jeg ønsker å bygge videre på det etterpå. Det er laget med C#, .NET 10, Blazor (Interactive Server), Entity Framework Core og SQLite.
 
-## Demo
+## Funksjoner
 
-En fiktiv demodatabase (Fiktivdalen Sameie, med ladeanlegg og avstemminger) viser programmet med realistiske data. Dobbeltklikk `scripts\Start-demo.cmd` (oppretter demoen ved behov og åpner nettleseren), eller bruk `.\scripts\demo.ps1 create` og `.\scripts\demo.ps1 start`. Den vanlige databasen berøres aldri. Se [docs/DEMO.md](docs/DEMO.md).
+| Område | Innhold |
+|---|---|
+| Oversikt | Forfalte og åpne oppgaver, åpne styresaker, kommende saker med møtedato og status for elbillading |
+| Boenheter | Register med opptil to eiere, søk, deaktivering og trygg sletting |
+| Styresaker | Status, prioritet, vedtak med vedtaksdato og kobling til boenhet og oppgaver |
+| Møter | Styremøter og årsmøter med agenda, deltakere, referat, forslag og vedtak, godkjenning og låsing, bevarte referatversjoner og oppfølgingsoppgaver |
+| Oppgaver | Oppgaver og vedlikehold med frist, ansvarlig og status |
+| Elbillading | Hovedmåler og undermålere, manuelle avlesninger, historikk med korrigering og avstemming |
+| Sikkerhetskopi | Lage og gjenopprette sikkerhetskopi av hele databasen |
+
+Møtedelen ligger på grenen `feature/meeting-management` og er ikke flettet til `main` ennå.
 
 ## Kom i gang
 
-Krever .NET 10 SDK (kun for utvikling).
+For utvikling trengs .NET 10 SDK.
 
-```bash
+```powershell
 dotnet build SameieHub.slnx
+```
+
+```powershell
 dotnet test SameieHub.slnx
+```
+
+```powershell
 dotnet run --project src/SameieHub.Web
 ```
 
-## Windows-testpakke (intern)
+`dotnet run` bruker den ordinære databasen og har **ingen tilgangsbeskyttelse**. Det er ment for utvikling.
 
-`.\scripts\Publish-Windows.ps1` lager en selvstendig mappe og zip (`SameieHub.exe`, ingen .NET nødvendig) for intern testing. Den har ingen tilgangsbeskyttelse ennå og skal ikke distribueres eller brukes med personopplysninger. Se [docs/WINDOWS_DISTRIBUTION_PLAN.md](docs/WINDOWS_DISTRIBUTION_PLAN.md).
+## Demo
 
-I Windows-versjonen avslutter du med «Avslutt SameieHub» nederst i menyen (ikke bare ved å lukke nettleseren), og «Om SameieHub» viser installert versjon. Etter at en gjenoppretting er klargjort, velger du «Avslutt og start på nytt» på Sikkerhetskopi-siden.
+En fiktiv demodatabase (Fiktivdalen Sameie) viser programmet med eksempeldata. Dobbeltklikk `scripts\Start-demo.cmd`. Den ordinære databasen berøres ikke. Se [docs/DEMO.md](docs/DEMO.md).
 
-## Installasjon og utgivelse (Windows)
-- Brukerveiledning (installere, starte, sikkerhetskopi, oppdatere, avinstallere, feil): [docs/BRUKERVEILEDNING.md](docs/BRUKERVEILEDNING.md). Installasjonsfilen er **ikke signert**, og veiledningen forklarer hva det betyr.
-- Utgivelsesprosess og sjekkliste: [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md) og [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md). Windows-versjonen er klar for **intern testing**. Den er ikke prøvd på en ren maskin eller av andre brukere, og er derfor ikke klar for distribusjon.
+## Windows-versjonen
 
-## Diagrammer og teknisk forklaring
-- [docs/SYSTEM_DIAGRAMS.md](docs/SYSTEM_DIAGRAMS.md): arkitektur, dataflyt, database, brukerflyt, Windows-oppstart, backup og CI.
-- [docs/KODEHODE_TECHNICAL_EXPLANATIONS.md](docs/KODEHODE_TECHNICAL_EXPLANATIONS.md): teknologivalg og begrunnelser.
+Installasjonsfilen bygges med `scripts\Build-Installer.ps1` og trenger ikke .NET på maskinen. Windows-versjonen lytter bare på `127.0.0.1` og gir tilgang til nettleseren den selv åpner. Den er testet automatisk og på min egen maskin, men **ikke på en ren maskin eller av andre brukere**. Installasjonsfilen er ikke signert, databasen er ikke kryptert, og det er ikke laget noen utgivelse.
+
+- [Brukerveiledning](docs/BRUKERVEILEDNING.md)
+- [Utgivelsesprosess](docs/RELEASE_PROCESS.md) og [sjekkliste](docs/RELEASE_CHECKLIST.md)
+
+## Arkitektur
+
+Fire prosjekter: `Domain` (entiteter, regler og tjenester), `Infrastructure` (EF Core og SQLite), `Web` (Blazor og oppstart) og `Tests`. Avhengighetene går innover mot `Domain`.
+
+- [Systemdiagrammer](docs/SYSTEM_DIAGRAMS.md)
+- [Teknologivalg og alternativer](docs/KODEHODE_TECHNICAL_EXPLANATIONS.md)
+- [Arkitekturen forklart](docs/ARCHITECTURE_EXPLAINED.md)
+
+## Min rolle og bruken av AI
+
+Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige: jeg har bestemt hva programmet skal gjøre, valgt og godkjent løsningene og kontrollert leveransene. AI har vært utviklingsverktøy. Claude Code har skrevet det meste av koden, og ChatGPT har veiledet. `MeetingStatusRules` og testene for den har jeg selv arbeidet med, med veiledning fra ChatGPT. Se [min korte beskrivelse](docs/PROJECT_OWNERSHIP_AND_AI.md).
 
 ## Dokumentasjon
-Se [docs/README.md](docs/README.md) for indeks og anbefalt leserekkefølge. Forklaringer for å forstå og presentere prosjektet: [Prosjektstruktur](docs/PROJECT_STRUCTURE.md), [Arkitekturen forklart](docs/ARCHITECTURE_EXPLAINED.md), [Kodegjennomgang](docs/CODE_WALKTHROUGH.md), [Designbeslutninger](docs/DESIGN_DECISIONS.md), [Mine bidrag](docs/MY_CONTRIBUTIONS.md) og [Presentasjonsguide](docs/PRESENTATION_GUIDE.md).
 
-- [Krav](docs/REQUIREMENTS.md)
-- [Arkitektur](docs/ARCHITECTURE.md)
-- [UI-design](docs/UI_DESIGN.md)
-- [Testing](docs/TESTING.md)
-- [Utvikling](docs/DEVELOPMENT.md)
-- [Prosjektregler for Claude Code](CLAUDE.md)
+Indeks og anbefalt leserekkefølge: [docs/README.md](docs/README.md). Planer etter innleveringen: [docs/ROADMAP.md](docs/ROADMAP.md).

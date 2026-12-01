@@ -148,7 +148,7 @@ CREATE TABLE "TaskItems" (
 | Oppstart og Windows | 231 | `AccessGuardTests` | tilgang, oppstart, avslutning |
 | Arkitektur | 2 | `DependencyDirectionTests` | avhengighetsretning |
 
-Totalt 1733 tester på `main` og 1837 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
+Totalt 1733 tester på `main` og 1847 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
 
 - **AAA:** *Arrange* (klargjør), *Act* (én handling), *Assert* (kontroller).
 - **Fake mot mock:** prosjektet bruker håndskrevne **fakes** (`FakeBoardCaseRepository` med `IsFailing`), ingen mock-bibliotek.
@@ -183,6 +183,8 @@ Totalt 1733 tester på `main` og 1837 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2
 - **Kjente begrensninger (si dem selv):** databasen er ikke kryptert; et annet program som samme bruker kan lese den; en åpen forbindelse beholder tilgang etter at sesjonen (8 timer) er utløpt; cookien er uten `Secure` (bare http lokalt); filen er usignert.
 - **Spørsmål:** *Hvorfor holder det ikke med 127.0.0.1?* En annen nettside i nettleseren eller et annet program på maskinen kan også nå en lokal port.
 
+**Utløpt sesjon:** en sesjon varer i 8 timer. Blazor holder forbindelsen åpen, så en kontroll bare ved oppkobling er ikke nok. `SessionCircuitHandler` (en `CircuitHandler`, rammeverkets utvidelsespunkt) kontrollerer derfor hver melding. Alternativet `RevalidatingServerAuthenticationStateProvider` ble valgt bort fordi det bare virker for komponenter som bruker autorisasjon.
+
 ## 18. Backup og gjenoppretting
 
 - **Backup:** `SqliteDatabaseBackup.CreateBackupAsync` bruker SQLites egen online-backup (konsistent kopi mens programmet kjører), kontrollerer kopien og overskriver aldri en eksisterende fil.
@@ -208,18 +210,18 @@ Totalt 1733 tester på `main` og 1837 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2
 
 | Område | Begrensning |
 |---|---|
-| Tilgang | en etablert forbindelse følger ikke sesjonsutløp (utredet i `WINDOWS_ACCEPTANCE_REPORT.md`, ikke løst) |
+| Tilgang | ingen innlogging; innhold som allerede vises, blir stående etter at sesjonen er utløpt, til neste handling |
 | Data | ukryptert database og backup; ingen endringshistorikk |
 | Bruk | én bruker; ingen samtidighetskontroll ved to faner |
 | Kode | noe gjentakelse (`…FormModel`, `ToDetails`, egne valideringshjelpere i `BoardCase` ved siden av `TextRules`) |
 | Distribusjon | usignert; ren maskin, annen Windows-bruker og Firefox ikke testet |
 | Dokumentasjon | enkelte eldre dokumenter er utdaterte (se statusmerknaden øverst) |
 
-Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** møter på oversikten, utskrift av referat, tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon og brukertest med et styre.
+Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** møter på oversikten, utskrift av referat, test på ren maskin, signert installasjon og brukertest med et styre.
 
 ## 21. Arbeidsdeling og bruk av AI
 
-Jeg har bestemt krav og prioriteringer og godkjent løsningene. Claude Code har implementert det meste, og ChatGPT har veiledet. Min egen kodedel er statusreglene for møter. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Min egen korte beskrivelse står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
+Jeg har vært kravstiller, beslutningstaker og arkitekturansvarlig: jeg har bestemt krav og prioriteringer og godkjent løsningene. Claude Code har implementert det meste, og ChatGPT har veiledet. Min egen kodedel er statusreglene for møter. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Min egen korte beskrivelse står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
 
 ## 22. Når jeg ikke vet svaret
 
@@ -334,7 +336,7 @@ Bruk **demoen**, aldri din egen database. Forbered: kjør `.\scripts\demo.ps1 re
 | 7–10 | Kode | `BoardCaseForm.SaveAsync` → `BoardCaseService.RegisterAsync` → `BoardCase.UpdateDetails` → `EfBoardCaseRepository.AddAsync` | dataflyten i del 23 |
 | 10–12 | Min egen kode | `MeetingStatusRules` og testene (på møtegrenen) | reglene, `switch`, `Can`/`Ensure`, `[Theory]` |
 | 12–13 | Tester og CI | `dotnet test` (ca. ett minutt, start tidlig), GitHub Actions | testtypene |
-| 13–15 | Begrensninger og spørsmål | | sesjonsproblemet, kryptering, ren maskin |
+| 13–15 | Begrensninger og spørsmål | | kryptering, usignert installasjon, ren maskin |
 
 **Før jeg starter:** velg riktig gren for det jeg skal vise (`git switch feature/meeting-management` for møtereglene).
 

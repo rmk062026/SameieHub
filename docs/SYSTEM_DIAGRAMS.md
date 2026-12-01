@@ -161,6 +161,8 @@ erDiagram
     }
 ```
 
+Møtetabellene vises i [5d](#5d-datamodell).
+
 Databasen har i tillegg egne regler: bare ett ladeanlegg (`CHECK Id = 1`), bare én hovedmåler per anlegg, en undermåler må ha lader og skap 1 eller 2, og kWh kan ikke være negativ. Tabellene viser bare utvalgte kolonner.
 
 - **Hvorfor:** historikk skal aldri forsvinne stille.
@@ -328,7 +330,7 @@ sequenceDiagram
     Note over P: Uten gyldig cookie: 403
 ```
 
-**Kjent begrensning:** cookien kontrolleres når forbindelsen opprettes, ikke for hver melding. En åpen side kan fortsette etter at sesjonen er utløpt. Ikke løst.
+**Åpne sider:** `SessionCircuitHandler` kontrollerer for hver melding at sesjonen som åpnet forbindelsen, fortsatt er gyldig. Er den utløpt, avvises meldingen og siden lastes på nytt, som gir «Ingen tilgang». Det siden allerede viser, blir stående til neste handling.
 
 ### 6c. Avslutning og omstart
 
@@ -413,7 +415,7 @@ flowchart LR
     A["Arkitekturtest"] --> D
 ```
 
-Antall per 1. desember 2026 på møtegrenen: domene 721, infrastruktur 371, web 512, oppstart 231, arkitektur 2, totalt 1837 (1733 på `main`).
+Antall per 1. desember 2026 på møtegrenen: domene 721, infrastruktur 372, web 513, oppstart 239, arkitektur 2, totalt 1847 (1733 på `main`).
 
 ### 8b. GitHub Actions
 

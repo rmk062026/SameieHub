@@ -40,6 +40,7 @@ Når filen er signert i en senere versjon, forsvinner denne advarselen.
 - **Start:** velg SameieHub i Start-menyen. Det kommer opp et svart vindu som heter «SameieHub» (selve programmet), og nettleseren åpnes av seg selv. Du trenger ikke logge inn: programmet gir nettleseren en engangskode, og bare den nettleseren kan bruke programmet. Adressen du ser i nettleseren fungerer ikke alene hvis du kopierer den til en annen nettleser.
 - **Åpne igjen:** lukket du nettleseren, men programmet kjører? Velg SameieHub i Start-menyen en gang til. Da åpnes en ny fane i programmet som allerede kjører.
 - **Avslutte:** velg **«Avslutt SameieHub»** nederst i menyen i nettleseren, og bekreft. Du kan også lukke det svarte vinduet. Å lukke bare nettleseren avslutter ikke programmet.
+- **Tilgangen utløper etter 8 timer.** Klikker du i en gammel fane etterpå, vises «Ingen tilgang», og det du ikke har lagret, går tapt. Velg SameieHub i Start-menyen igjen, så får du en ny fane med tilgang.
 - **Versjonsnummer:** velg **«Om SameieHub»** nederst i menyen. Versjonen står også under Innstillinger > Apper > Installerte apper > SameieHub.
 
 ## 4. Hvor dataene lagres

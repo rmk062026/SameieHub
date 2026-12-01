@@ -1,5 +1,7 @@
 # Møtemodulen: arkitekturen som finnes, og hvor en ny modul kobles inn
 
+> **Historisk (1. desember 2026):** skrevet som forberedelse før møtemodulen ble implementert. Den ferdige løsningen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+
 Dette beskriver **faktisk kode** på commit `eb1e1f1`. Det er ikke en design av møtemodulen. Funksjonelle valg tas av prosjekteieren (se [MEETING_MODULE_IMPLEMENTATION_PLAN.md](MEETING_MODULE_IMPLEMENTATION_PLAN.md), «Åpne beslutninger»). Filreferanser: [MEETING_MODULE_REFERENCE.md](MEETING_MODULE_REFERENCE.md).
 
 **Prinsipp:** ingen nye arkitekturmønstre uten behov. Møtemodulen skal se ut som resten av programmet.

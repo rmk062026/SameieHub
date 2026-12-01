@@ -36,8 +36,11 @@ Jeg bruker demoen, så min egen database ikke røres: dobbeltklikk `scripts\Star
 4. **Styresaker:** en vedtatt sak med vedtaksdato og tilhørende oppgaver.
 5. **Oppgaver:** søk og filter, fullfør en forfalt oppgave og se at oversikten endres.
 6. **Sikker sletting:** prøv å slette en boenhet som har oppgaver, og forklar `RESTRICT`.
-7. **Sikkerhetskopi:** lag en kopi (gjenoppretting er slått av i demoen).
-8. **Min kode:** `MeetingStatusRules.cs` og testene (på grenen `feature/meeting-management`).
+7. **Møter:** opprett et møte, legg til et agendapunkt og et vedtak, marker det gjennomført, godkjenn og vis at det er låst. Demoen har ingen møter fra før.
+8. **Sikkerhetskopi:** lag en kopi (gjenoppretting er slått av i demoen).
+9. **Min kode:** `MeetingStatusRules.cs` og testene (på grenen `feature/meeting-management`).
+
+Møtedelen finnes bare på grenen `feature/meeting-management`, så demoen må startes derfra.
 
 Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
@@ -59,11 +62,11 @@ Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
 ## 7. Kjente begrensninger
 
-Én bruker og ingen innlogging; ukryptert database; en åpen side følger ikke sesjonsutløpet; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ny, ligger på egen gren og er lite prøvd for hånd; ingen endringshistorikk.
+Én bruker og ingen innlogging; ukryptert database; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ny, ligger på egen gren og er lite prøvd for hånd; ingen endringshistorikk.
 
 ## 8. Videreutvikling
 
-Møter på oversikten, utskrift av referat, tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon, brukertest med et styre.
+Møter på oversikten, utskrift av referat, test på ren maskin, signert installasjon, brukertest med et styre.
 
 ## 9. Øvingsspørsmål
 

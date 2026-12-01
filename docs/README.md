@@ -32,7 +32,7 @@ Disse ble skrevet i samme endring som koden, milepæl for milepæl, og beskriver
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Status per utgivelseskriterium: bestått, ikke bestått, ikke testet |
 | [WINDOWS_ACCEPTANCE_REPORT.md](WINDOWS_ACCEPTANCE_REPORT.md) | Akseptansekontroll av Windows-distribusjonen: hva som er prøvd, ikke prøvd, sesjonsproblemet og oppskrift for ren maskin |
 | [TEST_AUDIT.md](TEST_AUDIT.md) | Revisjon av testpakken og plan for forbedring (M4T) |
-| [REDESIGN_PLAN.md](REDESIGN_PLAN.md) | Plan for å forenkle brukeropplevelsen (M5D, ikke implementert) |
+| [REDESIGN_PLAN.md](REDESIGN_PLAN.md) | Plan for å forenkle brukeropplevelsen (M5D, gjennomført) |
 | [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md) | Plan for selvstendig Windows-versjon: arkitekturvalg, oppstart og avslutning, sikkerhet, lagring, installasjon og milepæler (M8, bare plan) |
 | [USABILITY_REVIEW.md](USABILITY_REVIEW.md) | Brukervennlighet, antakelser om det første sameiet og anbefalinger (M4T-P1.2) |
 
@@ -55,8 +55,9 @@ Disse ble skrevet i samme endring som koden, milepæl for milepæl, og beskriver
 | [MEETING_MODULE_IMPLEMENTATION_PLAN.md](MEETING_MODULE_IMPLEMENTATION_PLAN.md) | Utviklingsrutine, foreslått faglig struktur, milepæler og åpne beslutninger |
 | [MEETING_MODULE_REFERENCE.md](MEETING_MODULE_REFERENCE.md) | Fil-for-fil-oversikt over eksisterende kode som forbilde |
 
-## Status (kontrollert mot koden)
+## Status
 
-- Ferdig gjennom alle lag: boenheter, styresaker, oppgaver, dashboard, demodata.
-- Ferdig gjennom alle lag: elbillading (domene M4E-A, lagring M4E-B, sider M4E-C, demodata M4E-D).
-- Ikke laget: backup/gjenoppretting og pakking (M5).
+- Ferdig gjennom alle lag: boenheter, styresaker, oppgaver, oversikt, elbillading, demodata, sikkerhetskopi og gjenoppretting, og Windows-installasjon.
+- Møteadministrasjonen er ferdig på grenen `feature/meeting-management`, men ikke flettet til `main`.
+- Ikke gjort: test på ren maskin, signert installasjon og utgivelse. Videre arbeid står i [ROADMAP.md](ROADMAP.md).
+- `MEETING_MODULE_*`-dokumentene ble skrevet som forberedelse **før** møtemodulen ble laget, og beskriver ikke resultatet.
