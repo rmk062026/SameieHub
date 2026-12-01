@@ -36,6 +36,12 @@ Disse ble skrevet i samme endring som koden, milepæl for milepæl, og beskriver
 | [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md) | Plan for selvstendig Windows-versjon: arkitekturvalg, oppstart og avslutning, sikkerhet, lagring, installasjon og milepæler (M8, bare plan) |
 | [USABILITY_REVIEW.md](USABILITY_REVIEW.md) | Brukervennlighet, antakelser om det første sameiet og anbefalinger (M4T-P1.2) |
 
+## For innleveringen
+
+| Dokument | Innhold |
+|---|---|
+| [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md) | Teknologier, valg, dataflyt, øvingsspørsmål og demonstrasjonsplan |
+
 ## Møteadministrasjon
 
 | Dokument | Innhold |
