@@ -55,10 +55,11 @@ Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
 ## 6. Hvordan jeg har arbeidet
 
-- Jeg har bestemt kravene, delt arbeidet i milepæler og godkjent hver av dem.
+- Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige, med teknisk veiledning og støtte fra AI i arkitekturvalgene.
+- Jeg har bestemt krav, prioriteringer og design, delt arbeidet i milepæler og godkjent hver av dem.
 - Claude Code har implementert det meste etter faste regler i `CLAUDE.md`. ChatGPT har vært sparringspartner og veileder.
 - Jeg har krevd bevis (bygg, tester, CI) og at det skilles mellom testet og ikke testet.
-- Selv har jeg arbeidet med statusreglene for møter og testene, med kodeeksempler og veiledning fra ChatGPT (commit `73240b1`).
+- Mitt eget kodearbeid er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`, med kodeeksempler og veiledning fra ChatGPT (commit `73240b1`).
 
 ## 7. Kjente begrensninger
 

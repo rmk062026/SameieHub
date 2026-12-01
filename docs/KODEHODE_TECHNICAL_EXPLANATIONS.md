@@ -221,7 +221,7 @@ Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** 
 
 ## 21. Arbeidsdeling og bruk av AI
 
-Jeg har vært kravstiller, beslutningstaker og arkitekturansvarlig: jeg har bestemt krav og prioriteringer og godkjent løsningene. Claude Code har implementert det meste, og ChatGPT har veiledet. Min egen kodedel er statusreglene for møter. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Min egen korte beskrivelse står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
+Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige. Jeg har bestemt krav, funksjoner, prioriteringer og design, prøvd programmet og fulgt opp GitHub og kvaliteten. Arkitekturvalgene har jeg tatt med teknisk veiledning og støtte fra AI. Claude Code har implementert det meste. Mitt eget kodearbeid er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`, med veiledning og kodeeksempler fra ChatGPT. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Min egen beskrivelse står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
 
 ## 22. Når jeg ikke vet svaret
 
@@ -312,12 +312,12 @@ Alternativer i siste kolonne er **ikke** påstander om at de ble vurdert, unntat
 21. **Hvordan unngår dere at domenet avhenger av EF Core?** Interfacet ligger i Domain, implementasjonen i Infrastructure, og en test håndhever retningen.
 22. **Hvorfor bruker dere ikke cascade?** Det sletter data stille. Unntaket i møteplanen gjelder bare en koblingsrad.
 23. **Hvordan er en gjenoppretting trygg hvis strømmen går midt i?** En journal skrives før filer flyttes, med sjekksummer. Ved neste oppstart fullføres eller angres det; er tilstanden uklar, stopper programmet uten å lage en ny database.
-24. **Hva er svakheten ved tilgangsvernet?** Sesjonen kontrolleres når forbindelsen opprettes, ikke for hver melding. En fullstendig retting må binde forbindelsen til sesjonen.
+24. **Hva er svakheten ved tilgangsvernet?** Det er ingen innlogging, så vernet skiller ikke mellom personer. Sesjonen kontrolleres for hver melding, men det som allerede vises på skjermen, blir stående etter utløp til neste handling.
 25. **Hvorfor ikke bare stole på 127.0.0.1?** Andre nettsider og programmer på maskinen kan nå porten; derfor kode, cookie og `Origin`-kontroll.
 26. **Hva ville du endret for flere brukere?** Innlogging, tilgangsstyring, samtidighetskontroll, sannsynligvis en serverdatabase og kryptert trafikk.
 27. **Fakes kan lyve. Hvordan vet dere at databasekoden virker?** Egne tester mot ekte SQLite for lagring, relasjoner og migreringer.
 28. **Hvordan vet du at AI-generert kode er riktig?** Jeg kan ikke vite det fullt ut. Jeg bruker tydelige krav, automatiske tester, CI, gjennomgang og praktisk prøving, og jeg jobber med å forstå de sentrale delene. Tester viser ikke at det ikke finnes feil.
-29. **Hva har du selv gjort?** Krav, prioriteringer, godkjenninger, utprøving, og statusreglene for møter med tester, laget med veiledning og kodeeksempler fra ChatGPT.
+29. **Hva har du selv gjort?** Krav, funksjoner, prioriteringer, design, godkjenninger, utprøving og oppfølging av GitHub og kvalitet. Av kode: `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`, med veiledning og kodeeksempler fra ChatGPT.
 30. **Forklar en av dine egne tester.** `CanChange_AllStatusCombinations_ReturnsExpectedResult` er en `[Theory]` med 16 `[InlineData]`-rader, én per kombinasjon. Hver rad sier fra-status, til-status og forventet svar, så samme testmetode kjøres 16 ganger.
 
 ---

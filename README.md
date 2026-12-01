@@ -57,7 +57,9 @@ Fire prosjekter: `Domain` (entiteter, regler og tjenester), `Infrastructure` (EF
 
 ## Min rolle og bruken av AI
 
-Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige: jeg har bestemt hva programmet skal gjøre, valgt og godkjent løsningene og kontrollert leveransene. AI har vært utviklingsverktøy. Claude Code har skrevet det meste av koden, og ChatGPT har veiledet. `MeetingStatusRules` og testene for den har jeg selv arbeidet med, med veiledning fra ChatGPT. Se [min korte beskrivelse](docs/PROJECT_OWNERSHIP_AND_AI.md).
+Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige. Jeg har bestemt krav, funksjoner, prioriteringer og design, prøvd programmet og fulgt opp GitHub og kvaliteten. Arkitekturvalgene har jeg tatt med teknisk veiledning og støtte fra AI.
+
+Claude Code har skrevet det meste av koden. Mitt eget kodearbeid er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`, med veiledning og kodeeksempler fra ChatGPT. Se [min beskrivelse av rollen](docs/PROJECT_OWNERSHIP_AND_AI.md).
 
 ## Dokumentasjon
 

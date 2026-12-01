@@ -204,6 +204,7 @@ Utsettelsene er gjort for å holde hver milepæl liten nok til å kontrollere og
 - **Fordeler:** Rask fremdrift, jevn kodekvalitet, mange tester, og forklaringer etter hver delleveranse.
 - **Ulemper:** Eieren har ikke skrevet koden selv, og må derfor aktivt lære den (dette dokumentsettet er laget for det). AI-generert kode må kontrolleres: ved at eieren godkjenner milepæler, av testene og CI, og av gjennomgang. Dokumentasjonen skal ikke påstå at eieren skrev koden.
 - **Alternativer:** Eieren skriver koden selv med agenten som veileder (tidlig i M1A prøvde arbeidsmåten med «studentoppgaver», men ble endret til dagens, se commit-historikken og `CLAUDE.md`).
+- **Senere unntak:** `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs` er eierens eget kodearbeid, med veiledning fra ChatGPT (commit `73240b1`).
 - **Må bekreftes av prosjekteier:** hvordan dette skal presenteres overfor lærerne i forhold til kursets regler for bruk av AI.
 
 ## 17. Eldre demoer og ladedata (M4E-D)
