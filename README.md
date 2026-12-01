@@ -38,11 +38,11 @@ dotnet run --project src/SameieHub.Web
 
 ## Demo
 
-En fiktiv demodatabase (Fiktivdalen Sameie) viser programmet med eksempeldata. Dobbeltklikk `scripts\Start-demo.cmd`. Den ordinære databasen berøres ikke. Se [docs/DEMO.md](docs/DEMO.md).
+En fiktiv demodatabase (Fiktivdalen Sameie) viser programmet med eksempeldata. Dobbeltklikk `scripts\Start-demo.cmd` (krever .NET 10 SDK). Den ordinære databasen berøres ikke. Se [docs/DEMO.md](docs/DEMO.md).
 
 ## Windows-versjonen
 
-Installasjonsfilen bygges med `scripts\Build-Installer.ps1` og trenger ikke .NET på maskinen. Windows-versjonen lytter bare på `127.0.0.1` og gir tilgang til nettleseren den selv åpner. Den er testet automatisk og på min egen maskin, men **ikke på en ren maskin eller av andre brukere**. Installasjonsfilen er ikke signert, databasen er ikke kryptert, og det er ikke laget noen utgivelse.
+Installasjonsfilen bygges med `scripts\Build-Installer.ps1` og trenger ikke .NET på maskinen. Windows-versjonen lytter bare på `127.0.0.1` og gir tilgang til nettleseren den selv åpner. Den er testet automatisk og av Claude Code på utviklingsmaskinen, men **ikke på en ren maskin eller av andre brukere**. Installasjonsfilen er ikke signert, databasen er ikke kryptert, og det er ikke laget noen utgivelse.
 
 - [Brukerveiledning](docs/BRUKERVEILEDNING.md)
 - [Utgivelsesprosess](docs/RELEASE_PROCESS.md) og [sjekkliste](docs/RELEASE_CHECKLIST.md)
