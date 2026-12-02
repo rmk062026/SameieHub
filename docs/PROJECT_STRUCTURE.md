@@ -1,34 +1,32 @@
 # Prosjektstruktur
 
-Denne filen forklarer hva som ligger hvor i SameieHub, og hvorfor. Den er skrevet ut fra de faktiske filene i repoet (kontrollert mot `git ls-files`). For hvordan delene samarbeider, se [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md). For kode, se [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md).
+Denne filen forklarer hva som ligger hvor i SameieHub, og hvorfor. For hvordan delene samarbeider, se [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md). For kode, se [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md).
 
-**Møtemodulen** (desember 2026, grenen `feature/meeting-management`) er ikke ført inn i tabellene under. Den ligger i `Meeting*`-, `Agenda*`- og `Decision*`-filene og `IMeetingRepository.cs` i Domain, `Persistence/EfMeetingRepository.cs` og migreringen `AddMeetings` i Infrastructure, og `Components/Pages/Meetings/` i Web.
-
-**Status for elbillading:** domenelaget (M4E-A) og lagringen (M4E-B: EF-mapping, migreringen `AddChargingFacility`, fire repositories og `ChargingService` i DI) finnes. Brukergrensesnittet (M4E-C) finnes i `Components/Pages/Charging/`. Demodata for elbillading (M4E-D) finnes: Fiktivdalen-demoen har et komplett ladeanlegg.
+Oversikten gjelder `main` per 2. desember 2026.
 
 ## Oversikt
 
 ```
 SameieHub/
-├── SameieHub.slnx                  løsningsfilen (lister de fire prosjektene)
+├── SameieHub.slnx                  løsningsfilen (de fire prosjektene)
+├── README.md                       hovedinngangen
 ├── CLAUDE.md                       arbeidsregler for AI-agenten (Claude Code)
-├── README.md                       kort introduksjon, status, kom-i-gang
-├── .editorconfig                   kodestil (innrykk, namespaces, var)
+├── .editorconfig                   kodestil
 ├── .gitattributes / .gitignore     linjeskift og hva git ignorerer
 ├── dotnet-tools.json               låser verktøyet dotnet-ef til 10.0.15
-├── .github/workflows/ci.yml        GitHub Actions: restore, build, test
-├── docs/                           dokumentasjon (se docs/README.md)
-├── scripts/demo.ps1                demokommandoer (create/start/launch/reset/info)
-├── scripts/Start-demo.cmd          dobbeltklikk: oppretter ved behov, starter demoen og åpner nettleseren
-├── scripts/Nullstill-demo.cmd      dobbeltklikk: nullstiller demoen (med bekreftelse)
+├── .github/workflows/              ci.yml og release-build.yml
+├── docs/                           dokumentasjon (indeks i docs/README.md)
+├── scripts/                        demo, publisering, installasjonsfil og pakketester
+├── installer/SameieHub.iss         Inno Setup-oppsettet
+├── packaging/windows/              filer som følger med zip-pakken
 ├── src/
 │   ├── SameieHub.Domain/           forretningsregler, uten EF/Blazor
-│   ├── SameieHub.Infrastructure/   EF Core, SQLite, migreringer, demo-seeder
-│   └── SameieHub.Web/              Blazor-appen: sider, oppstart, DI
+│   ├── SameieHub.Infrastructure/   EF Core, SQLite, sikkerhetskopi, demodata
+│   └── SameieHub.Web/              Blazor-appen: sider, oppstart, Windows-modus
 └── tests/SameieHub.Tests/          xUnit- og bUnit-tester
 ```
 
-Omtrentlig størrelse (linjer med C#/Razor, uten migreringer): Domain 42 filer / ca. 3 400 linjer, Infrastructure 9 / ca. 950, Web 44 / ca. 4 100, Tests 54 / ca. 14 200. Testkoden er altså omtrent like stor som all produksjonskode til sammen. 65 commits.
+Testkoden er større enn produksjonskoden.
 
 ## Hvorfor fire prosjekter?
 
@@ -56,25 +54,29 @@ Ulempen er flere filer og litt mer «pynt» (grensesnitt, mapping mellom lagene)
 |---|---|---|
 | `SameieHub.slnx` | Ny, XML-basert løsningsfil som lister de fire prosjektene. Brukes av `dotnet build/test SameieHub.slnx` og av CI. | Et prosjekt som ikke står her, bygges og testes ikke av CI. |
 | `CLAUDE.md` | Prosjektregler for AI-agenten: mål, avgrensninger, kodekonvensjoner, test- og git-regler, milepælsarbeid. Les av Claude Code ved hver økt. | Endrer hvordan agenten jobber, ikke hvordan appen virker. |
-| `README.md` | Første inntrykk, status, kom-i-gang, lenker til dokumentasjon. | Ingen effekt på bygg. |
+| `README.md` | Hovedinngangen: hva programmet er, oppstart, bruk, begrensninger og lenker. | Ingen effekt på bygg. |
 | `.editorconfig` | Kodestil: UTF-8, 4 mellomrom, file-scoped namespaces (`warning`), `using` utenfor namespace, `var`-regler, klammer. | Stilbrudd vises som advarsler i editor/bygg. |
 | `.gitattributes` | `* text=auto`: normaliserer linjeskift. Gir «LF will be replaced by CRLF»-meldinger på Windows. | Påvirker bare linjeskift i git. |
 | `.gitignore` | Standard Visual Studio-liste pluss regler som holder databasefiler, hemmeligheter og backuper utenfor git. | Feil her kan gjøre at databasefiler havner i repoet. |
 | `dotnet-tools.json` | Lokalt verktøymanifest: `dotnet-ef` 10.0.15 (`rollForward: false`). `dotnet tool restore` henter det. | Annen versjon kan gi migreringer som ikke passer EF Core 10.0.15. |
-| `.github/workflows/ci.yml` | Se under. | Kan stoppe eller endre kvalitetskontrollen. |
-| `scripts/demo.ps1` | Se under. | Påvirker bare demo. |
+| `.github/workflows/` | Se under. | Kan stoppe eller endre kvalitetskontrollen. |
+| `scripts/` | Se under. | Påvirker demo og pakking, ikke selve programmet. |
 
-### `.github/workflows/ci.yml`
-Kjører ved push til `main` og på pull requests, på `windows-latest`: `actions/checkout@v4`, `actions/setup-dotnet@v4` (10.0.x), så `dotnet restore SameieHub.slnx`, `dotnet build ... --configuration Release` og `dotnet test ... --no-build --configuration Release`. Dette er det automatiske sikkerhetsnettet: en rød CI betyr at noe ikke bygger eller at en test feiler på en ren maskin (ikke bare på min).
+### `.github/workflows/`
+`ci.yml` kjører ved push til `main` og på pull requests, på `windows-latest`, med tre jobber: `build-and-test` (restore, bygg og alle tester i Release), `windows-package` (publiserer programmet og røyktester det) og `windows-installer` (bygger installasjonsfilen og tester installasjon, oppdatering, avbrutt oppdatering og avinstallasjon). `release-build.yml` startes for hånd eller av en versjonstag, bygger utgivelsesfiler og publiserer ingenting.
 
-### `scripts/demo.ps1`
-PowerShell-skript med fem kommandoer (`launch` oppretter demoen ved behov, starter den og åpner nettleseren når serveren svarer; `Start-demo.cmd` og `Nullstill-demo.cmd` kaller det med `-ExecutionPolicy Bypass` for én prosess): `create` (kjører `dotnet run ... -- --seed-demo` mot demodatabasen), `start` (kjører appen mot demodatabasen på port 5100), `reset` (sletter demodatabasen, men bare hvis den ikke er i bruk, og lager den på nytt) og `info`. Skriptet setter `Database__Path` midlertidig og setter miljøvariablene tilbake etterpå. Se [DEMO.md](DEMO.md).
+### `scripts/`
+| Skript | Hva |
+|---|---|
+| `demo.ps1`, `Start-demo.cmd`, `Nullstill-demo.cmd` | demoen: `create`, `start`, `launch`, `reset`, `info`. Se [DEMO.md](DEMO.md). |
+| `Publish-Windows.ps1`, `Build-Installer.ps1`, `Build-Release.ps1`, `Get-Version.ps1` | zip-pakke, installasjonsfil og utgivelsesfiler |
+| `Test-WindowsPackage.ps1`, `Test-Installer.ps1`, `Test-InterruptedUpdate.ps1`, `Send-ConsoleSignal.ps1` | kontroller av Windows-versjonen |
 
 ## `src/SameieHub.Domain`
 
 Ren C#. **Ingen** EF Core, SQLite eller Blazor. Her ligger alt som er «sant» om sameiet, uavhengig av hvordan det lagres og vises.
 
-Mønsteret går igjen per område (boenhet, styresak, oppgave, elbillading): en **entitet** med regler, en **Details-record** for redigerbare verdier, **enums**, et **repository-grensesnitt**, en **tjeneste** og ofte rene **filter/sorterings**-klasser.
+Mønsteret går igjen per område (boenhet, styresak, oppgave, elbillading, møte): en **entitet** med regler, en **Details-record** for redigerbare verdier, **enums**, et **repository-grensesnitt**, en **tjeneste** og ofte rene **filter/sorterings**-klasser.
 
 ### Boenheter
 | Fil | Innhold |
@@ -92,6 +94,15 @@ Mønsteret går igjen per område (boenhet, styresak, oppgave, elbillading): en 
 
 ### Oppgaver
 `TaskItem.cs` (entitet: status, `CompletedAt`, `IsOverdue`, to valgfrie koblinger), `TaskItemDetails.cs`, `TaskItemStatus.cs`, `TaskItemCategory.cs` (General, Maintenance), `TaskItemPriority.cs`, `TaskItemService.cs`, `ITaskItemRepository.cs`, `TaskItemFilter.cs`, `TaskItemSorting.cs`.
+
+### Møter
+| Fil | Innhold |
+|---|---|
+| `Meeting.cs`, `MeetingDetails.cs`, `MeetingType.cs`, `MeetingStatus.cs` | møtet og statusene (`Planned`, `Held`, `Approved`, `Cancelled`) |
+| `MeetingStatusRules.cs` | lovlige statusoverganger og redigeringsvern (prosjekteierens egen kode) |
+| `AgendaItem*.cs`, `MeetingAttendee*.cs`, `AttendanceStatus.cs`, `MeetingDecision*.cs`, `DecisionResult.cs`, `DecisionFollowUp.cs` | agenda, deltakere, forslag og vedtak, oppfølging |
+| `MeetingMinutesVersion.cs`, `MeetingSnapshot.cs`, `MeetingContent.cs` | bevarte referatversjoner og samlet innhold |
+| `MeetingService.cs`, `IMeetingRepository.cs` | bruksscenariene og lagringskontrakten |
 
 ### Felles
 | Fil | Innhold |
@@ -120,9 +131,10 @@ Kobler Domain til en ekte database. Avhenger av Domain og av pakkene `Microsoft.
 
 | Fil | Hva den gjør | Brukes av |
 |---|---|---|
-| `ServiceCollectionExtensions.cs` | `AddSameieHubInfrastructure(path)`: oppretter mappen, registrerer `IDbContextFactory` med tilkoblingsstrengen `Data Source=...;Foreign Keys=True` og registrerer de tre EF-repositoryene. `MigrateSameieHubDatabaseAsync()` kjører `Database.MigrateAsync()`. | `Program.cs`, `SqliteTestDatabase` |
-| `Persistence/SameieHubDbContext.cs` | EF Core-kartet: tre `DbSet`, enum som tekst, UTC-konvertering, tre fremmednøkler med `DeleteBehavior.Restrict`. Endring her krever ny migrering. | Alle EF-repositories |
-| `Persistence/EfHousingUnitRepository.cs`, `EfBoardCaseRepository.cs`, `EfTaskItemRepository.cs` | Implementerer repository-grensesnittene med en kortlivet `DbContext` per operasjon. `Delete` oversetter fremmednøkkelbrudd til `…InUseException`. | Tjenestene i Domain (via DI) |
+| `ServiceCollectionExtensions.cs` | `AddSameieHubInfrastructure(path)`: oppretter mappen, registrerer `IDbContextFactory` med `Data Source=...;Foreign Keys=True`, repositoryene og tjenestene for sikkerhetskopi, gjenoppretting og oppgradering. `MigrateSameieHubDatabaseAsync()` kjører `Database.MigrateAsync()`. | `WebAppSetup`, `Program.cs`, `SqliteTestDatabase` |
+| `Persistence/SameieHubDbContext.cs` | EF Core-kartet: tabellene, enum som tekst, UTC-konvertering og fremmednøkler (`Restrict`, med ett unntak for koblingsraden til oppfølgingsoppgaver). Endring her krever ny migrering. | Alle EF-repositories |
+| `Persistence/EfHousingUnitRepository.cs`, `EfBoardCaseRepository.cs`, `EfTaskItemRepository.cs`, `EfMeetingRepository.cs` | Implementerer repository-grensesnittene med en kortlivet `DbContext` per operasjon. Fremmednøkkelbrudd ved sletting oversettes til `…InUseException`. | Tjenestene i Domain (via DI) |
+| `Persistence/DatabaseUpgrader.cs` | Windows-modus: kontrollerer databaseversjonen, tar kopi før migrering og migrerer. | `Program.cs` |
 | `Persistence/SqliteConstraintErrors.cs` | Kjenner igjen et fremmednøkkelbrudd i SQLite på feilkoden (19 med 787, eller 1811 når meldingen også nevner FOREIGN KEY). | Repositoryene |
 | `Persistence/EfChargingRepositories.cs` | De fire elbilladerepositoryene (`EfChargingFacilityRepository`, `EfEvChargerRepository`, `EfMeterRepository`, `EfMeterReadingRepository`). Operasjoner som lagrer flere rader sammen bruker en eksplisitt databasetransaksjon. | Elbilladetjenesten via DI |
 | `Persistence/DatabaseLocation.cs` | Standardsti: `%LOCALAPPDATA%\SameieHub\sameiehub.db`. | `Program.cs` |
@@ -143,7 +155,8 @@ Genererte filer (`dotnet ef migrations add`). Hver migrering har en `Up` (gjør 
 | `20261118120607_AddBoardCases` | `BoardCases` med fremmednøkkel til `HousingUnits` (Restrict). |
 | `20261118130406_AddBoardCaseDecisionDate` | Vedtaksdato. |
 | `20261119083132_AddTaskItems` | `TaskItems` med to valgfrie fremmednøkler (Restrict) og to indekser. |
-| `AddChargingFacility` (20261120…) | `ChargingFacilities`, `EvChargers`, `Meters` og `MeterReadings` med fremmednøkler (Restrict), unike indekser og `CHECK`-regler (M4E-B). |
+| `20261120091703_AddChargingFacility` | `ChargingFacilities`, `EvChargers`, `Meters` og `MeterReadings` med fremmednøkler (Restrict), unike indekser og `CHECK`-regler. |
+| `20261201111216_AddMeetings` | De seks møtetabellene. Ingen eksisterende tabell endres. |
 
 **Ikke endre en migrering som allerede er brukt.** En database som har kjørt den vil ikke kjøre den på nytt, og skjemaene vil da divergere. Endringer gjøres med en ny migrering. Fordi filene er genererte, leses de, men redigeres ikke for hånd (unntaket var en bevisst standardverdi for `IsActive`, gjort før migreringen ble brukt).
 
@@ -153,15 +166,17 @@ Blazor Web App med Interactive Server. Avhenger av Domain og Infrastructure.
 
 | Fil / mappe | Innhold |
 |---|---|
-| `Program.cs` | Appens inngang og «komposisjonsrot»: velger databasesti, registrerer tjenester i DI, migrerer databasen, håndterer `--seed-demo`, setter opp pipelinen. |
+| `Program.cs` | Appens inngang: velger databasesti, håndterer demokommandoene og Windows-modus, gjennomfører ventende gjenoppretting og migrerer. |
 | `appsettings.json`, `appsettings.Development.json` | Loggnivåer og `AllowedHosts`. Databasesti settes ikke her, men med `Database:Path`/`Database__Path`. |
 | `Properties/launchSettings.json` | Visual Studio/`dotnet run`-profiler: `http://localhost:5254` og `https://localhost:7113`. |
 | `Components/App.razor` | HTML-skallet: stiler, `Routes`, Blazor-skriptet. Slår av prerendering (`InteractiveServerRenderMode(prerender: false)`). |
 | `Components/Routes.razor` | Ruteren: finner siden som matcher URL-en. |
 | `Components/_Imports.razor` | Felles `@using` for alle komponenter. |
-| `Components/Layout/` | `MainLayout` (sidemeny + innhold), `NavMenu` (mørk meny, `/`, `/boenheter`, `/styresaker`, `/oppgaver`), `ReconnectModal` (vises hvis forbindelsen til serveren brytes). `.razor.css`/`.razor.js` hører til komponenten. |
-| `Components/Shared/` | `PageHeader`, `DetailItem`, `NorwegianDateFormat` (`dd.MM.yyyy`, UTC til norsk tid), `ComingSoon` (ubrukt plassholder). |
-| `Components/Pages/Dashboard.razor` | Startsiden (`/`). |
+| `Components/Layout/` | `MainLayout`, `NavMenu` (Oversikt, Styresaker, Møter, Oppgaver, Boenheter, Elbillading, Sikkerhetskopi, Om), `ReconnectModal`, `ShutdownControl` og `ShutdownNotice`. |
+| `Components/Shared/` | Felles byggeklosser (`PageHeader`, `DetailItem`, `Disclosure`, `MoreMenu`, `QuickTabs` m.fl.) og `NorwegianDateFormat`. `ComingSoon` brukes ikke lenger. |
+| `Components/Pages/Dashboard.razor`, `Om.razor` | Forsiden (`/`) og «Om SameieHub» (`/om`). |
+| `Components/Pages/Meetings/` | Møter (`/moter...`): liste, skjema, detaljside med agenda, deltakere, vedtak og referatversjoner. |
+| `Hosting/` | Oppstart og Windows-modus: `WebAppSetup` (DI og pipeline), `WindowsHost`, `WindowsStartup`, `InstanceLock`, tilgangsvern (`AccessSession`, `AccessGuardMiddleware`, `SessionCircuitHandler`) og avslutning/omstart. |
 | `Components/Pages/HousingUnits/` | Liste, opprett, rediger, detalj, felles skjema (`HousingUnitForm`), `HousingUnitFormModel`, `HousingUnitFieldMessages` (norske feilmeldinger per felt), merker og tekster. |
 | `Components/Pages/BoardCases/` | Tilsvarende for styresaker (`/styresaker...`). |
 | `Components/Pages/TaskItems/` | Tilsvarende for oppgaver (`/oppgaver...`) og `TaskDueDate` (forfalt/frist i dag). |
@@ -174,7 +189,7 @@ Hver modul har samme form: **List** → **Create/Edit** (begge bruker **Form**) 
 
 ## `tests/SameieHub.Tests`
 
-Én testprosjekt med xUnit (`Fact`/`Theory`), bUnit for Razor-komponenter og coverlet. Mappene speiler lagene:
+Ett testprosjekt med xUnit (`Fact`/`Theory`) og bUnit for Razor-komponenter. Mappene speiler lagene; se også [TESTING.md](TESTING.md).
 
 | Mappe | Hva testes | Eksempler |
 |---|---|---|
@@ -182,7 +197,8 @@ Hver modul har samme form: **List** → **Create/Edit** (begge bruker **Form**) 
 | `Infrastructure/` | Ekte SQLite-fil, ekte migreringer: lagring, omstart, fremmednøkler, migrering fra gammelt skjema, demo-seeding. | `TaskItemRelationTests`, `TaskItemMigrationTests`, `DemoDatabaseSeederTests` |
 | `Web/` | Razor-sider med bUnit og fake repositories. | `TaskListTests`, `DashboardTests`, `UiTestBase` (felles oppsett) |
 | `Architecture/` | At avhengighetsretningen holdes. | `DependencyDirectionTests` |
-| `Fakes/` | Testdobler: `FakeHousingUnitRepository`, `FakeBoardCaseRepository`, `FakeTaskItemRepository`, `FakeChargingRepositories`, `FailableHousingUnitRepository`, `ManualTimeProvider` (klokke testen styrer), `CapturingLoggerProvider` (samler logg). | |
+| `Startup/` | Windows-oppstart, tilgangsvern, avslutning og omstart. | `AccessGuardTests`, `WindowsStartupTests` |
+| `Fakes/` | Testdobler, blant annet fake repositories, `ManualTimeProvider` (klokke testen styrer) og `CapturingLoggerProvider`. | |
 
 `Infrastructure/SqliteTestDatabase.cs` er det viktigste hjelpeverktøyet: lager en temp-fil, kjører de ekte migreringene, og kan «restarte» applikasjonen mot samme fil (`RestartAsync`) eller migrere til en bestemt eldre migrering for oppgraderingstester.
 
@@ -191,13 +207,13 @@ Hver modul har samme form: **List** → **Create/Edit** (begge bruker **Form**) 
 | Gruppe | Forklaring |
 |---|---|
 | Genererte | `Persistence/Migrations/*` (EF-verktøyet), `obj/` og `bin/` (ignorert av git), `wwwroot/lib/bootstrap/*` (tredjepart). |
-| Skrevet for hånd (av AI-agenten, styrt av milepælsbeskrivelsene) | Alt annet i `src/` og `tests/`, samt dokumentasjonen. |
+| Skrevet som kildekode | Alt annet i `src/`, `tests/` og `docs/`. Claude Code har skrevet det meste; `MeetingStatusRules.cs` og testene for den er prosjekteierens, med veiledning fra ChatGPT. |
 
 Se [MY_CONTRIBUTIONS.md](MY_CONTRIBUTIONS.md) for hvem som har gjort hva i arbeidsflyten.
 
 ## Avhengigheter mellom viktige filer (kort)
 
-- `Program.cs` → `ServiceCollectionExtensions.AddSameieHubInfrastructure` → `SameieHubDbContext` + `Ef…Repository`.
+- `Program.cs` → `WebAppSetup.AddServices` → `ServiceCollectionExtensions.AddSameieHubInfrastructure` → `SameieHubDbContext` + `Ef…Repository`.
 - Razor-sidene `@inject` tjenestene (`HousingUnitService` osv.). Tjenestene får `I…Repository` i konstruktøren. DI-containeren gir dem `Ef…Repository`.
 - `Ef…Repository` bruker `IDbContextFactory<SameieHubDbContext>` og `SqliteConstraintErrors`.
 - Endres en entitet i Domain (nytt felt som lagres), må `SameieHubDbContext` kontrolleres og en **ny migrering** lages, ellers feiler testene med «pending model changes».

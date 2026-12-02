@@ -1,6 +1,6 @@
 # SameieHub: systemdiagrammer
 
-Tegnet 1. desember 2026 ut fra koden på `main`. Forklaringene til teknologivalgene står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md). **Heltrukne** bokser og piler er implementert. Møteadministrasjonen (del 5) finnes på grenen `feature/meeting-management` og er ikke flettet til `main`.
+Tegnet ut fra koden på `main` (oppdatert 2. desember 2026). Forklaringene til teknologivalgene står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md). Alt som er tegnet, er implementert.
 
 Innhold: [1 Arkitektur](#1-overordnet-systemarkitektur) · [2 Dataflyt](#2-dataflyt-opprette-en-styresak) · [3 Database](#3-databasen-er-diagram) · [4 Brukerflyt](#4-brukerflyt) · [5 Møter](#5-møteadministrasjon) · [6 Windows](#6-windows-oppstart-og-tilgang) · [7 Backup](#7-sikkerhetskopiering-og-gjenoppretting) · [8 Test og CI](#8-testing-og-ci)
 
@@ -226,7 +226,7 @@ flowchart TD
 
 ## 5. Møteadministrasjon
 
-Implementert på `feature/meeting-management`. Statusreglene (`MeetingStatusRules`, 44 testtilfeller, commit `73240b1`) er min del; resten er generert av Claude. Kilde: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+Statusreglene (`MeetingStatusRules`, 44 testtilfeller, commit `73240b1`) er min del; resten er generert av Claude. Kilde: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
 ### 5a. Statusoverganger (implementert: min del)
 
@@ -415,7 +415,7 @@ flowchart LR
     A["Arkitekturtest"] --> D
 ```
 
-Antall per 1. desember 2026 på møtegrenen: domene 721, infrastruktur 372, web 513, oppstart 239, arkitektur 2, totalt 1847 (1733 på `main`).
+Antall per 2. desember 2026: domene 721, infrastruktur 372, web 513, oppstart 239, arkitektur 2, totalt 1847.
 
 ### 8b. GitHub Actions
 

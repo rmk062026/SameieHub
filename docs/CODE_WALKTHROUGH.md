@@ -228,7 +228,7 @@ services.AddDbContextFactory<SameieHubDbContext>(options =>
     options.UseSqlite($"Data Source={databasePath};Foreign Keys=True"));
 services.AddScoped<IHousingUnitRepository, EfHousingUnitRepository>();
 ```
-og i `src/SameieHub.Web/Program.cs`:
+og i `src/SameieHub.Web/Hosting/WebAppSetup.cs`:
 ```csharp
 builder.Services.AddScoped<HousingUnitService>();
 builder.Services.AddScoped<TaskItemService>();

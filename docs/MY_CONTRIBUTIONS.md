@@ -2,7 +2,7 @@
 
 ## Om dokumentet
 
-Her beskriver jeg hva jeg har gjort i planleggingen, utviklingen og kvalitetssikringen av SameieHub, et administrasjonsprogram for små norske sameier. Status gjelder 1. desember 2026.
+Her beskriver jeg hva jeg har gjort i planleggingen, utviklingen og kvalitetssikringen av SameieHub, et administrasjonsprogram for små norske sameier. Status gjelder 2. desember 2026.
 
 Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige. Tekniske valg har jeg tatt med råd og støtte fra AI, og AI har stått for det meste av implementeringen.
 
@@ -92,7 +92,7 @@ Jeg reserverte en avgrenset del til meg selv: reglene for statusoverganger, vern
 
 På grunn av innleveringsfristen godkjente jeg at Claude Code implementerte resten av modulen, med mine regler brukt direkte og uten at filene mine ble endret.
 
-Modulen er ferdig på grenen `feature/meeting-management`. Den er ikke flettet til `main` ennå.
+Modulen ble laget på grenen `feature/meeting-management` og er flettet til `main`.
 
 ## 8. Slik organiserte jeg utviklingen
 
@@ -110,7 +110,7 @@ Jeg har arbeidet i avgrensede milepæler, slik at hver del kunne testes og vurde
 | M5A–M5C | Sikkerhetskopi og gjenoppretting | Ferdig |
 | M5D | Forenkling og redesign av brukergrensesnittet | Ferdig |
 | M8 | Windows-versjon, tilgangsvern og installasjonsprogram | Ferdig, ikke utgitt |
-| MM | Møteadministrasjon | Ferdig på egen gren |
+| MM | Møteadministrasjon | Ferdig |
 
 Det faste mønsteret har vært:
 
@@ -133,7 +133,7 @@ Det er jeg som avgjør hvilke problemer vi skal løse, og om et forslag skal gje
 
 ### Automatiske tester
 
-Ved den siste sluttkontrollen på møtegrenen bestod **1847 automatiske tester**, og **93 av 93 kontroller av Windows-pakken**. Testene dekker domeneregler, lagring mot SQLite, brukergrensesnitt, oppstart og arkitektur, og GitHub Actions kjører dem ved endringer.
+Ved sluttkontrollen av møtemodulen bestod **1847 automatiske tester**, og **93 av 93 kontroller av Windows-pakken**. Testene dekker domeneregler, lagring mot SQLite, brukergrensesnitt, oppstart og arkitektur, og GitHub Actions kjører dem ved endringer.
 
 Claude Code har skrevet de fleste testene og kjørt sluttkontrollen. Mine egne tester er de 44 testtilfellene for møtestatusene.
 
@@ -234,5 +234,5 @@ Claude Code har skrevet resten av implementasjonen. For meg er SameieHub både e
 - [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md): sentral C#-kode.
 - [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md): valg og alternativer.
 - [REQUIREMENTS.md](REQUIREMENTS.md) og [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md): krav.
-- [TESTING.md](TESTING.md): teststrategi og sluttkontroll.
+- [TESTING.md](TESTING.md): teststrategi og hva som er prøvd.
 - [PRESENTATION_GUIDE.md](PRESENTATION_GUIDE.md) og [DEMO.md](DEMO.md): presentasjon og demo.

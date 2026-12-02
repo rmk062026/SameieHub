@@ -1,12 +1,14 @@
-# SameieHub: installasjon og bruk (Windows)
+# SameieHub: brukerveiledning (Windows)
 
 Denne veiledningen er for deg som skal installere og bruke SameieHub på en Windows-maskin. Du trenger ikke installere .NET eller noe annet, og du trenger ikke administratorrettigheter.
 
-> **Status:** SameieHub er en tidlig versjon. Den er testet av utvikleren, men ikke av andre brukere eller på en ren maskin (se [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)). Databasen er **ikke kryptert**. Lag sikkerhetskopier, og vær forsiktig med personopplysninger (navn, telefon og e-post på eiere).
+> **Status:** SameieHub er en tidlig versjon. Det er ikke laget noen offentlig utgivelse ennå. Den er testet av utvikleren, men ikke av andre brukere eller på en ren maskin (se [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)). Databasen er **ikke kryptert**. Lag sikkerhetskopier, og vær forsiktig med personopplysninger (navn, telefon og e-post på eiere).
+
+**Innhold:** [1 Installere](#1-installere) · [2 Usignert fil](#2-installasjonsfilen-er-ikke-signert-hva-det-betyr) · [3 Starte og avslutte](#3-starte-og-avslutte) · [4 Bruke programmet](#4-bruke-programmet) · [5 Sikkerhetskopi](#5-sikkerhetskopi-og-gjenoppretting) · [6 Oppdatere](#6-oppdatere) · [7 Avinstallere](#7-avinstallere-og-data) · [8 Feil](#8-hvis-noe-går-galt) · [9 Data](#9-hvor-dataene-lagres)
 
 ## 1. Installere
 
-1. Last ned installasjonsfilen `SameieHub-<versjon>-win-x64-Setup.exe` **bare fra stedet du fikk utgivelsen fra** (for eksempel av den som sendte deg lenken). Ta også med filen `SHA256SUMS.txt`.
+1. Få installasjonsfilen `SameieHub-<versjon>-win-x64-Setup.exe` **bare fra en du stoler på**, sammen med kontrollsummen (`SHA256SUMS.txt` eller `.sha256`-filen). Det finnes ingen nedlastingsside; hvordan filene bygges, står i [README](../README.md#windows-versjonen).
 2. **Kontroller filen** før du kjører den (se 2 under). Det tar ett minutt.
 3. Dobbeltklikk installasjonsfilen. Velg språk og trykk deg gjennom veiviseren. Programmet installeres for **din bruker** i `%LOCALAPPDATA%\Programs\SameieHub`. Du kan velge en snarvei på skrivebordet.
 4. Du finner SameieHub i Start-menyen.
@@ -43,34 +45,52 @@ Når filen er signert i en senere versjon, forsvinner denne advarselen.
 - **Tilgangen utløper etter 8 timer.** Klikker du i en gammel fane etterpå, vises «Ingen tilgang», og det du ikke har lagret, går tapt. Velg SameieHub i Start-menyen igjen, så får du en ny fane med tilgang.
 - **Versjonsnummer:** velg **«Om SameieHub»** nederst i menyen. Versjonen står også under Innstillinger > Apper > Installerte apper > SameieHub.
 
-## 4. Hvor dataene lagres
+## 4. Bruke programmet
 
-Alt lagres lokalt på maskinen din, ingenting sendes til internett. Mappen er `%LOCALAPPDATA%\SameieHub` (skriv det i adresselinjen i Filutforsker):
+Alle områdene velges i menyen. **Oversikt** er forsiden og viser forfalte og åpne oppgaver, åpne styresaker, kommende saker med møtedato og status for elbillading. Knappen **+ Ny** lager en oppgave, styresak eller boenhet.
 
-| Fil eller mappe | Innhold |
-|---|---|
-| `sameiehub.db` | Selve databasen med alle dataene dine |
-| `logs\` | Loggfiler (uten personopplysninger) som hjelper ved feil |
-| `pre-migration\` | En kopi av databasen fra rett før en oppgradering av databasen (de tre siste) |
-| `restore\` | Dataene du hadde før en gjenoppretting |
+### Boenheter
 
-Installasjon, oppdatering og avinstallasjon **endrer ikke** denne mappen.
+1. Gå til **Boenheter** og velg **Ny boenhet**. Bare adressen er obligatorisk. **+ Legg til eier 2** gir plass til en eier til; bolignummer, seksjonsnummer, areal og lignende ligger under **Flere valg**.
+2. På boenhetens side kan du **redigere**, **deaktivere** og **reaktivere**. Deaktivering beholder alt og er den anbefalte måten å skjule en boenhet på.
+3. **Slett boenheten** fjerner den og eieropplysningene permanent. Det går ikke når styresaker, oppgaver eller en lader viser til den.
 
-## Møter
+### Styresaker
 
-> Møtedelen er ikke med i en utgitt versjon ennå.
+1. Gå til **Styresaker** og velg **Ny styresak**. Velg om saken gjelder hele sameiet eller en boenhet.
+2. Fra saken kan du **starte behandlingen**, **registrere vedtak** (med vedtaksdato), **avslutte** og **gjenåpne**.
+3. Møtedatoen på en sak er bare en registrert dato. SameieHub sender ingen innkallinger.
+4. En sak som oppgaver eller møter viser til, kan ikke slettes.
+
+### Oppgaver
+
+1. Gå til **Oppgaver** og velg **Ny oppgave**, eller lag den fra en styresak eller boenhet. Kategori (generell eller vedlikehold), prioritet og styresak ligger under **Flere valg**.
+2. Hurtigvalgene viser åpne, forfalte og fullførte oppgaver. En oppgave er forfalt når fristen er passert og den ikke er fullført.
+3. Velg **Marker som fullført**, eller **Gjenåpne oppgaven** hvis du angrer.
+
+### Elbillading
+
+1. Gå til **Elbillading** og velg **Opprett ladeanlegg**. Hovedmåleren lages samtidig.
+2. Velg **Ny lader**: én per boenhet, med undermåler i sikringsskap 1 eller 2.
+3. Under **Ny avlesning** skriver du målerstandene slik målerne viser dem (ikke forbruket). Den første avlesningen blir startverdien. La et felt stå tomt hvis måleren ikke ble lest av; skriv 0 bare når måleren viser 0.
+4. **Avstemming** sammenligner hovedmålerens forbruk med summen av undermålernes for en periode. Mangler en avlesning, vises det hva som mangler.
+5. Feil avlesning rettes eller slettes fra målerens **avlesningshistorikk**.
+
+SameieHub beregner ikke strømregning og henter ingen data fra laderne.
+
+### Møter
 
 1. Gå til **Møter** og velg **Nytt møte**. Fyll inn tittel, type (styremøte eller årsmøte/sameiermøte) og dato.
-2. På møtesiden legger du til **agendapunkter** og **deltakere**. Under hvert punkt kan du skrive referat og legge til **forslag og vedtak** med resultat og stemmetall.
-3. Etter møtet velger du **Marker som gjennomført**, fyller ut referatet og velger **Godkjenn referatet**.
-4. Et godkjent møte er **låst**. Må noe rettes, velger du **Gjenåpne møtet**. Den godkjente versjonen blir liggende, og neste godkjenning lager en ny.
+2. På møtesiden legger du til **agendapunkter** og **deltakere**. Under hvert punkt kan du skrive referat og legge til **forslag og vedtak** med resultat og stemmetall. Punkter flyttes med **Opp** og **Ned**.
+3. Etter møtet velger du **Marker som gjennomført**, fyller ut det samlede referatet og velger **Godkjenn referatet**.
+4. Et godkjent møte er **låst**. Må noe rettes, velger du **Gjenåpne møtet**. Den godkjente versjonen beholdes, og neste godkjenning lager en ny.
 5. For et vedtatt forslag kan du velge **Lag oppfølgingsoppgave**. Oppgaven vises under **Oppgaver**.
 
-Planlagte møter kan avlyses. Bare planlagte og avlyste møter som aldri har vært godkjent, kan slettes. En styresak som er brukt i et møte, kan ikke slettes. SameieHub sender ikke innkallinger.
+Planlagte møter kan avlyses. Bare planlagte og avlyste møter som aldri har vært godkjent, kan slettes. SameieHub sender ingen innkallinger og skriver ikke ut referater.
 
 ## 5. Sikkerhetskopi og gjenoppretting
 
-- **Lage sikkerhetskopi:** gå til **Sikkerhetskopi** i menyen og velg «Lag og last ned sikkerhetskopi». Du får én fil (`.db`) i nedlastingsmappen. Flytt den til et trygt sted, gjerne på en annen disk. Filen er ikke kryptert og inneholder personopplysninger: ikke send den i vanlig e-post eller legg den i en delt mappe. Lag en kopi jevnlig, og alltid før du gjenoppretter eller oppdaterer.
+- **Lage sikkerhetskopi:** gå til **Sikkerhetskopi** i menyen og velg «Lag og last ned sikkerhetskopi». Du får én fil (`.db`) med alle dataene, også møtene, i nedlastingsmappen. Flytt den til et trygt sted, gjerne på en annen disk. Filen er ikke kryptert og inneholder personopplysninger: ikke send den i vanlig e-post eller legg den i en delt mappe. Lag en kopi jevnlig, og alltid før du gjenoppretter eller oppdaterer.
 - **Gjenopprette:** under **Sikkerhetskopi**, åpne «Gjenopprett fra sikkerhetskopi», velg filen, les sammenligningen mellom dagens data og kopien, og bekreft. Gjenopprettingen er da **klargjort, men ikke gjennomført**. Velg **«Avslutt og start på nytt»**: programmet lukkes og starter igjen av seg selv, og gjenopprettingen gjennomføres under oppstarten. Du ser resultatet på forsiden. Starter ikke programmet igjen, starter du det fra Start-menyen. Dataene du hadde før blir liggende i mappen `restore`. Du kan avbryte frem til omstarten.
 
 ## 6. Oppdatere
@@ -99,3 +119,16 @@ Dataene røres ikke av selve installasjonen. Programmet har ingen automatisk opp
 - **Nettleseren viser «Ingen tilgang»:** adressen virker bare i nettleseren programmet selv åpnet. Velg SameieHub i Start-menyen for å åpne en ny fane.
 - **Hente fram en eldre tilstand:** bruk en sikkerhetskopi (punkt 5). Filene i `pre-migration` er også gyldige sikkerhetskopier fra før en oppgradering: du kan velge en av dem under «Gjenopprett fra sikkerhetskopi». SameieHub ruller aldri tilbake databasen automatisk.
 - **Få hjelp:** ha klart versjonsnummeret (punkt 3), meldingen du fikk, og de siste loggfilene i `%LOCALAPPDATA%\SameieHub\logs`. Loggene inneholder ikke personopplysninger, men se gjennom dem før du sender dem. Send ikke databasen eller sikkerhetskopier. Kontaktinformasjon og dokumentasjon: [github.com/rmk062026/SameieHub](https://github.com/rmk062026/SameieHub).
+
+## 9. Hvor dataene lagres
+
+Alt lagres lokalt på maskinen din, ingenting sendes til internett. Mappen er `%LOCALAPPDATA%\SameieHub` (skriv det i adresselinjen i Filutforsker):
+
+| Fil eller mappe | Innhold |
+|---|---|
+| `sameiehub.db` | Selve databasen med alle dataene dine |
+| `logs\` | Loggfiler (uten personopplysninger) som hjelper ved feil |
+| `pre-migration\` | En kopi av databasen fra rett før en oppgradering av databasen (de tre siste) |
+| `restore\` | Dataene du hadde før en gjenoppretting |
+
+Installasjon, oppdatering og avinstallasjon **endrer ikke** denne mappen.

@@ -1,18 +1,28 @@
 # Krav
 
+Hva SameieHub skal gjøre, og reglene per område. Alt under «Funksjonsomfang» er implementert. Valg og begrunnelser står i [ARCHITECTURE.md](ARCHITECTURE.md) og [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md).
+
 ## Formål
+
 Et enkelt, lokalt program for administrasjon av et lite sameie med selveide boliger i tomannsboliger, egne husnummer, private uteområder og fellesarealer.
 
-## Funksjonsomfang v1.0
-1. **Dashboard** – samlet oversikt (åpne styresaker, forfalte/kommende oppgaver).
-2. **Boenheter** (`HousingUnit`) – register over boliger og eiere/kontaktinfo.
-3. **Styresaker** (`BoardCase`) – saker med status, beskrivelse og vedtak.
-4. **Oppgaver og vedlikehold** (`TaskItem`) – oppgaver med frist, status og kategori (vedlikehold er en kategori).
+## Funksjonsomfang
 
-Detaljerte felter og relasjoner fastsettes i M1–M3 (se «Datamodell» i [ARCHITECTURE.md](ARCHITECTURE.md)).
+| Område | Entiteter | Kort |
+|---|---|---|
+| Oversikt | (ingen egne) | det styret må følge opp nå |
+| Boenheter | `HousingUnit` | register over boliger og eiere |
+| Styresaker | `BoardCase` | saker med status, prioritet og vedtak |
+| Oppgaver og vedlikehold | `TaskItem` | oppgaver med frist og status; vedlikehold er en kategori |
+| Elbillading | `ChargingFacility`, `EvCharger`, `Meter`, `MeterReading` | manuelle avlesninger og avstemming |
+| Møter | `Meeting` med agenda, deltakere, vedtak og referatversjoner | styremøter og årsmøter/sameiermøter |
+| Sikkerhetskopi | (hele databasen) | lage, kontrollere og gjenopprette |
 
-### Boenheter (M1E)
-Registrere, vise, redigere, søke etter og deaktivere/reaktivere boenheter. Bare adressen er obligatorisk.
+De fire første områdene var kravet til versjon 1.0. Elbillading og møter kom til underveis.
+
+## Boenheter
+
+Registrere, vise, redigere, søke etter, deaktivere/reaktivere og slette. Bare adressen er obligatorisk.
 
 | Opplysning | Regel |
 |---|---|
@@ -25,40 +35,50 @@ Registrere, vise, redigere, søke etter og deaktivere/reaktivere boenheter. Bare
 | Merknader | Valgfritt, maks 2000 tegn |
 | Aktiv/inaktiv | Standard aktiv |
 
-**Begrensninger**
-- En boenhet har **maksimalt to eiere**, som to enkle sett med felter. Det finnes ikke noe personregister, eierandeler eller eierskifter. Ved eierskifte endres feltene.
-- **Deaktivering** beholder alle data og kan angres. **Permanent sletting** (M1F) fjerner boenheten og alle opplysninger om den, inkludert eier- og kontaktinformasjon, og kan ikke angres. Den krever bekreftelse, og blokkeres hvis styresaker eller oppgaver refererer til boenheten. Brukes for feilregistrerte boenheter.
+- Maksimalt **to eiere**, som to enkle sett med felter. Det finnes ikke personregister, eierandeler eller eierskifter.
+- **Deaktivering** beholder alle data og kan angres.
+- **Permanent sletting** fjerner boenheten med eier- og kontaktopplysninger, krever bekreftelse og kan ikke angres. Den blokkeres når noe annet viser til boenheten.
 
-**Personvern.** Eiernavn, telefon og e-post er personopplysninger. De lagres bare i den lokale databasen, sendes ikke til eksterne tjenester, skrives ikke i logger, og testene bruker bare fiktive data. SameieHub er et lokalt register; praktisk bruk må følge gjeldende personvernkrav (f.eks. formål, tilgang og sletting av opplysninger som ikke lenger trengs).
+## Styresaker
 
-**Gjenstod etter M1:** eksport av data og backup/gjenoppretting (M5). *(Senere: sikkerhetskopi og gjenoppretting er ferdig. Egen eksport av data er ikke laget.)* Blokkeringen ved sletting av boenhet er testet mot styresaker (ekte fremmednøkkel). Mot oppgaver er den også testet med ekte fremmednøkkel (M3C).
+- Tittel (obligatorisk), beskrivelse, status (Ny, Under behandling, Vedtatt, Avsluttet), prioritet (Lav, Normal, Høy), møtedato, vedtak, merknader og valgfri kobling til én boenhet (ingen kobling = hele sameiet).
+- Nye koblinger kan bare gå til en aktiv boenhet.
+- Vedtaksdatoen er valgfri, kan bare finnes sammen med et vedtak og fjernes når vedtaket fjernes.
+- Sletting blokkeres når oppgaver eller møter viser til saken.
+- Programmet lagrer når saken ble opprettet og sist endret, men **ikke endringshistorikk**.
 
-### Styresaker (M2A: domenemodell)
-En styresak har tittel (obligatorisk), beskrivelse, status (Ny, Under behandling, Vedtatt, Avsluttet), prioritet (Lav, Normal, Høy), opprettelsestidspunkt, møtedato, vedtak, merknader og en valgfri kobling til én boenhet (ingen kobling = gjelder hele sameiet). Regler og begrunnelser står i [ARCHITECTURE.md](ARCHITECTURE.md). Repository og tjeneste (M2B) er på plass: styresaker kan registreres, endres, få status og vedtak, kobles til en aktiv boenhet og slettes (sletting blokkeres senere når oppgaver refererer til saken). `UpdatedAt` viser når saken sist ble endret. Styresaker lagres i SQLite (M2C) med en fremmednøkkel til boenheter som aldri sletter eller nullstiller noe automatisk. Full endringshistorikk er ikke implementert; bare opprettelses- og endringstidspunkt. Vedtak kan ha en valgfri **vedtaksdato** (når styret fattet vedtaket, M2E). Datoen kan bare finnes sammen med et vedtak, kan stå tom og kan korrigeres, og den fjernes når vedtaket fjernes. Fra en aktiv boenhet kan man registrere en styresak med boenheten forhåndsvalgt. Opprettelses- og endringstidspunktet viser ikke hvilke endringer som er gjort; full endringshistorikk er ikke implementert og må vurderes hvis SameieHub skal brukes til formell protokollføring. Brukergrensesnitt (M2D): oversikt med søk, filtre og sortering, registrering, redigering, detaljside med statusendring og vedtak, sletting med bekreftelse, og en seksjon med tilknyttede styresaker på boenhetens side. Statuser vises som Ny, Under behandling, Vedtatt og Avsluttet; prioritet som Lav, Normal og Høy.
+## Oppgaver og vedlikehold
 
-### Dashboard (M4)
-*(Senere: siden ble forenklet i M5D og heter nå «Oversikt», se [REDESIGN_PLAN.md](REDESIGN_PLAN.md).)*
+- Tittel (obligatorisk), beskrivelse, kategori (Generell, Vedlikehold), status (Ikke startet, Pågår, Fullført), prioritet (Lav, Normal, Høy), frist, ansvarlig, valgfri kobling til boenhet og/eller styresak og merknader.
+- En oppgave er **forfalt** når den ikke er fullført og fristen er før dagens norske dato. Forfall beregnes og lagres ikke.
+- Boenheter og styresaker med oppgaver kan ikke slettes før koblingene er fjernet.
 
-Startsiden viser reelle tall fra databasen: aktive boenheter, åpne styresaker, åpne oppgaver og forfalte oppgaver (hvert tall er en lenke til riktig modul), oppgaver som krever oppfølging, aktuelle styresaker, kommende møter og frister, og hurtighandlinger. «Åpen styresak» er en sak som ikke er avsluttet, og «åpen oppgave» er en oppgave som ikke er fullført. Forfall regnes mot norsk dato. Dashboardet kan oppdateres uten omstart og endrer aldri data. Detaljer står i [ARCHITECTURE.md](ARCHITECTURE.md) og [UI_DESIGN.md](UI_DESIGN.md).
+## Elbillading
 
-### Oppgaver og vedlikehold (M3A–M3D)
-En oppgave har tittel (obligatorisk), beskrivelse, kategori (Generell eller Vedlikehold), status (Ikke startet, Pågår, Fullført), prioritet (Lav, Normal, Høy), frist (dato), ansvarlig (navn), valgfri kobling til én boenhet og/eller én styresak, merknader, opprettet, sist endret og fullført-tidspunkt. En oppgave er forfalt når den ikke er fullført og fristen er før dagens dato. Regler og begrunnelser står i [ARCHITECTURE.md](ARCHITECTURE.md). Repository og tjeneste (M3B) er på plass: oppgaver kan registreres, endres, få status, kobles til en aktiv boenhet og/eller en eksisterende styresak, slettes, og forfalte oppgaver kan hentes ut (fristen regnes mot norsk dato). Oppgaver lagres i SQLite (M3C): boenhet og styresak med oppgaver kan ikke slettes før koblingene er fjernet. Brukergrensesnittet (M3D) gir oversikt med statistikk, søk, filtre og sortering (standard: ikke fullførte, nærmeste frist først), registrering, redigering, statusendring med «Marker som fullført» og «Gjenåpne», forfalt- og «Frist i dag»-merker, kobling til boenhet og styresak (også fra boenhetens og styresakens side), og permanent sletting med bekreftelse.
-
-### Elbillading (M4E)
-- Ett felles ladeanlegg med én hovedmåler og én lader med egen undermåler per boenhet (åtte undermålere i to sikringsskap). Alle målerstander registreres manuelt som akkumulerte verdier; forbruk regnes ut fra differansen mellom avlesninger.
-- Samlet registrering av en avlesningsrunde (tomt felt = ikke avlest, aldri 0), norsk tid lagret som UTC, korrigering og sletting med kontroll av kronologien.
-- Avstemming per periode mellom to avlesninger av hovedmåleren: differanse = hovedmåler − sum av undermålere. Fullstendig bare med hovedmåler og åtte undermålere som alle har dokumentert forbruk; ellers vises hva som mangler og differansen beregnes ikke. Manglende verdier estimeres aldri.
-- Demoen (Fiktivdalen) har et komplett ladeanlegg med komplette og ufullstendige avstemminger. Eldre demoer uten ladedata oppdateres aldri automatisk, og de nullstilles bare bevisst. Se [DEMO.md](DEMO.md).
-
-## Ikke-funksjonelle krav
-- Kjører lokalt på Windows uten Visual Studio, .NET SDK eller internett (selvstendig publisering, M5).
-- Én lokal bruker; ingen innlogging.
-- Backup og gjenoppretting av SQLite-data er obligatorisk før v1.0 godkjennes. **Backupmotoren er laget (M5A):** en konsistent, validert kopi av hele databasen til et sted som oppgis, uten å overskrive eksisterende filer. **Gjenopprettingsmotoren er laget (M5B):** valgt sikkerhetskopi kontrolleres, eldre versjoner oppgraderes på en arbeidskopi, nyere versjoner og feil databaser avvises, den gamle databasen flyttes til en egen mappe, og byttet skjer ved neste oppstart med journal og recovery. **Skjermen er laget (M5C):** siden «Sikkerhetskopi» lar brukeren laste ned en sikkerhetskopi, velge en fil, kontrollere hva som vil skje, bekrefte eller avbryte, og se resultatet etter omstart. Lokal pakking uten .NET SDK kom i M8 (Windows-versjonen; det er ikke laget noen utgivelse). Sikkerhetskopien inneholder personopplysninger og må oppbevares trygt. Se [ARCHITECTURE.md](ARCHITECTURE.md), «Sikkerhetskopiering (M5A)».
-- Data forblir lokalt og committes aldri.
-
-## Utenfor v1.0
-Økonomi og felleskostnader · flere brukere/innlogging · dokumentarkiv · ekstern tilgang · flere sameier · eksterne integrasjoner · egen modell for carport, kobling til eksternt ladesystem, automatisk avlesning, fjernstyring og fakturering av ladestrøm (elbilladere og målere finnes som egen modell, se Elbillading over).
+- Ett felles ladeanlegg med én hovedmåler og høyst én lader med egen undermåler per boenhet, fordelt på to sikringsskap. Anlegget i kravet har åtte undermålere.
+- Målerstander registreres manuelt som akkumulerte verdier. Forbruk er differansen mellom to avlesninger.
+- Et tomt felt i en avlesningsrunde betyr «ikke avlest», aldri 0. Tid skrives som norsk tid og lagres som UTC. Korrigering og sletting kontrollerer kronologien.
+- **Avstemming:** differanse = hovedmålerens forbruk − summen av undermålernes. Den er bare fullstendig med hovedmåler og åtte undermålere med dokumentert forbruk; ellers vises hva som mangler. Manglende verdier estimeres aldri.
 
 ## Møter
 
-Styremøter og årsmøter/sameiermøter med agenda, deltakere, referat, forslag og vedtak, statuser med låsing og bevarte referatversjoner, og oppfølgingsoppgaver. Kravene står i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md). Implementert på `feature/meeting-management`, ikke utgitt.
+Styremøter og årsmøter/sameiermøter med agenda, deltakere, referat, forslag og vedtak, statuser med låsing, bevarte referatversjoner og oppfølgingsoppgaver. Reglene og datamodellen står i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+
+## Oversikt
+
+Forsiden viser forfalte oppgaver, åpne oppgaver og åpne styresaker som lenker, oppgaver som må følges opp, kommende saker med møtedato og en statuslinje for elbillading. En «åpen styresak» er ikke avsluttet; en «åpen oppgave» er ikke fullført. Oversikten endrer aldri data. Møter vises ikke her.
+
+## Ikke-funksjonelle krav
+
+| Krav | Status |
+|---|---|
+| Kjøre lokalt på Windows uten Visual Studio, .NET SDK og internett | Oppfylt av den selvstendige Windows-versjonen. Ikke prøvd på en ren maskin, og ikke utgitt. |
+| Én lokal bruker uten innlogging | Oppfylt |
+| Sikkerhetskopi og gjenoppretting av dataene | Oppfylt, se [brukerveiledningen](BRUKERVEILEDNING.md) |
+| Personopplysninger bare i den lokale databasen; aldri i logger, tester, demodata eller commits | Regel i prosjektet; tester og demo bruker fiktive data |
+
+Databasen og sikkerhetskopiene er **ikke kryptert**. Praktisk bruk må følge gjeldende personvernkrav (formål, tilgang og sletting).
+
+## Utenfor omfanget
+
+Økonomi og felleskostnader, flere brukere og innlogging, dokumentarkiv, ekstern tilgang, flere sameier, eksterne integrasjoner, egen modell for carport, automatisk avlesning eller fjernstyring av ladere, fakturering av ladestrøm, innkalling og e-post, og eksport eller utskrift av referater. Mulige senere planer står i [ROADMAP.md](ROADMAP.md).

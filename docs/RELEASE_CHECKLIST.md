@@ -2,7 +2,7 @@
 
 Status per kriterium: **Bestått**, **Ikke bestått** eller **Ikke testet**. «Bestått» betyr at det er kjørt og dokumentert (hvor står i kolonnen «Bevis»). Det som ikke er prøvd, står som «Ikke testet», uansett hvor sannsynlig det er at det virker. Sjekklisten oppdateres når noe prøves.
 
-Sist oppdatert 2. desember 2026 (sesjonsrettingen ført inn i konklusjonen). Forrige hovedrunde var akseptansekontrollen (se [WINDOWS_ACCEPTANCE_REPORT.md](WINDOWS_ACCEPTANCE_REPORT.md)); opprinnelig M8-6 (versjon `0.8.x`, utviklingsmaskin med Windows 11 Pro, vanlig (ikke forhøyet) økt, .NET installert).
+Sist oppdatert 2. desember 2026 (sesjonsrettingen ført inn i konklusjonen). Forrige hovedrunde var akseptansekontrollen (se [WINDOWS_ACCEPTANCE_REPORT.md](historikk/WINDOWS_ACCEPTANCE_REPORT.md)); opprinnelig M8-6 (versjon `0.8.x`, utviklingsmaskin med Windows 11 Pro, vanlig (ikke forhøyet) økt, .NET installert).
 
 ## Konklusjon
 
@@ -18,7 +18,7 @@ Windows-distribusjonen er **ikke ferdig verifisert**. Den er ferdig bygget og te
 
 | Kriterium | Status | Bevis |
 |---|---|---|
-| `dotnet build` uten advarsler, alle automatiske tester | Bestått | 1847 tester på møtegrenen, 0 advarsler |
+| `dotnet build` uten advarsler, alle automatiske tester | Bestått | 1847 tester (2. desember 2026), 0 advarsler |
 | Self-contained `win-x64`-publisering uten trimming og uten testkroker | Bestått | `Build-Release.ps1` stopper hvis testkroker finnes eller programmet ikke er merket som publisert Windows-bygg |
 | Røyktest av programmet (tilgang, kode, cookie, andre start, omstart, avslutning) | Bestått | `Test-WindowsPackage.ps1`, 93 kontroller, lokalt og i CI |
 | Installasjonsfil, zip, SHA-256 og utgivelsesnotater | Bestått | `Build-Release.ps1`; kontrollsummene kontrolleres i `Release build` |

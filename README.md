@@ -6,8 +6,6 @@ SameieHub er et lokalt administrasjonsprogram for små sameier med selveide boli
 
 Prosjektet er min innlevering i C#/.NET hos Kodehode, og jeg ønsker å bygge videre på det etterpå. Det er laget for én lokal bruker og har ikke innlogging.
 
-> **Gren:** Møteadministrasjonen ligger foreløpig på grenen `feature/meeting-management` og er ikke flettet til `main`. Bytt til den grenen for å få alt som er beskrevet her (se [Klone og bygge](#klone-og-bygge)).
-
 ## Velg hvordan du vil starte
 
 | Du vil … | Bruk | Trenger .NET SDK | Database |
@@ -17,7 +15,7 @@ Prosjektet er min innlevering i C#/.NET hos Kodehode, og jeg ønsker å bygge vi
 | bruke programmet uten utviklingsverktøy | [Windows-versjonen](#windows-versjonen) | Nei | Den ordinære |
 | utvikle videre | [`dotnet run`](#vanlig-utviklingsstart) | Ja | Den ordinære |
 
-**Sensor:** klon, bytt gren, og start demoen eller en egen testdatabase. Da berøres ikke den ordinære databasen.
+**Sensor:** klon repoet og start demoen eller en egen testdatabase. Da berøres ikke den ordinære databasen. Hvor du finner resten, står under [Dokumentasjon](#dokumentasjon).
 
 ## Systemkrav
 
@@ -37,10 +35,6 @@ git clone https://github.com/rmk062026/SameieHub.git
 
 ```powershell
 cd SameieHub
-```
-
-```powershell
-git switch feature/meeting-management
 ```
 
 ```powershell
@@ -69,7 +63,7 @@ Demodatabasen ligger i `%LOCALAPPDATA%\SameieHubDemo\sameiehub-demo.db`. Den ord
 
 ### Nullstille demoen
 
-> **Advarsel:** Nullstilling **sletter demodatabasen med alt du har registrert eller endret i demoen**, og lager nye demodata. Det kan ikke angres. Vil du beholde noe, lag en sikkerhetskopi i demoen først.
+> **Advarsel:** Nullstilling **sletter demodatabasen med alt du har registrert eller endret i demoen**, og lager nye demodata. Det kan ikke angres. Vil du beholde noe, stopp demoen og kopier databasefilen et annet sted først (en kopi kan ikke gjenopprettes i demoen fra programmet).
 
 Stopp demoen. Dobbeltklikk `scripts\Nullstill-demo.cmd` (spør om bekreftelse), eller kjør denne, som **sletter uten å spørre**:
 
@@ -117,7 +111,7 @@ Windows-versjonen er en selvstendig utgave som kjører uten .NET og Visual Studi
 
 Det finnes ingen nedlastingsside. Du har to muligheter:
 
-1. **Fra GitHub Actions:** åpne en grønn kjøring av [CI-arbeidsflyten](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) for grenen, og last ned artefakten `SameieHub-windows-installer`. Du må være innlogget på GitHub, og artefakten slettes etter 7 dager.
+1. **Fra GitHub Actions:** åpne en grønn kjøring av [CI-arbeidsflyten](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) på `main`, og last ned artefakten `SameieHub-windows-installer`. Du må være innlogget på GitHub, og artefakten slettes etter 7 dager.
 2. **Bygge selv** (krever .NET 10 SDK). Installasjonsfilen krever også Inno Setup og havner i `artifacts\installer\`:
 
 ```powershell
@@ -203,8 +197,10 @@ SameieHub beregner ikke strømregning og henter ikke data fra laderne.
 
 1. Gå til **Sikkerhetskopi** og velg **Lag og last ned sikkerhetskopi**. Flytt filen fra nedlastingsmappen til et trygt sted.
 2. For å gjenopprette: åpne **Gjenopprett fra sikkerhetskopi**, velg filen, les sammenligningen mellom dagens data og kopien, og bekreft.
-3. **Gjenopprettingen skjer først ved omstart.** I Windows-versjonen velger du **Avslutt og start på nytt**. Ved `dotnet run` og i demoen stopper du programmet (Ctrl+C) og starter det igjen på samme måte, med samme `Database__Path`.
+3. **Gjenopprettingen skjer først ved omstart.** I Windows-versjonen velger du **Avslutt og start på nytt**. Ved `dotnet run` stopper du programmet (Ctrl+C) og starter det igjen på samme måte, med samme `Database__Path`.
 4. Resultatet vises på forsiden. Frem til omstarten kan du avbryte.
+
+I demoen kan du lage sikkerhetskopi, men **ikke gjenopprette**; nullstill demoen i stedet.
 
 Gjenoppretting **erstatter alle dataene**. Dataene du hadde, tas vare på i mappen `restore` ved siden av databasen.
 
@@ -289,7 +285,7 @@ Testene bruker midlertidige databaser og fiktive data. Per 2. desember 2026 er d
 
 ### Ferdig
 
-Alle funksjonene i tabellen over er implementert. Møteadministrasjonen venter på fletting til `main`.
+Alle funksjonene i tabellen over er implementert og ligger på `main`. Det er ikke laget noen utgivelse.
 
 ### Kjente begrensninger
 
@@ -316,14 +312,14 @@ Mer i [min beskrivelse av rollen](docs/PROJECT_OWNERSHIP_AND_AI.md) og [mine bid
 
 ## Dokumentasjon
 
-| Dokument | Innhold |
+[docs/README.md](docs/README.md) er indeksen over all dokumentasjon.
+
+| Du vil … | Les |
 |---|---|
-| [docs/README.md](docs/README.md) | Indeks og anbefalt leserekkefølge |
-| [Brukerveiledning](docs/BRUKERVEILEDNING.md) | Installere, bruke, oppdatere og avinstallere |
-| [Demo](docs/DEMO.md) | Demodata og kommandoer |
-| [Systemdiagrammer](docs/SYSTEM_DIAGRAMS.md) | Arkitektur, dataflyt og database |
-| [Teknologivalg](docs/KODEHODE_TECHNICAL_EXPLANATIONS.md) | Valg og alternativer, forklart |
-| [Prosjektstruktur](docs/PROJECT_STRUCTURE.md) og [arkitektur](docs/ARCHITECTURE.md) | Hva ligger hvor, og beslutninger underveis |
-| [Møtekrav](docs/MEETING_REQUIREMENTS.md) | Krav og datamodell for møtene |
-| [Testing](docs/TESTING.md) og [utvikling](docs/DEVELOPMENT.md) | Teststrategi og utviklerkommandoer |
-| [Utgivelsesprosess](docs/RELEASE_PROCESS.md) og [sjekkliste](docs/RELEASE_CHECKLIST.md) | Bygging og status for Windows-versjonen |
+| bruke programmet | [Brukerveiledningen](docs/BRUKERVEILEDNING.md) og [demoen](docs/DEMO.md) |
+| forstå hvordan det er bygget | [Arkitekturen forklart](docs/ARCHITECTURE_EXPLAINED.md), [systemdiagrammer](docs/SYSTEM_DIAGRAMS.md) og [prosjektstruktur](docs/PROJECT_STRUCTURE.md) |
+| lese koden og valgene | [Kodegjennomgang](docs/CODE_WALKTHROUGH.md) og [teknologivalg](docs/KODEHODE_TECHNICAL_EXPLANATIONS.md) |
+| utvikle og teste | [Utvikling](docs/DEVELOPMENT.md) og [testing](docs/TESTING.md) |
+| se kravene | [Krav](docs/REQUIREMENTS.md) og [møtekrav](docs/MEETING_REQUIREMENTS.md) |
+| vite hva som er prøvd av Windows-versjonen | [Utgivelsessjekklisten](docs/RELEASE_CHECKLIST.md) |
+| vite hvem som har gjort hva | [Min rolle](docs/PROJECT_OWNERSHIP_AND_AI.md) og [mine bidrag](docs/MY_CONTRIBUTIONS.md) |

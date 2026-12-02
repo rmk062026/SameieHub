@@ -2,6 +2,8 @@
 
 SameieHub kan startes mot en egen demodatabase med et fullstendig **fiktivt** sameie. Demoen viser hva som skal registreres i hvert felt, hvordan boenheter, styresaker og oppgaver henger sammen, og hvordan elbillading med hovedmåler, undermålere og avstemming fungerer. Den vanlige databasen din blir aldri brukt eller endret.
 
+Demoen har ingen møter fra før, men du kan registrere dem selv. Sikkerhetskopi kan lages i demoen, men gjenoppretting er slått av.
+
 **Alle data er fiktive.** Navnene er oppdiktede, e-postadressene ligger under `example.com`, og telefonnumrene (`+47 000 00 xxx`) er ugyldige og kan ikke tilhøre noen. Ingen ekte personer, adresser, serienumre, brukerkontoer eller API-nøkler er brukt.
 
 ## Start demoen med dobbeltklikk
@@ -23,7 +25,7 @@ Feil vises i vinduet med en tydelig melding, og vinduet blir stående til du try
 | Programmet stopper under oppstart | «SameieHub stopped during startup (exit code …). See the message above.» |
 | Ingen svar innen 3 minutter | «SameieHub did not answer within 3 minutes …» |
 
-Dette er oppstarten for utviklingsdemoen og krever .NET SDK. Den selvstendige Windows-versjonen (M8) trenger ikke .NET, men har ingen demo: den bruker den ordinære databasen og avviser demodatabasen. Det er ikke laget noen utgivelse av den.
+Dette er oppstarten for utviklingsdemoen og krever .NET SDK. Den selvstendige Windows-versjonen trenger ikke .NET, men har ingen demo: den bruker den ordinære databasen og avviser demodatabasen. Det er ikke laget noen utgivelse av den.
 
 **Nullstille:** dobbeltklikk **`scripts\Nullstill-demo.cmd`**. Den spør først (J/N), sletter bare demodatabasen og lager den på nytt. Stopp demoen først.
 
