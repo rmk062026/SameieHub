@@ -190,7 +190,7 @@ Domenelaget (M4E-A) og lagringen (M4E-B) er laget. Beslutningene under gjelder m
 | Funksjon | Status | Hvorfor (dokumentert) |
 |---|---|---|
 | Sikkerhetskopi og gjenoppretting, kjøring uten .NET SDK | Laget (M5 og M8), ikke utgitt | Obligatorisk før versjon 1.0 ([REQUIREMENTS.md](REQUIREMENTS.md)). |
-| Møteadministrasjon | Laget (MM) | Holdt utenfor inntil resten virket. |
+| Møteadministrasjon | Laget (MM) | Holdt utenfor redesignet og reservert for eierens egen utvikling ([REDESIGN_PLAN.md](REDESIGN_PLAN.md)); senere laget med et tidsbegrenset unntak (`CLAUDE.md`). |
 | Økonomi og felleskostnader, innlogging/flere brukere, dokumentarkiv, ekstern tilgang, flere sameier, eksterne integrasjoner | Utenfor omfanget | [REQUIREMENTS.md](REQUIREMENTS.md), «Utenfor omfanget». |
 | Endringshistorikk for styresaker | Ikke laget | `UpdatedAt` viser når, ikke hva (`ARCHITECTURE.md`). |
 | Elbillading: UI og demodata | UI er laget i M4E-C (beslutninger i ARCHITECTURE.md, «Elbillading: brukergrensesnitt»), demodata i M4E-D | Delt i kontrollerbare delmilepæler etter eierens ønske. |
