@@ -1,15 +1,31 @@
-# Videre arbeid etter innleveringen
+# Videreutvikling
 
-Dette er idéer og planer, ikke krav til innleveringen. Ingenting av dette er implementert.
+Veikart etter Kodehode-innleveringen (`v1.0.0-kodehode`). Ingenting av dette er implementert. Detaljer, datamodell, akseptansekriterier og åpne beslutninger står i [V2_PLAN.md](V2_PLAN.md), som er et **forslag til godkjenning**.
+
+## SameieHub 2.0, milepæler
+
+Retning: Windows-PC for administrasjon og mobilappen Ladeavlesning for avlesning, med sikker synkronisering over internett uten krav om samme Wi-Fi.
+
+| Milepæl | Hva |
+|---|---|
+| M0 | Kartlegging og plan (til godkjenning) |
+| M1 | Egen utviklingsdatabase, versjonering og oppgraderingstest fra versjon 1 |
+| M2 | Sporbare målerdata: korreksjonshistorikk, stabile ID-er, runder og målerbytte |
+| M3 | Strømfakturaer og prisgrunnlag |
+| M4 | Avregning per lader med godkjenning og korreksjon |
+| M5 | Import av mobilappens sikkerhetskopifil |
+| M6 | Pilot med ekte data, etter sikkerhetskravene |
+| M7 | Sikker synkronisering over internett |
+
+**Pilot:** prøvedrift hos Rinddalen Sameie er ønsket fra januar 2027. Ekte personopplysninger bør ikke inn i SameieHub før M1, M2 og sikkerhetsnivå P1 er godkjent.
+
+## Senere
 
 | Område | Hva |
 |---|---|
-| Møter | Velge møtedeltakere automatisk fra registrerte seksjoner, med seksjonsnummeret som hovedidentifikasjon og representantens navn ved behov |
+| Møter | Velge møtedeltakere fra registrerte seksjoner, med seksjonsnummeret som hovedidentifikasjon og representantens navn ved behov |
 | Møter | Møter på oversikten, utskrift eller PDF av referat |
-| Strøm | Strømavregning og import av fakturaer |
-| Elbillading | Sikker synkronisering med appen Ladeavlesning |
-| Pilot | Prøvedrift hos Rinddalen Sameie fra januar 2027 |
-| Plattform | Nettside eller PWA med brukersystem, og én sentral datakilde for ulike klienter |
-| Senere | Støtte for flere sameier og kommersiell distribusjon |
+| Plattform | Nettside eller PWA med brukere og roller for styremedlemmer og seksjonseiere, og én sentral database |
+| Flere sameier | Adskilte sameier, administrasjonsløsning for leverandøren og eventuell kommersiell distribusjon |
 
-**Før en pilot med virkelige personopplysninger** bør dette være avklart: prøve på en ren Windows-maskin, kryptering av database og sikkerhetskopier, signert installasjonsfil, rutiner for sikkerhetskopi og sletting, og hvem som er ansvarlig for opplysningene.
+Ikke planlagt: utsendelse av faktura og bankintegrasjon.

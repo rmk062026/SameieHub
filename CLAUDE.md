@@ -2,7 +2,37 @@
 
 Lokalt administrasjonsprogram for et lite sameie (selveide boliger i tomannsboliger). Kodehode-innlevering, men også et brukbart produkt og porteføljeprosjekt. Eieren lærer C#/.NET: koden, arkitekturen og testene skal være forståelige og forklares.
 
+## Utvikling etter Kodehode (SameieHub 2.0, fra 2. desember 2026)
+Gjelder nå, og går foran reglene lenger nede der de er uforenlige. Plan: `docs/V2_PLAN.md`.
+
+### Mål og retning
+- Praktisk bruk i Rinddalen Sameie; senere eventuelt flere sameier. Windows-PC for administrasjon og mobilappen Ladeavlesning for avlesning, med sikker synkronisering over internett uten krav om samme Wi-Fi.
+- Korrekt strømavregning og mobilintegrasjon prioriteres.
+
+### Godkjenning
+- Milepælene M0–M7 i `docs/V2_PLAN.md`. **Ingenting implementeres før eieren har godkjent milepælen.** STOPP ved slutten og lever kontrollrapport. (M-numrene i avsnittet «Milepælbasert arbeid» er historikk fra v1.0.)
+- Beregningsregler, datalagring og synkroniseringsarkitektur avgjøres av eieren.
+- Hvem som skriver koden, er ikke avgjort (beslutning B1); inntil da skriver Claude bare dokumentasjon.
+- Hver milepæl får egen gren og pull request. Ingen fletting til `main`, ingen tag og ingen Release uten uttrykkelig godkjenning. En pushet `v*`-tag starter `Release build`.
+- Ingen nye NuGet-pakker, prosjekter, lag eller eksterne tjenester uten godkjenning. Ingen åpne nettverksporter.
+
+### Vern av historikk og data
+- Taggen `v1.0.0-kodehode` og tilhørende Release skal **aldri** flyttes, endres eller slettes.
+- Historikken om eierens egen kode og AI-bruken bevares (dette dokumentet, `docs/MY_CONTRIBUTIONS.md`, `docs/PROJECT_OWNERSHIP_AND_AI.md`, `docs/MEETING_STUDENT_TASK.md`, `docs/historikk/`). Den omskrives ikke.
+- Opphavsreglene under «Opphav til kode (eier og AI)» gjelder all videre kode.
+- `MeetingStatusRules.cs` og testene endres ikke uten rapport og godkjenning. Eksisterende domeneregler og testdekning bevares.
+- Ordinær database, demodatabase og målerhistorikk endres ikke. Utvikling og testing bruker alltid en isolert database (`Database__Path`); `dotnet run` uten den oppgraderer den ordinære databasen uten kopi.
+- Repoet er offentlig: ingen ekte navn, målerstander, målernummer, fakturaer eller andre sameiedata i repo, tester, seed-data eller logger.
+
+### Strømavregning
+- `decimal`; ingen estimering av manglende avlesninger; ingen automatisk fordeling av hovedmålerens differanse; fellesforbruk og ladeforbruk hver for seg; godkjente avregninger overskrives aldri; ingen fakturautsendelse eller bankintegrasjon.
+
+### Ladeavlesning
+- Eget prosjekt (`Documents\ProjectsX\Ladeavlesning`). Det er lest for kartlegging 2. desember 2026. Endringer der krever egen godkjenning. Nøkler, passordfiler, sikkerhetskopier og databaser åpnes ikke.
+
 ## Mål og avgrensninger
+*Gjaldt v1.0 (Kodehode-innleveringen).*
+
 - Fire områder i v1.0: Dashboard, Boenheter, Styresaker, Oppgaver (vedlikehold er en kategori av oppgaver).
 - Entiteter: `HousingUnit`, `BoardCase`, `TaskItem` (datamodell avklares i `docs/ARCHITECTURE.md` før implementasjon).
 - Utenfor v1.0: økonomi, flere brukere/innlogging, dokumentarkiv, ekstern tilgang, flere sameier, eksterne integrasjoner.
@@ -44,6 +74,8 @@ Lokalt administrasjonsprogram for et lite sameie (selveide boliger i tomannsboli
 - Etter hver deloppgave: kort forklaring (hva ble laget, hvem har ansvar for hva, hvordan klassene samarbeider, viktige C#-konsepter, hvor i prosjektet koden finnes) med eksempler fra faktisk kode. Ingen lange teoriforelesninger.
 
 ## Unntak: møteadministrasjonen (MM0–MM11)
+*Historikk fra Kodehode-prosjektet. Reglene om opphav til kode gjelder fortsatt.*
+
 Går foran reglene over om hvem som skriver koden. Plan: `docs/MEETING_MODULE_IMPLEMENTATION_PLAN.md`. Krav: `docs/MEETING_REQUIREMENTS.md`.
 
 ### Tidsbegrenset unntak til innleveringen (godkjent 1. desember 2026, gjelder til fredag 4. desember 2026)

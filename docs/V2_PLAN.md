@@ -1,0 +1,526 @@
+# SameieHub 2.0 – utviklingsplan
+
+**Status 2. desember 2026: M0 (kartlegging og plan), til godkjenning. Ingen funksjoner er implementert.**
+
+SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
+
+**Valgt retning:** en Windows-PC for administrasjon, kombinert med mobilappen Ladeavlesning. Målet er sikker synkronisering over internett, uten krav om samme Wi-Fi.
+
+## Innhold
+
+1. [Kort oppsummert](#1-kort-oppsummert)
+2. [Kartlegging av SameieHub](#2-kartlegging-av-sameiehub)
+3. [Kartlegging av Ladeavlesning](#3-kartlegging-av-ladeavlesning)
+4. [Strømavregning](#4-strømavregning)
+5. [Datamodell](#5-datamodell)
+6. [Synkroniseringskontrakt](#6-synkroniseringskontrakt)
+7. [API og autoritativ datakilde](#7-api-og-autoritativ-datakilde)
+8. [Sikkerhetsplan](#8-sikkerhetsplan)
+9. [Migreringsstrategi](#9-migreringsstrategi)
+10. [Teststrategi](#10-teststrategi)
+11. [Milepæler M0–M7](#11-milepæler-m0m7)
+12. [Videre vekst](#12-videre-vekst)
+13. [Risikoer](#13-risikoer)
+14. [Beslutninger som krever godkjenning](#14-beslutninger-som-krever-godkjenning)
+
+## 1. Kort oppsummert
+
+- **Ingen omskriving.** Lagdelingen beholdes, og `Domain` har ingen pakkeavhengigheter.
+- **Begge programmene er .NET 10.** Ladeavlesning er en MAUI Blazor Hybrid-app for Android med en egen kjernedel, og har allerede GUID-er og et versjonert JSON-format.
+- **Første integrasjon kan gjøres uten å endre appen:** SameieHub importerer appens eksisterende sikkerhetskopifil.
+- **Avregningen bruker bare målte verdier.** Ingen estimering, ingen automatisk fordeling av hovedmålerens differanse, og godkjente avregninger endres aldri.
+- **Anbefalt synkronisering:** databasen på PC-en forblir fasit, og en liten administrert HTTPS-tjeneste er bare postkasse mellom mobil og PC.
+- **Ekte personopplysninger i SameieHub** krever først sikkerhetsnivå P1.
+
+## 2. Kartlegging av SameieHub
+
+### 2.1 Elbillading, målerhistorikk og avstemming
+
+| Del | Hvor | Hva den gjør | Gjenbruk |
+|---|---|---|---|
+| Anlegg | `ChargingFacility` | ett anlegg, forventet 8 undermålere (konstant) | beholdes |
+| Lader | `EvCharger` | én per boenhet, status, produsent, modell | beholdes |
+| Måler | `Meter` | hovedmåler eller undermåler (sikringsskap 1 eller 2) | utvides |
+| Avlesning | `MeterReading` | tidspunkt (UTC), akkumulert kWh, `decimal`, høyst 3 desimaler | utvides |
+| Regler | `MeterHistory` | kronologi, intervaller, forbruk mellom tidspunkter med 24 timers toleranse | **direkte** |
+| Avstemming | `ChargingReconciler` | hovedmåler minus sum undermålere; ufullstendig gir ingen differanse | **direkte** |
+| Avlesningssett | `ChargingService.RegisterReadingSetAsync` | alle målere i én transaksjon, manglende er aldri null | **direkte** som grunnlag for runder |
+| Lagring | `EfChargingRepositories` | transaksjoner, unik (måler, tidspunkt), sjekk mot negativ kWh | utvides |
+
+Forbruk lagres aldri; det regnes ut fra avlesningene.
+
+### 2.2 Boenheter og møter
+
+- `HousingUnit`: adresse, enhets- og seksjonsnummer, type, areal, to eierfelt, aktiv/inaktiv. Ingen eierhistorikk. Sletting stoppes når noe viser til enheten.
+- Lader knyttes til boenhet med en unik indeks. Boenheten kan ikke byttes etterpå.
+- Møtedeltakere (`MeetingAttendee`) er fritekst uten kobling til boenhet.
+- Referater lagres som uforanderlige versjoner (`MeetingMinutesVersion`). Samme prinsipp passer for godkjente avregninger.
+
+### 2.3 EF Core, migreringer og backup
+
+- EF Core 10 mot SQLite, sju migreringer, kortlivede kontekster, fremmednøkler på. `decimal` lagres eksakt som tekst, så **beløp summeres og sorteres i C#**, ikke i SQL.
+- Sikkerhetskopi: én `.db`-fil med alle tabeller (nye følger med), laget med SQLites online backup og kontrollert.
+- Gjenoppretting: forberedes mens programmet kjører og utføres ved neste oppstart, med journal. Den gamle databasen flyttes til side. Eldre kopier oppgraderes, nyere avvises.
+- Oppgradering: Windows-modus tar kopi i `pre-migration` (tre beholdes). **`dotnet run` oppgraderer den ordinære databasen uten kopi.**
+- Ingen nedgradering, planlagt sikkerhetskopi eller kryptering.
+
+### 2.4 Tilgang og Windows-distribusjon
+
+- Windows-modus lytter bare på `127.0.0.1`, tilfeldig port, engangskode (60 s) og økt (8 t). Fremmed `Origin` og `Host` avvises. Loggeren skriver ikke unntaksmeldinger.
+- Det er ingen brukere. Den som har Windows-kontoen, har dataene.
+- Installasjon per bruker (Inno Setup), usignert, ikke prøvd på ren maskin eller med annen Windows-bruker.
+- Versjonen kommer fra Git-tagger. **En pushet tag `v*` starter `Release build`.**
+
+### 2.5 Gjenbruk i et API
+
+`Domain` målretter bare `net10.0`, tjenestene avhenger av repository-grensesnitt, og tiden kommer fra `TimeProvider`. Et API kan referere `Domain` og eventuelt `Infrastructure` slik `Web` gjør.
+
+### 2.6 Hva som mangler
+
+| Mangel | Konsekvens | Tas i |
+|---|---|---|
+| `dotnet run` bruker den ordinære databasen | utvikling kan oppgradere ekte data, og den installerte versjonen nekter da å åpne dem | M1 |
+| Korreksjon overskriver, sletting fjerner raden | gammel verdi og begrunnelse går tapt | M2 |
+| Bare `int`-ID-er | appen kan ikke peke trygt på en måler | M2 |
+| Avlesningsrunde lagres ikke | en runde er bare avlesninger med likt tidspunkt | M2 |
+| Unik indeks på lader og hovedmåler | målerbytte er ikke mulig | M2 |
+| Ingen fakturaer, priser, avregninger eller godkjenning | ingen kostnad per lader | M3, M4 |
+| Ingen importhistorikk | dobbeltregistrering stoppes bare av (måler, tidspunkt) | M5 |
+| Ingen brukere, roller eller samtidighetskontroll | kreves før flere brukere | senere |
+| Ingen kryptering eller automatisk sikkerhetskopi | må løses før ekte data | M6 |
+
+## 3. Kartlegging av Ladeavlesning
+
+Kildekoden ligger lokalt i `Documents\ProjectsX\Ladeavlesning`. Den ble **bare lest**; ingenting ble bygget, kjørt eller endret. Signeringsnøkkel, passordfiler, sikkerhetskopifiler og databaser ble ikke åpnet.
+
+### 3.1 Teknologi og struktur
+
+| Prosjekt | Innhold |
+|---|---|
+| `Ladeavlesning.Core` | `net10.0`, domenemodell, regler, eksport og backupformat |
+| `Ladeavlesning.App` | Blazor WebAssembly/PWA, lagrer i IndexedDB |
+| `Ladeavlesning.Android` | .NET 10 MAUI Blazor Hybrid, gjenbruker sidene |
+| `Ladeavlesning.Persistence` | SQLite: hele datasettet som én JSON-rad med revisjonsnummer |
+| `Ladeavlesning.Tests` | xUnit; appens egen verifikasjon oppgir 37 beståtte (ikke kjørt her) |
+
+### 3.2 Datastruktur
+
+| Type | Felt |
+|---|---|
+| `Meter` | `Id` (GUID), `Number`, `DisplayName`, `IsActive`, `Notes`, `SortOrder`, `MeterType` (`Common`, `Charger`) |
+| `ReadingSession` | `Id` (GUID), `ReadingDate` (dato, kan mangle), `CreatedAt`, `Note`, `Status` (`Draft`, `Completed`), `IsHistoricalSeed`, kopi av målerne |
+| `Reading` | `Id` (GUID), `MeterId`, `ReadingSessionId`, `ReadingValueKwh` (`decimal`), `ReadingDate`, `CreatedAt`, `Note`, `LowerValueConfirmed` |
+| `AppData` | `SchemaVersion` = 1, `ExportedAt` og listene over; også formatet på JSON-sikkerhetskopien |
+
+Fullførte runder kan ikke endres i appen. Det er høyst ett utkast. Import i appen erstatter alle data.
+
+### 3.3 Forskjeller som integrasjonen må løse
+
+| Forskjell | Konsekvens | Foreslått håndtering |
+|---|---|---|
+| Målernes GUID lages av appens startdata, og SameieHub har bare `int` | ingen felles ID i dag | kobling én gang, bekreftet av brukeren, lagret i SameieHub |
+| Avlesningen har dato og `CreatedAt`, men ikke et eget lesetidspunkt | `CreatedAt` settes når verdien først lagres | bruk `CreatedAt` når den faller på rundens dato (norsk tid), ellers må brukeren bekrefte tidspunktet |
+| Hver avlesning i en runde har sitt eget tidspunkt | SameieHub behandler likt tidspunkt som en runde | runden lagres som egen post (M2) |
+| Den historiske startrunden har ingen dato | kan ikke importeres uten å dikte opp en dato | brukeren oppgir dato, eller runden utelates |
+| Lavere målerstand kan bekreftes i appen | SameieHub avviser den | vises som konflikt; mulig målerbytte |
+| Ubegrenset antall desimaler | SameieHub tillater tre | avvises med melding, rundes aldri |
+| Fullførte runder kan ikke korrigeres | feil må rettes i SameieHub | korreksjon i appen krever endring der (M7) |
+| Android-appen har ingen nettverkstillatelse | ingen synkronisering i dag | legges til først i M7 |
+
+### 3.4 Funn som bør håndteres uavhengig av planen
+
+- **Prosjektet er ikke under versjonskontroll.** En feil eller disktap kan ikke rulles tilbake. Anbefaling: privat Git-repo (B12).
+- **Startdataene i kildekoden inneholder ekte personnavn og målerstander.** Legges prosjektet i et offentlig repo, publiseres de. De er ikke gjengitt i dette repoet.
+- Signeringsnøkkelen og passordfilene ligger bare lokalt. Mistes de, kan den installerte appen ikke oppdateres uten avinstallering, som sletter dataene på telefonen.
+- Androids automatiske sikkerhetskopi er slått av. Eneste kopi er den manuelle JSON-eksporten.
+
+## 4. Strømavregning
+
+### 4.1 Faste regler
+
+1. Penger, priser og kWh er `decimal`.
+2. Manglende avlesninger estimeres aldri. Uten start og slutt får laderen ikke noe beløp.
+3. Differansen mellom hovedmåler og undermålere fordeles aldri automatisk på laderne.
+4. Ladeforbruk og fellesforbruk behandles hver for seg.
+5. En godkjent avregning endres eller slettes aldri. En rettelse er en ny revisjon med begrunnelse.
+6. Ingen utsendelse av faktura, betalingsoppfølging eller bankintegrasjon.
+
+### 4.2 Fakturaperiode og avlesningsperiode
+
+| Alternativ | Vurdering |
+|---|---|
+| **A. Avregn mellom to avlesningsrunder, og hent prisen per kWh fra fakturaen** | **Anbefales.** Alt forbruk er målt. Avvik i datoer og kWh vises og må kommenteres. |
+| B. Fordel kWh etter antall dager | Forkastes: det er estimering. |
+| C. Les av på fakturaperiodens grenser | God rutine som minsker avviket under A, men kan ikke kreves. |
+| D. Timesverdier fra nettselskapet | Ekstern integrasjon, utenfor planen. |
+
+Med A velger brukeren startrunde og sluttrunde, og avregningen bruker nøyaktig de avlesningene.
+
+- Neste periode starter der forrige sluttet. Samme måleintervall avregnes aldri to ganger.
+- Mangler en lader avlesning i en runde, kan intervallet fra forrige til neste faktiske avlesning avregnes samlet senere. Det er målt, men kan strekke seg over to prisperioder. Prisen velges da manuelt med begrunnelse, og forbruket deles ikke opp.
+- Fakturaperiode, avlesningsperiode, antall dager utenfor, kWh på faktura og kWh på hovedmåler vises alltid.
+
+### 4.3 Beregning
+
+Forslag som må bekreftes mot virkelige fakturaer (B3, B4):
+
+1. Hver fakturalinje får en kategori: **forbruksavhengig** (strøm, energiledd, avgifter per kWh, eventuell strømstøtte som negativt beløp), **fast** (fastledd, kapasitetsledd, abonnement) eller **annet**.
+2. Pris per kWh for en faktura = sum forbruksavhengige linjer / fakturert kWh, beholdt med 6 desimaler. Prisene fra strøm- og nettfaktura legges sammen.
+3. Beløp per lader = målt kWh × pris, rundet til øre (`MidpointRounding.AwayFromZero`).
+4. Faste kostnader fordeles ikke på laderne før styret har vedtatt en regel.
+5. Beløp registreres slik de står på fakturaen, inkludert merverdiavgift (forutsetter at sameiet ikke er mva-registrert).
+
+Regneeksempel med fiktive tall: 1 500,00 kr forbruksavhengig for 1 000 kWh gir 1,500000 kr/kWh. En lader med 83,456 kWh får 125,184 → **125,18 kr**.
+
+### 4.4 Fellesforbruk og det som ikke fordeles
+
+Avregningen viser alltid hver for seg:
+
+| Post | Hva | Fordeles på laderne |
+|---|---|---|
+| Ladeforbruk | målt på undermålerne | ja |
+| Differanse | hovedmåler minus sum undermålere | **nei, aldri automatisk** |
+| Faste kostnader | faste fakturalinjer | bare etter vedtatt regel |
+| Avrunding og prisavvik | resten opp til fakturabeløpet | nei |
+
+Appen kaller hovedmåleren «Felles». Det må avklares om den bare måler ladeanlegget, eller også annet fellesforbruk (B2). Til det er avklart, brukes betegnelsen **ikke fordelt**, ikke «fellesforbruk», om differansen. En eventuell fordeling av fellesforbruk på boenhetene er en egen, uttrykkelig vedtatt regel og ikke del av ladeavregningen.
+
+### 4.5 Godkjenning og korreksjon
+
+```mermaid
+stateDiagram-v2
+    [*] --> Utkast
+    Utkast --> Utkast: beregnes på nytt
+    Utkast --> [*]: slettes
+    Utkast --> TilKontroll: alle ladere beregnet eller utelatt med begrunnelse
+    TilKontroll --> Utkast: returnert med kommentar
+    TilKontroll --> Godkjent: godkjent og låst
+    Godkjent --> Erstattet: ny revisjon godkjennes
+    Godkjent --> Annullert: med begrunnelse
+```
+
+- Hver linje er **beregnet**, **mangler avlesning** (ingen beløp) eller **utelatt** (med begrunnelse).
+- Ved godkjenning kopieres avlesningsverdier, tidspunkter, priser, fakturabeløp og boenhetens adresse og seksjonsnummer. Eiernavn kopieres ikke.
+- Hver handling logges med tidspunkt, navn skrevet av brukeren (det finnes ingen innlogging), kommentar og eventuelt henvisning til styrevedtak.
+- Rettes en avlesning senere, står avregningen uendret og merkes **«underlaget er endret»**.
+
+## 5. Datamodell
+
+Forslag; ingenting implementeres nå. Eksisterende tabeller beholdes. Alle fremmednøkler er `Restrict`.
+
+```mermaid
+erDiagram
+    Meter ||--o{ MeterReading : har
+    Meter ||--o{ MeterReadingRevision : historikk
+    Meter ||--o{ MeterExternalId : kobles
+    ReadingRound |o--o{ MeterReading : samler
+    PowerInvoice ||--|{ PowerInvoiceLine : har
+    SettlementPeriod ||--|{ Settlement : revisjoner
+    Settlement ||--|{ SettlementPriceBasis : prisgrunnlag
+    PowerInvoice ||--o{ SettlementPriceBasis : kilde
+    Settlement ||--|{ SettlementLine : ladere
+    Settlement ||--o{ SettlementCommonItem : "ikke ladeforbruk"
+    Settlement ||--o{ SettlementEvent : godkjenning
+    ImportBatch ||--o{ ImportedReading : inneholder
+```
+
+### 5.1 Endringer i eksisterende tabeller
+
+| Tabell | Nytt | Milepæl |
+|---|---|---|
+| `Meters` | `PublicId` (GUID, unik), `SerialNumber` (valgfri), `RetiredAt`; unike indekser gjelder bare målere i drift | M2 |
+| `MeterReadings` | `PublicId` (GUID, unik), `ReadingRoundId` (valgfri), `Source` (`Manual`, `Import`, `Sync`) | M2 |
+
+### 5.2 Nye tabeller
+
+| Tabell | Hovedfelt | Regler | Milepæl |
+|---|---|---|---|
+| `MeterReadingRevisions` (korreksjonshistorikk) | `ReadingPublicId`, `MeterId`, `RevisionNumber`, `ChangeKind` (`Corrected`, `Deleted`), gammel `ReadAt`, `Kwh`, `Notes`, `ChangedAt`, `Reason` | bare tillegg; ingen fremmednøkkel til avlesningen, som kan være slettet | M2 |
+| `ReadingRounds` | `PublicId`, `Date`, `Source`, `Notes`, `CreatedAt` | hver avlesning beholder sitt eget tidspunkt; migreringen samler gamle avlesninger med nøyaktig likt tidspunkt | M2 |
+| `PowerInvoices` (strømfakturaer) | `Supplier`, `InvoiceNumber`, `InvoiceDate`, `PeriodFrom`, `PeriodTo`, `Kwh`, `TotalAmount`, `CorrectsInvoiceId` | unik (leverandør, nummer); låst når brukt i godkjent avregning; rettes med korreksjonsfaktura | M3 |
+| `PowerInvoiceLines` | `Description`, `Category`, `Amount`, `Kwh` | linjesum lik totalen | M3 |
+| `SettlementPeriods` (avregningsperioder) | `Name`, `StartRoundId`, `EndRoundId` | perioder overlapper ikke | M4 |
+| `Settlements` | `PeriodId`, `Revision`, `Status`, `MainMeterKwh`, `SubMeterKwh`, `UnitPrice`, `AllocatedAmount`, `UnallocatedAmount`, `Comment`, `ChangeReason`, `ReplacesSettlementId` | uforanderlig etter godkjenning, bortsett fra status | M4 |
+| `SettlementPriceBases` (prisgrunnlag) | faktura, kopi av periode, kWh, forbruksavhengig beløp, pris per kWh, manuell pris med begrunnelse | kopi, ikke bare henvisning | M4 |
+| `SettlementLines` (beregningslinjer) | `MeterId`, adresse og seksjonsnummer, start og slutt (`PublicId`, tidspunkt, kWh), `Kwh`, `UnitPrice`, `Amount`, `State`, `Reason` | ingen overlappende intervaller per måler blant gjeldende godkjente | M4 |
+| `SettlementCommonItems` (fellesforbruk) | `Kind` (`Difference`, `FixedCost`, `Rounding`, `Common`), `Kwh`, `Amount`, `Rule`, `DecisionReference` | `Rule` tom betyr ikke fordelt | M4 |
+| `SettlementEvents` (godkjenning) | `Action`, `PerformedBy` (tekst), `PerformedAt`, `Comment` | bare tillegg | M4 |
+| `MeterExternalIds` | `Source`, `ExternalId` (GUID), `MeterId`, `LinkedAt` | unik (kilde, ekstern ID) | M5 |
+| `ImportBatches` | `Source`, `SchemaVersion`, `ContentHash`, `ImportedAt`, antall nye, hoppet over, konflikter | | M5 |
+| `ImportedReadings` | `ExternalId`, `ExternalRevision`, `ExternalRoundId`, `ReadingPublicId`, `ContentHash` | unik (kilde, ekstern ID, revisjon) | M5 |
+
+## 6. Synkroniseringskontrakt
+
+Kontrakten gjelder både filimport (M5) og synkronisering (M7), slik at reglene bare finnes ett sted.
+
+### 6.1 Identiteter
+
+| ID | Hvem lager den | Merknad |
+|---|---|---|
+| Måler | `Meters.PublicId` i SameieHub er fasit | appens GUID kobles i `MeterExternalIds`; serienummer og ladenummer vises som kontroll ved koblingen |
+| Avlesningsrunde | appen (`ReadingSession.Id`) | finnes allerede |
+| Avlesning | appen (`Reading.Id`) | finnes allerede; følger med i sikkerhetskopi til ny telefon |
+| Revisjon | appen, starter på 1 | nytt felt, kreves først for korreksjoner |
+| Enhet | gis ved paring | bare for sporing og tilbakekalling, ikke del av idempotensnøkkelen |
+
+### 6.2 Melding (utkast, versjon 1)
+
+```json
+{
+  "contractVersion": 1,
+  "round": {
+    "roundId": "11111111-1111-1111-1111-111111111111",
+    "revision": 1,
+    "readingDate": "2027-01-31",
+    "completedAt": "2027-01-31T08:31:00+01:00"
+  },
+  "readings": [
+    {
+      "readingId": "22222222-2222-2222-2222-222222222222",
+      "meterId": "33333333-3333-3333-3333-333333333333",
+      "revision": 1,
+      "readAt": "2027-01-31T08:15:00+01:00",
+      "kwh": "1234.567",
+      "lowerValueConfirmed": false,
+      "correctionReason": null
+    }
+  ]
+}
+```
+
+- Tidspunkt er ISO 8601 med forskyvning og lagres som UTC. `readAt` (avlest), `completedAt`, og tjenestens `receivedAt` holdes atskilt; mottakstid erstatter aldri lesetid.
+- kWh sendes som tekst med punktum og tolkes som `decimal`.
+- Navn, adresser og fritekstnotater sendes ikke.
+- Bare **fullførte** runder sendes.
+
+### 6.3 Idempotens og konflikter
+
+| Mottatt | Resultat |
+|---|---|
+| ny avlesnings-ID, ingen kollisjon | legges til etter forhåndsvisning |
+| samme ID, revisjon og innhold | hoppes over; kvittering som første gang |
+| samme ID og revisjon, annet innhold | konflikt |
+| høyere revisjon | forslag til korreksjon; gammel verdi går i historikken |
+| lavere revisjon enn lagret | hoppes over |
+| annen ID, samme måler og tidspunkt | konflikt |
+| lavere enn tidligere eller høyere enn senere verdi | konflikt, også når appen har bekreftet |
+| ukjent måler | holdes tilbake til den er koblet |
+| avlesning brukt i godkjent avregning korrigeres | historikk lagres, avregningen merkes, beløp står |
+| slettet i appen | sletter aldri automatisk i SameieHub |
+
+En konflikt overskriver aldri noe. Brukeren velger: behold, korriger med begrunnelse, eller avvis. Valget lagres.
+
+### 6.4 Offline-kø (M7)
+
+- Appen lagrer alltid lokalt først. Fullføring legger runden i en utboks i samme lagringsoperasjon.
+- Tilstander: `Venter` → `Sendt` → `Mottatt av tjenesten` → `Importert` eller `Avvist`.
+- Nye forsøk med økende pause, og en «Send nå»-knapp. En sending kan alltid gjentas uten dubletter.
+- Lokale data slettes aldri fordi de er sendt.
+- Gjenopprettes SameieHub fra en eldre kopi, leveres rundene på nytt og importeres uten dubletter. Tjenesten må derfor beholde meldinger en avtalt tid.
+
+## 7. API og autoritativ datakilde
+
+### 7.1 Autoritativ datakilde
+
+| Valg | Hva | Vurdering |
+|---|---|---|
+| **1. PC-ens database er fasit, tjenesten er postkasse** | mobilen leverer, PC-en henter og kvitterer | **Anbefales for piloten.** Liten endring, lite data på internett, dagens backup gjelder. PC-en må være på for å importere. |
+| 2. Sentral database er fasit | PC og mobil er klienter | rett for nettløsningen senere, men krever ny database, brukere, ny backup og at Windows-programmet bygges om |
+
+I begge finnes det **én** fasit. Postkassen er aldri fasit: den holder bare uimporterte meldinger og en liten målerliste (ID, ladenummer og siste godkjente verdi, uten navn).
+
+```mermaid
+flowchart LR
+    M[Ladeavlesning på mobil<br/>lokal kø] -->|HTTPS, utgående| T[Mottakstjeneste]
+    P[SameieHub på Windows<br/>autoritativ database] -->|HTTPS, utgående: hent og kvitter| T
+```
+
+### 7.2 Drift av tjenesten
+
+| | Lokal server (PC-en eller en boks hjemme) | Selvhostet (leid virtuell server) | Administrert hosting |
+|---|---|---|---|
+| Nåbar uten samme Wi-Fi | bare med innkommende port eller tunnel inn til hjemmenettet | ja | ja |
+| TLS og oppdateringer | eget ansvar | eget ansvar | i hovedsak leverandøren |
+| Tilgjengelighet | avhenger av strøm, nett og at maskinen står på | god | god |
+| Angrepsflate | hjemmenettet eksponeres | serveren må herdes og overvåkes | minst eget arbeid |
+| Kostnad | maskinvare | lav fast, mye tid | fast månedlig, lite tid |
+| Personvern | data hjemme | databehandleravtale | databehandleravtale, region må velges |
+
+**Anbefaling:** administrert hosting i EU/EØS for en liten mottakstjeneste. Lokal server frarådes, siden den krever en vei inn til hjemmenettet. Leverandør og pris vurderes i M7, og ingen tjeneste opprettes nå.
+
+**Alternativ uten egen tjeneste:** brukeren deler eksportfilen via en egen skymappe eller delingsarket, og SameieHub importerer den (M5). Det virker over internett allerede etter M5, men er manuelt.
+
+### 7.3 Utkast til API (M7)
+
+| Kall | Hvem | Formål |
+|---|---|---|
+| `POST /api/v1/devices/pair` | mobil, PC | engangskode byttes i enhetstoken |
+| `GET /api/v1/meters` | mobil | målerliste publisert av PC-en |
+| `PUT /api/v1/rounds/{roundId}` | mobil | idempotent levering |
+| `GET /api/v1/rounds/{roundId}` | mobil | status og kvittering |
+| `GET /api/v1/inbox?after=...` | PC | hent nye meldinger |
+| `POST /api/v1/inbox/{id}/result` | PC | importert, avvist eller konflikt |
+
+Bare HTTPS; eget token per enhet med egen rolle (levere eller hente), kan tilbakekalles, lagres i Android Keystore og Windows' beskyttede lager; bare hash i tjenesten; begrenset størrelse og hyppighet; ingen token eller innhold i logger. Tjenesten er et nytt prosjekt og krever egen godkjenning, og eventuelle nye pakker likeså.
+
+## 8. Sikkerhetsplan
+
+Prioritert etter hva som må være på plass før neste steg. Alle punkter er **åpne**. Dette er praktiske tiltak, ikke juridisk rådgivning; styret bør kontrollere personvernkravene mot Datatilsynets veiledning.
+
+### P0 – nå
+
+- [ ] Ladeavlesning legges i privat versjonskontroll, uten nøkler. Startdata med ekte navn publiseres aldri.
+- [ ] Sikker kopi av appens signeringsnøkkel og passordfiler.
+- [ ] Jevnlig JSON-eksport fra telefonen, oppbevart kryptert.
+- [ ] Utvikling mot SameieHub bruker alltid `Database__Path`.
+
+### P1 – før ekte personopplysninger i SameieHub
+
+| Område | Krav |
+|---|---|
+| Ansvar og personvern | styret er pekt ut som ansvarlig; formål, behandlingsgrunnlag og informasjon til eierne er skrevet ned; bare nødvendige felt fylles ut |
+| Innsyn og sletting | rutine finnes; oppbevaringstid for referatversjoner og godkjente avregninger, som er bygget for ikke å endres, er bestemt |
+| Tilgang | egen Windows-konto med passord og skjermlås; stedfortreder avklart |
+| Kryptering | BitLocker på PC-en, gjenopprettingsnøkkel et annet sted; alle kopier utenfor PC-en kryptert |
+| Backup | ukentlig, etter hver runde og før oppdatering; to steder; antall kopier og sletting bestemt |
+| Gjenoppretting | **øvd** på en annen maskin eller konto med kontroll av tallene; framgangsmåte ved uavklart gjenoppretting kjent |
+| Logging | logger kontrollert for personopplysninger før de deles |
+| Migreringer | oppgraderingstest fra forrige versjon er grønn; hver oppdatering prøves på en kopi først |
+| Oppdatering av programmet | bare filer fra `Release build`; SHA-256 kontrolleres; signering vurdert |
+| Ren maskin | installasjon, bruk, backup, gjenoppretting, oppdatering og avinstallasjon prøvd på Windows uten .NET, med annen bruker, i Edge og Firefox |
+| Parallell drift | regneark eller papir til to avregninger er kontrollert for hånd |
+| Repo | ingen ekte navn, målernummer eller fakturaer i repo, tester, skjermbilder eller samtaler med AI-verktøy |
+
+### P2 – før synkronisering over internett
+
+Trusselvurdering; databehandleravtale og region; autentisering og tilbakekalling testet; tapt telefon har en prosedyre; HTTPS uten unntak; hemmeligheter utenfor repo; oppbevaringstid i tjenesten; backup av tjenesten; varsling ved feil; plan for oppdatering av avhengigheter; kontraktsversjon slik at gammel app avvises tydelig.
+
+### P3 – før flere brukere eller flere sameier
+
+Innlogging, roller, autorisasjon, endringslogg, samtidighetskontroll, skille mellom sameier og ekstern sikkerhetsgjennomgang.
+
+### Tilbake til forrige versjon
+
+**Dagens løsning kan ikke garantere dette uten datatap.** Programmet nekter å åpne en database fra en nyere versjon, og det finnes ingen nedgradering. Foreslått regel (B9):
+
+1. Prøv oppgraderingen på en kopi.
+2. Ta manuell sikkerhetskopi før oppdatering, i tillegg til `pre-migration`.
+3. Kontroller programmet **før** nye data registreres. Da kan forrige versjon installeres og kopien gjenopprettes uten tap.
+4. Er nye data registrert, rettes feilen med en ny, høyere versjon. Går man likevel tilbake, må det nye føres inn igjen.
+
+En lesbar eksport av avlesninger, fakturaer og avregninger (M4) reduserer risikoen.
+
+## 9. Migreringsstrategi
+
+- Minst én migrering per milepæl som endrer modellen. Brukte migreringer endres aldri.
+- Bare tillegg; ingen kolonner fjernes i versjon 2.0.
+- **GUID på eksisterende rader fylles med SQL i migreringen** før den unike indeksen lages, i et format EF Core leser.
+- Endrede indekser og sjekkregler kan få SQLite til å bygge tabellen på nytt. Det testes med fremmednøkler på og data i alle tabeller.
+- **Fast oppgraderingstest:** database med skjemaet fra `v1.0.0-kodehode` og fiktive data oppgraderes til nyeste, og alle verdier sammenlignes.
+- En sikkerhetskopi fra versjon 1 skal kunne gjenopprettes i versjon 2.
+- Appens `schemaVersion` og kontraktens `contractVersion` versjoneres uavhengig av databasen.
+
+## 10. Teststrategi
+
+Eksisterende tester og domeneregler beholdes. En test endres bare når regelen den beskytter bevisst endres, og da rapporteres det. `MeetingStatusRules.cs` og testene endres ikke uten rapport og godkjenning. Prinsippene i [TESTING.md](TESTING.md) videreføres, med bare fiktive data.
+
+| Område | Må dekkes |
+|---|---|
+| Historikk | korreksjon og sletting lager revisjon i samme transaksjon; feil midt i gir ingen endring |
+| Beregning | håndregnede eksempler; avrunding; negativ linje; 0 kWh; ladere + ikke fordelt = fakturabeløp |
+| Ingen estimering | manglende start, slutt og begge gir ingen beløp; differansen havner aldri på en lader |
+| Perioder | dobbel avregning stoppes; avvik vises; målerbytte; sommer- og vintertid |
+| Godkjenning | lovlige og ulovlige overganger; godkjent kan ikke endres via tjeneste eller repository |
+| Kontrakt | hver rad i [6.3](#63-idempotens-og-konflikter); samme fil to ganger; ukjent versjon; avbrutt import; faste eksempelfiler delt med appen |
+| API (M7) | uten, utløpt og tilbakekalt token; feil rolle; for stor melding; gjentatt levering |
+| Offline (M7) | ingen nett, brudd midt i sending, omstart av appen |
+| Oppgradering og gjenoppretting | fra versjon 1; gammel kopi; nye tabeller med; ny import etter gjenoppretting |
+| Arkitektur | `Domain` får ingen nye avhengigheter |
+
+Windows-skriptene og CI beholdes. Manuelle prøver føres i en sjekkliste med dato og resultat.
+
+## 11. Milepæler M0–M7
+
+Hver milepæl krever godkjenning, har egen gren og pull request, består `dotnet build`, `dotnet test` og CI, og avsluttes med kontrollrapport.
+
+```mermaid
+flowchart LR
+    M0[M0 Plan] --> M1[M1 Trygt grunnlag]
+    M1 --> M2[M2 Sporbare målerdata]
+    M2 --> M3[M3 Fakturaer]
+    M3 --> M4[M4 Avregning]
+    M2 --> M5[M5 Mobilimport]
+    M4 --> M6[M6 Pilot]
+    M5 --> M6
+    M6 --> M7[M7 Synkronisering]
+```
+
+**Rekkefølge:** M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7. M5 kan tas før M3 hvis dere vil ha mobilimport tidligst. Avregning kommer først fordi importen ellers fyller en database uten den nytten den skal gi.
+
+| Milepæl | Innhold | Akseptansekriterier | Testkrav |
+|---|---|---|---|
+| **M0 Kartlegging og plan** | dette dokumentet | planen og beslutningene i kapittel 14 er behandlet | lenkekontroll |
+| **M1 Trygt grunnlag** | egen utviklingsdatabase, versjonering for 2.0, oppgraderingstest fra versjon 1 | `dotnet run` kan ikke endre `%LOCALAPPDATA%\SameieHub` uten uttrykkelig valg; Windows-versjonen bruker samme sted som før | databasevalg testet; oppgraderingstest grønn |
+| **M2 Sporbare målerdata** | korreksjonshistorikk med begrunnelse, `PublicId`, serienummer, runder, målerbytte | ingen vei endrer en avlesning uten revisjon; GUID-er overlever backup; avstemmingen gir samme tall som før; bytte regner aldri på tvers av målere | historikk og migrering mot SQLite |
+| **M3 Fakturaer og prisgrunnlag** | registrere, vise og korrigere fakturaer | linjesum lik total; duplikat avvises; beløp uendret etter omstart | domene, lagring og sider |
+| **M4 Avregning** | beregning per lader, fellesposter, godkjenning, revisjon, utskrift og eksport | håndregnede eksempler stemmer til øret; manglende avlesning gir ingen beløp; differanse fordeles aldri; godkjent kan ikke endres; dobbel avregning stoppes | beregning, overganger, uforanderlighet |
+| **M5 Mobilimport** | importere appens JSON-sikkerhetskopi, koble målere, forhåndsvisning og konflikter; **appen endres ikke** | samme fil to ganger gir ingen nye rader; konflikter overskriver aldri; alt eller ingenting; navn fra filen lagres ikke | hver rad i 6.3, faste fiktive filer |
+| **M6 Pilot med ekte data** | gjennomføre P1, pilotrutiner, første runder og avregninger | alle P1-punkter utført eller uttrykkelig akseptert som risiko med dato; gjenoppretting øvd; to avregninger kontrollert for hånd | manuell sjekkliste, ren maskin |
+| **M7 Synkronisering** | a) kontrakt og trusselvurdering, b) mottakstjeneste, c) henting i SameieHub, d) utboks og paring i appen | P2 oppfylt; levering uten samme Wi-Fi; ingen innkommende porter på PC-en; gjentatt og forsinket levering gir ingen dubletter; token kan tilbakekalles | API-, offline- og ende-til-ende-tester |
+
+M7 deles i egne godkjenninger for a–d, og ingen tjeneste opprettes før a er godkjent. Endringer i Ladeavlesning skjer i det prosjektet, og krever at det først er under versjonskontroll.
+
+**Pilot:** ønsket fra januar 2027. Mobilappen kan brukes til avlesning som i dag. Ekte personopplysninger bør ikke inn i SameieHub før M1, M2 og P1 er godkjent; avregning i pilot forutsetter M3 og M4. Det er ikke gjort noe tidsestimat. Rekker det ikke, forskyves piloten heller enn at kravene fjernes.
+
+## 12. Videre vekst
+
+Implementeres ikke i M0–M7.
+
+| Mål | Forslag | Hva må bygges ut |
+|---|---|---|
+| Brukerroller, flere styremedlemmer | ASP.NET Core Identity i nettlaget | autorisasjon ved tjenestegrensen, versjonsfelt og konflikthåndtering |
+| Seksjonseiere | egen, smal visning av egne data | eierskap med historikk, streng tilgangskontroll |
+| Sentral database | PostgreSQL bak samme repository-grensesnitt | egne migreringer, flytteverktøy, ny backup, tilpasning av datotid, `decimal` og feiloversettelse |
+| Flere sameier | **én database per sameie** | valg av database; `Domain` kan stå |
+| Nettbasert SameieHub og PWA | dagens Blazor-sider hostet sentralt | HTTPS, innlogging, drift; Interactive Server virker ikke offline |
+| Leverandøradministrasjon | egen applikasjon | oppretter sameier og brukere, uten innsyn i innhold som standard |
+
+Regler allerede nå: forretningsregler i `Domain`, GUID på data som utveksles, ingen SQLite-antakelser i `Domain`, tid lagres som UTC. Ingen omskriving foreslås; det SQLite-spesifikke ligger i `Infrastructure`. Å dele kode mellom `SameieHub.Domain` og `Ladeavlesning.Core` anbefales ikke nå: del kontrakten og eksempelfilene, ikke klassene.
+
+## 13. Risikoer
+
+| Risiko | Konsekvens | Tiltak |
+|---|---|---|
+| Ladeavlesning uten versjonskontroll | tapt eller ødelagt kildekode | P0 |
+| Tapt signeringsnøkkel eller telefon | appen kan ikke oppdateres, eller avlesninger går tapt | P0 |
+| Utvikling og ekte data på samme PC | data oppgraderes eller ødelegges | M1 først |
+| Feil i beregningen | feil beløp mellom naboer | håndregnede tester, manuell kontroll |
+| Fakturaene passer ikke modellen | omarbeiding av M3 og M4 | anonymiserte eksempler før M3 |
+| «Felles» måler mer enn lading | differansen misforstås | avklare B2, nøytrale betegnelser |
+| Upresist lesetidspunkt fra appen | avlesning havner i feil periode | brukeren bekrefter ved avvik; eget felt i appen i M7 |
+| Tjeneste på internett | angrep, kostnad, personvernansvar | postkasse uten navn, P2, egen godkjenning |
+| Offentlig SameieHub-repo | ekte opplysninger publiseres | bare fiktive data; B11 |
+| Versjon 2 installeres over versjon 1 | databasen oppgraderes, begrenset vei tilbake | regelen i kapittel 8 |
+| Pushet `v*`-tag | starter utgivelsesbygg og endrer versjonsnumre | tagger bare etter godkjenning |
+
+## 14. Beslutninger som krever godkjenning
+
+| Nr. | Område | Spørsmål | Anbefaling | Trengs før |
+|---|---|---|---|---|
+| B0 | plan | Godkjennes planen og rekkefølgen? | ja, eventuelt med endringer | all kode |
+| B1 | arbeidsform | Hvem skriver koden? | Claude Code implementerer godkjente milepæler og forklarer; du kan reservere deler, for eksempel beregningsreglene | M1 |
+| B2 | beregning | Måler «Felles» bare ladeanlegget, eller også annet? | må avklares | M3 |
+| B3 | beregning | Hvilke fakturaer og linjer kommer, og er sameiet mva-registrert? | vis anonymiserte eksempler | M3 |
+| B4 | beregning | Faste ledd, kapasitetsledd og strømstøtte? | vedtas av styret; til da fordeles faste ledd ikke | M4 |
+| B5 | beregning | Metode ved avvik mellom periodene? | alternativ A | M4 |
+| B6 | beregning | Avrunding til øre per lader, rest som ikke fordelt? | ja | M4 |
+| B7 | beregning | Hvem godkjenner en avregning, og kreves styrevedtak? | én kontrollerer og godkjenner, henvisning til vedtak er valgfri | M4 |
+| B8 | datalagring | Skal avlesninger kunne slettes? | ja, med begrunnelse og historikk | M2 |
+| B9 | datalagring | Godtas regelen for tilbakegang, med begrensningen? | ja | M6 |
+| B10 | datalagring | Egen utviklingsdatabase som standard? Kryptering i pilot? | ja; BitLocker og krypterte kopier | M1, M6 |
+| B11 | datalagring | Skal SameieHub-repoet fortsatt være offentlig, og med hvilken lisens? | vurder privat før piloten | M6 |
+| B12 | mobil | Skal Ladeavlesning i privat repo, og navnene ut av startdataene? | ja | M5 |
+| B13 | mobil | Skal historisk startrunde importeres, og med hvilken dato? | bare med en dato du kan dokumentere | M5 |
+| B14 | synkronisering | PC-en som fasit og tjenesten som postkasse? | ja | M7a |
+| B15 | synkronisering | Administrert hosting i EU/EØS, budsjett og databehandler? | ja i prinsippet; leverandør velges i M7a | M7b |
+| B16 | versjon | `2.0.0-alpha.N`, og samme `AppId` så versjon 2 oppdaterer versjon 1? | ja; ingen tag uten egen godkjenning | M1 |
