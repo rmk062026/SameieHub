@@ -1,6 +1,6 @@
 # SameieHub 2.0 – utviklingsplan
 
-**Status 2. desember 2026: M0 (kartlegging og plan), til godkjenning. Ingen funksjoner er implementert.**
+**Status 2. desember 2026:** M0 er godkjent. **M1 (trygt grunnlag) er implementert og venter på godkjenning** i egen pull request; se [M1-status](#m1-status). Ingen av M2–M7 er påbegynt. Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
 
 SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
 
@@ -372,7 +372,7 @@ Prioritert etter hva som må være på plass før neste steg. Alle punkter er **
 - [ ] Ladeavlesning legges i privat versjonskontroll, uten nøkler. Startdata med ekte navn publiseres aldri.
 - [ ] Sikker kopi av appens signeringsnøkkel og passordfiler.
 - [ ] Jevnlig JSON-eksport fra telefonen, oppbevart kryptert.
-- [ ] Utvikling mot SameieHub bruker alltid `Database__Path`.
+- [ ] Utvikling mot SameieHub bruker aldri den ordinære databasen (løst i M1, avhakes når M1 er godkjent).
 
 ### P1 – før ekte personopplysninger i SameieHub
 
@@ -472,6 +472,25 @@ M7 deles i egne godkjenninger for a–d, og ingen tjeneste opprettes før a er g
 
 **Pilot:** ønsket fra januar 2027. Mobilappen kan brukes til avlesning som i dag. Ekte personopplysninger bør ikke inn i SameieHub før M1, M2 og P1 er godkjent; avregning i pilot forutsetter M3 og M4. Det er ikke gjort noe tidsestimat. Rekker det ikke, forskyves piloten heller enn at kravene fjernes.
 
+### M1-status
+
+Status 2. desember 2026: implementert, ikke godkjent og ikke flettet.
+
+| Del | Resultat |
+|---|---|
+| Utviklingsdatabase | `dotnet run` bruker `%LOCALAPPDATA%\SameieHubDev`. Den ordinære mappen krever både `Database__Path` og `--allow-ordinary-database` |
+| Windows og demo | ferdige versjoner bruker samme sted som før; demoen er uendret |
+| Testversjoner | publiserte bygginger med versjonstillegg nekter den ordinære databasen |
+| Oppgradering fra versjon 1 | fast integrasjonstest mot en database laget av koden i `v1.0.0-kodehode` |
+| Versjonering | `2.0.0-alpha.N` forberedt; ingen tag, Release eller publisering; installerens `AppId` og oppdatering er uendret |
+
+Gjenstår eller er kjent:
+
+- Installasjonsfilen for en alpha kan fortsatt kjøres over versjon 1. Dataene åpnes ikke, men programmet må installeres på nytt fra en vanlig versjon. En sperre i installeren krever egen godkjenning.
+- Sperren sammenligner baner og oppdager ikke lenker eller 8.3-navn.
+- Oppgraderingstesten endrer ingenting før M2 gir nye migreringer.
+- Ladeavlesning er ikke endret. Versjonskontroll, sikring av kildekoden og signeringsnøkkelen (P0) tas som eget, prioritert oppdrag før appen endres.
+
 ## 12. Videre vekst
 
 Implementeres ikke i M0–M7.
@@ -504,6 +523,8 @@ Regler allerede nå: forretningsregler i `Domain`, GUID på data som utveksles, 
 | Pushet `v*`-tag | starter utgivelsesbygg og endrer versjonsnumre | tagger bare etter godkjenning |
 
 ## 14. Beslutninger som krever godkjenning
+
+Besluttet 2. desember 2026: **B0** (planen og rekkefølgen M1–M7), **B1** (Claude Code implementerer godkjente milepæler og forklarer), **B10** for utvikling (egen utviklingsdatabase som standard; kryptering og sikkerhetsrutiner behandles i pilotklargjøringen) og **B16** for forberedelsen (`2.0.0-alpha.N`, ingen tag eller Release; installerens `AppId` og oppdatering endres ikke uten ny godkjenning). Resten er åpne.
 
 | Nr. | Område | Spørsmål | Anbefaling | Trengs før |
 |---|---|---|---|---|

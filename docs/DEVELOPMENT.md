@@ -18,9 +18,24 @@ dotnet run --project src/SameieHub.Web
 - Conventional Commits; ingen force-push; ingen databasefiler eller backuper i repo.
 
 ## Database
-- `dotnet run` uten annen innstilling bruker den **ordinære databasen** og oppgraderer den uten å ta kopi først.
-- Lokal fil: `%LocalAppData%\SameieHub\sameiehub.db`, opprettet og migrert ved oppstart. Den inneholder dine egne data; bruk en egen testdatabase i stedet for å slette den.
-- Isolert database for manuell testing: sett miljøvariabelen `Database__Path` til en egen fil, f.eks. i PowerShell `$env:Database__Path = "$env:TEMP\sameiehub-test.db"; dotnet run --project src/SameieHub.Web`.
+Programmet velger database før noe opprettes eller åpnes (`Hosting/DatabaseSelection.cs`):
+
+| Start | Uten `Database__Path` | `Database__Path` peker i mappen til den ordinære |
+|---|---|---|
+| `dotnet run`, demo, tester | `%LOCALAPPDATA%\SameieHubDev\sameiehub-dev.db` | nektes, med mindre `--allow-ordinary-database` også gis |
+| Publisert testversjon (versjon med tillegg, f.eks. `2.0.0-alpha.3`) | nektes | nektes alltid |
+| Publisert ferdig versjon (f.eks. `2.0.0`) | `%LOCALAPPDATA%\SameieHub\sameiehub.db` | tillatt |
+
+- `dotnet run -- --show-database` skriver hvilken database en start ville brukt, uten å opprette eller åpne noe. Ved vanlig start står den samme linjen i konsollen. Den fulle banen skrives bare i konsollen, ikke i loggfilen.
+- Isolert database for manuell testing: `$env:Database__Path = "$env:TEMP\sameiehub-test.db"; dotnet run --project src/SameieHub.Web`.
+- I utvikling og testversjoner må `Database__Path` være en vanlig filbane på maskinen. Nettverksbaner og `file:`-adresser nektes, fordi de ikke kan sammenlignes sikkert. Sperren oppdager ikke en lenke (junction) eller et kort 8.3-navn som fører til den ordinære mappen.
+- **Ordinær database med vilje:** ta først en sikkerhetskopi fra programmet. `dotnet run` oppgraderer uten å ta kopi, og en oppgradert database kan ikke åpnes av den eldre versjonen. Valget finnes bare på kommandolinjen, slik at det ikke blir hengende igjen i et miljø:
+
+```powershell
+$env:Database__Path = "$env:LOCALAPPDATA\SameieHub\sameiehub.db"; dotnet run --project src/SameieHub.Web -- --allow-ordinary-database
+```
+
+- Utviklingsdatabasen kan slettes når programmet er stoppet; den lages på nytt ved neste start.
 - Ny migrering: `dotnet tool restore`, deretter `dotnet ef migrations add <Navn> --project src/SameieHub.Infrastructure --output-dir Persistence/Migrations`.
 
 ## Pakkeversjoner
@@ -46,16 +61,16 @@ Gjelder `BoardCase` (M2C, gjort) og `TaskItem` (M3C, gjort).
 3. Skriv tester mot den ekte tabellen etter mønsteret i `BoardCaseRelationTests`: sletting av en boenhet med en tilknyttet post skal gi `HousingUnitInUseException`, og boenheten skal bestå. For en ny tabell som refererer til `BoardCases` (`TaskItem`, M3C, gjort i `TaskItemRelationTests`): tilsvarende test mot `BoardCaseInUseException`.
 
 ## Windows-modus (M8-1)
-Den vanlige utviklingsstarten er uendret. Windows-modus brukes bare når du ber om den, og er slik det publiserte programmet kjører.
+Windows-modus brukes under utvikling bare når du ber om den, og er slik det publiserte programmet kjører.
 
 ```powershell
-dotnet run --project src/SameieHub.Web --no-launch-profile -- --windows-host "--Database:Path=$env:TEMP\sameiehub-windows-test.db"
+$env:Database__Path = "$env:TEMP\sameiehub-windows-test.db"; dotnet run --project src/SameieHub.Web --no-launch-profile -- --windows-host
 ```
 
 - Lytter på `127.0.0.1` med en tilfeldig port (adressen vises i vinduet), åpner nettleseren, og avslutter med Ctrl+C eller lukking av vinduet.
 - `--unattended` hindrer at nettleseren åpnes og at meldingsboks vises. Bruk det i skript.
 - Loggfiler ligger i `logs` ved siden av databasefilen, og en sikkerhetskopi før oppgradering i `pre-migration`.
-- Bruk alltid en egen testdatabase med `--Database:Path`. Demodatabasen avvises i Windows-modus (bruk `Start-demo.cmd`).
+- Bruk en egen testdatabase med `Database__Path`. Skriver du den som `--Database:Path=...` på kommandolinjen, må den stå **foran** `--windows-host`; ellers leses den som verdien til det valget og ignoreres. Demodatabasen avvises i Windows-modus (bruk `Start-demo.cmd`).
 - Siden M8-3 krever Windows-modus en sesjonscookie. Programmet åpner nettleseren med en engangskode (`/start#kode`). Adressen i vinduet fungerer ikke alene. Start programmet en gang til for å åpne en ny fane. For skript: `--unattended` sammen med `--Launch:UrlFile=<fil>` (eller miljøvariabelen `Launch__UrlFile`) skriver startadressen til filen i stedet for å åpne nettleseren. Det er en testmekanisme, ikke for normal bruk. Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg A og C.
 
 ### Utgivelse (M8-6)
@@ -71,7 +86,7 @@ dotnet run --project src/SameieHub.Web --no-launch-profile -- --windows-host "--
 ### Installasjonsprogram (M8-4)
 ```powershell
 winget install JRSoftware.InnoSetup
-.\scripts\Build-Installer.ps1 -Version 0.8.4-test.1
+.\scripts\Build-Installer.ps1 -Version 2.0.0-alpha.1
 .\scripts\Test-Installer.ps1 -Setup <ny Setup.exe> -OldSetup <eldre Setup.exe>
 ```
 - `Build-Installer.ps1` publiserer programmet (uten testkrokene), kompilerer `installer\SameieHub.iss` med Inno Setup og lager `artifacts\installer\SameieHub-<versjon>-win-x64-Setup.exe` med en `.sha256`-fil. Versjonen må være som `1.2.3` eller `1.2.3-test.1`.
@@ -84,14 +99,14 @@ winget install JRSoftware.InnoSetup
 Den interne testpakken lages og kontrolleres med to skript. Pakken er en selvstendig mappe (`SameieHub.exe` og runtime), og trenger ikke .NET hos den som starter den.
 
 ```powershell
-.\scripts\Publish-Windows.ps1 -Version 0.8.2-test
+.\scripts\Publish-Windows.ps1 -Version 2.0.0-alpha.1
 ```
 
 ```powershell
-.\scripts\Test-WindowsPackage.ps1 -Zip .\artifacts\windows\SameieHub-0.8.2-test-win-x64-test.zip
+.\scripts\Test-WindowsPackage.ps1 -Zip .\artifacts\windows\SameieHub-2.0.0-alpha.1-win-x64-test.zip
 ```
 
 - Pakken legges i `artifacts\windows` (ignorert av git). Pakk ut zip-filen og dobbeltklikk `SameieHub.exe` (eller `Start-SameieHub.cmd`).
 - Den publiserte filen bruker Windows-modus uten flagg. Merket legges bare på ved en self-contained bygging, så `dotnet run` og testene er uendret. Siden M8-4 kan ingenting slå modusen av i en publisert fil.
-- **Pakken bruker databasen i `%LOCALAPPDATA%\SameieHub`, altså den ordinære.** Under testing: sett `Database__Path` til en midlertidig fil, slik røykprøven gjør.
+- **En ferdig versjon bruker den ordinære databasen.** En testversjon (versjon med tillegg) nekter den og starter bare med `Database__Path` satt til en egen fil, slik røykprøven gjør.
 - Røykprøven bruker bare en midlertidig database og kjøres også i CI (jobben `windows-package`). Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg B.

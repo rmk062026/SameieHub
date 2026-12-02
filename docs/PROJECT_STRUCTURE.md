@@ -56,6 +56,7 @@ Ulempen er flere filer og litt mer «pynt» (grensesnitt, mapping mellom lagene)
 | `CLAUDE.md` | Prosjektregler for AI-agenten: mål, avgrensninger, kodekonvensjoner, test- og git-regler, milepælsarbeid. Les av Claude Code ved hver økt. | Endrer hvordan agenten jobber, ikke hvordan appen virker. |
 | `README.md` | Hovedinngangen: hva programmet er, oppstart, bruk, begrensninger og lenker. | Ingen effekt på bygg. |
 | `.editorconfig` | Kodestil: UTF-8, 4 mellomrom, file-scoped namespaces (`warning`), `using` utenfor namespace, `var`-regler, klammer. | Stilbrudd vises som advarsler i editor/bygg. |
+| `Directory.Build.props` | Versjonen som utvikles (`2.0.0-alpha.0` når byggingen ikke får en annen). | Alle prosjektene |
 | `.gitattributes` | `* text=auto`: normaliserer linjeskift. Gir «LF will be replaced by CRLF»-meldinger på Windows. | Påvirker bare linjeskift i git. |
 | `.gitignore` | Standard Visual Studio-liste pluss regler som holder databasefiler, hemmeligheter og backuper utenfor git. | Feil her kan gjøre at databasefiler havner i repoet. |
 | `dotnet-tools.json` | Lokalt verktøymanifest: `dotnet-ef` 10.0.15 (`rollForward: false`). `dotnet tool restore` henter det. | Annen versjon kan gi migreringer som ikke passer EF Core 10.0.15. |
@@ -137,7 +138,7 @@ Kobler Domain til en ekte database. Avhenger av Domain og av pakkene `Microsoft.
 | `Persistence/DatabaseUpgrader.cs` | Windows-modus: kontrollerer databaseversjonen, tar kopi før migrering og migrerer. | `Program.cs` |
 | `Persistence/SqliteConstraintErrors.cs` | Kjenner igjen et fremmednøkkelbrudd i SQLite på feilkoden (19 med 787, eller 1811 når meldingen også nevner FOREIGN KEY). | Repositoryene |
 | `Persistence/EfChargingRepositories.cs` | De fire elbilladerepositoryene (`EfChargingFacilityRepository`, `EfEvChargerRepository`, `EfMeterRepository`, `EfMeterReadingRepository`). Operasjoner som lagrer flere rader sammen bruker en eksplisitt databasetransaksjon. | Elbilladetjenesten via DI |
-| `Persistence/DatabaseLocation.cs` | Standardsti: `%LOCALAPPDATA%\SameieHub\sameiehub.db`. | `Program.cs` |
+| `Persistence/DatabaseLocation.cs` | De faste stedene for den ordinære databasen og utviklingsdatabasen. | `Web/Hosting/DatabaseSelection.cs` |
 | `Persistence/DesignTimeDbContextFactory.cs` | Brukes bare av `dotnet ef` når migreringer lages (`design-time.db`, åpnes aldri for ekte data). | Verktøyet `dotnet ef` |
 | `Demo/DemoDatabaseSeeder.cs` | Oppretter det fiktive Fiktivdalen Sameie, inkludert ladeanlegget, via de ekte tjenestene, og avgjør om en database er tom, komplett, eldre, delvis eller annet (`InspectAsync`). Inneholder også `DemoDatabaseLocation`, tilstanden og unntakene. | `Program.cs` (bare med `--seed-demo` og `--check-demo`), tester |
 | `Backup/IDatabaseBackup.cs`, `SqliteDatabaseBackup.cs`, `DatabaseBackupValidator.cs` | Sikkerhetskopiering (M5A): kontrakten, motoren som bruker SQLites innebygde backup, og kontrollene en backup må bestå. Gjenoppretting kom i M5B. | `AddSameieHubInfrastructure` (DI), tester |
@@ -167,6 +168,7 @@ Blazor Web App med Interactive Server. Avhenger av Domain og Infrastructure.
 | Fil / mappe | Innhold |
 |---|---|
 | `Program.cs` | Appens inngang: velger databasesti, håndterer demokommandoene og Windows-modus, gjennomfører ventende gjenoppretting og migrerer. |
+| `Hosting/DatabaseSelection.cs` | Avgjør hvilken database en start får, og nekter utvikling og testversjoner den ordinære. | `Program.cs`, `WindowsHost` |
 | `appsettings.json`, `appsettings.Development.json` | Loggnivåer og `AllowedHosts`. Databasesti settes ikke her, men med `Database:Path`/`Database__Path`. |
 | `Properties/launchSettings.json` | Visual Studio/`dotnet run`-profiler: `http://localhost:5254` og `https://localhost:7113`. |
 | `Components/App.razor` | HTML-skallet: stiler, `Routes`, Blazor-skriptet. Slår av prerendering (`InteractiveServerRenderMode(prerender: false)`). |

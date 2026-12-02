@@ -12,7 +12,7 @@ Gjelder nå, og går foran reglene lenger nede der de er uforenlige. Plan: `docs
 ### Godkjenning
 - Milepælene M0–M7 i `docs/V2_PLAN.md`. **Ingenting implementeres før eieren har godkjent milepælen.** STOPP ved slutten og lever kontrollrapport. (M-numrene i avsnittet «Milepælbasert arbeid» er historikk fra v1.0.)
 - Beregningsregler, datalagring og synkroniseringsarkitektur avgjøres av eieren.
-- Hvem som skriver koden, er ikke avgjort (beslutning B1); inntil da skriver Claude bare dokumentasjon.
+- Claude Code implementerer godkjente milepæler og forklarer arbeidet (beslutning B1, 2. desember 2026).
 - Hver milepæl får egen gren og pull request. Ingen fletting til `main`, ingen tag og ingen Release uten uttrykkelig godkjenning. En pushet `v*`-tag starter `Release build`.
 - Ingen nye NuGet-pakker, prosjekter, lag eller eksterne tjenester uten godkjenning. Ingen åpne nettverksporter.
 
@@ -21,7 +21,7 @@ Gjelder nå, og går foran reglene lenger nede der de er uforenlige. Plan: `docs
 - Historikken om eierens egen kode og AI-bruken bevares (dette dokumentet, `docs/MY_CONTRIBUTIONS.md`, `docs/PROJECT_OWNERSHIP_AND_AI.md`, `docs/MEETING_STUDENT_TASK.md`, `docs/historikk/`). Den omskrives ikke.
 - Opphavsreglene under «Opphav til kode (eier og AI)» gjelder all videre kode.
 - `MeetingStatusRules.cs` og testene endres ikke uten rapport og godkjenning. Eksisterende domeneregler og testdekning bevares.
-- Ordinær database, demodatabase og målerhistorikk endres ikke. Utvikling og testing bruker alltid en isolert database (`Database__Path`); `dotnet run` uten den oppgraderer den ordinære databasen uten kopi.
+- Ordinær database, demodatabase og målerhistorikk endres ikke. Utvikling og testing bruker alltid en isolert database: `dotnet run` bruker utviklingsdatabasen, og `--allow-ordinary-database` brukes aldri av Claude.
 - Repoet er offentlig: ingen ekte navn, målerstander, målernummer, fakturaer eller andre sameiedata i repo, tester, seed-data eller logger.
 
 ### Strømavregning
