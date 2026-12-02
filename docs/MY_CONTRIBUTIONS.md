@@ -147,7 +147,7 @@ Etter M4D lot jeg ChatGPT gå gjennom demodatabasen. Den fant svakheter i kontro
 
 ### Egen utprøving
 
-Jeg har startet demoen på min egen PC. Der oppdaget jeg at ladeinformasjonen ga dårlig oversikt, og at oppstarten var tungvint. I møtedelen har jeg prøvd å opprette et møte og agendapunkter, endre en agendatittel og flytte punkter.
+Jeg har startet demoen på min egen PC. Der oppdaget jeg at ladeinformasjonen ga dårlig oversikt, og at oppstarten var tungvint. I møtedelen har jeg prøvd å opprette et møte og agendapunkter, endre en agendatittel og flytte punkter. Jeg har også selv testet sikkerhetskopiering og gjenoppretting i en vanlig nettleser, og det fungerte.
 
 ### Ikke kontrollert ennå
 

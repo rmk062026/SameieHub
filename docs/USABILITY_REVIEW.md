@@ -1,5 +1,7 @@
 # Brukervennlighet og fremtidig bruk (M4T-P1.2)
 
+> **Historisk gjennomgang.** Flere funn er løst senere, blant annet sikkerhetskopi og gjenoppretting (M5), forenklingen av grensesnittet (M5D, se [REDESIGN_PLAN.md](REDESIGN_PLAN.md)) og Windows-versjonen uten .NET SDK (M8).
+
 Dette er en **gjennomgang og anbefaling**. Ingen funksjonelle endringer er gjort på grunnlag av den. Del A (oppstartstest) er det eneste som er implementert i dette steget og er beskrevet til slutt.
 
 **Utgangspunkt:** SameieHub skal kunne brukes som et reelt administrasjonssystem for et lite norsk sameie (første målgruppe: åtte boenheter i fire tomannsboliger), av personer uten IT-bakgrunn. Prinsippet for anbefalingene er at **et tiltak bare foreslås når det løser et faktisk problem som er vist**. Det er ikke et mål å gjøre programmet større.
@@ -27,7 +29,7 @@ Dette er en **gjennomgang og anbefaling**. Ingen funksjonelle endringer er gjort
 2. **Styresaklisten viser ikke møtedato**, men to tidsstempler med klokkeslett (*Opprettet*, *Sist oppdatert*) som styret sjelden trenger. [N][K] (F-03)
 3. **Å fullføre en oppgave er skjult.** Knappen ligger nederst på detaljsiden, og bekreftelsen vises øverst, utenfor skjermen. [N] (F-07)
 4. **Avstemmingen forklarer ikke hva differansen betyr.** «+54,5 %» står uten forklaring, og brukeren får ikke vite hva som er normalt eller hva man skal gjøre. [N] (F-10)
-5. **Ingen backup og ingen enkel oppstart ennå.** Programmet lagrer navn og telefonnumre i én lokal fil uten sikkerhetskopi, og krever .NET SDK og kommandolinje for å starte (M5 og M5C). Dette er ikke en feil i dag, men må løses **før** reell bruk. [K] (F-01, F-02)
+5. **Ingen backup og ingen enkel oppstart ennå.** Programmet lagrer navn og telefonnumre i én lokal fil uten sikkerhetskopi, og krever .NET SDK og kommandolinje for å starte (M5 og M5C). Dette er ikke en feil i dag, men må løses **før** reell bruk. [K] (F-01, F-02) *(Senere: løst i M5 og M8.)*
 
 ## 3. Funn per område
 
@@ -36,7 +38,7 @@ Dette er en **gjennomgang og anbefaling**. Ingen funksjonelle endringer er gjort
 | ID | Funn | Hvor | Anbefaling | P | Nytte for en sameiebruker | Type | Før første reelle bruk? |
 |---|---|---|---|---|---|---|---|
 | F-01 | **Ingen sikkerhetskopi.** (Status: backupmotoren (M5A), gjenopprettingsmotoren (M5B) og skjermen «Sikkerhetskopi» (M5C) er laget. Ukryptert fil og manuell omstart er kjente begrensninger.) Alle data ligger i `%LOCALAPPDATA%\SameieHub\sameiehub.db`. Mister man maskinen eller filen, mister man register, vedtak og målerhistorikk. [K] | Hele programmet (M5, krav i `REQUIREMENTS.md`) | Gjennomfør M5 som planlagt (backup og gjenoppretting), og skriv testene først. | **P0** | Beskytter sameiets viktigste data og personopplysninger | E (allerede planlagt) | **Ja** |
-| F-02 | **Programmet krever .NET SDK og kommando for å starte.** Dobbeltklikk-demoen er bare for utvikling. [K] | `scripts/`, M5C | Gjennomfør M5C (selvstendig Windows-pakke) før noen uten IT-bakgrunn skal bruke det. | **P0** | Uten dette kan ikke et styremedlem starte programmet selv | E (planlagt) | **Ja** |
+| F-02 | **Programmet krever .NET SDK og kommando for å starte.** Dobbeltklikk-demoen er bare for utvikling. (Senere: Windows-versjonen fra M8 trenger ikke .NET SDK; den er ikke utgitt.) [K] | `scripts/`, M5C | Gjennomfør M5C (selvstendig Windows-pakke) før noen uten IT-bakgrunn skal bruke det. | **P0** | Uten dette kan ikke et styremedlem starte programmet selv | E (planlagt) | **Ja** |
 | F-17 | **Førstegangsbruk viser bare nuller.** Med tom database sier dashboardet «0, 0, 0, 0» og tomme lister, uten noen hint om hvor man begynner. Tomtilstandene er ellers gode (hver liste forklarer hva man gjør). [N] | `Pages/Dashboard.razor` | Vis en kort «Kom i gang»-tekst bare når databasen er helt tom (1. Registrer boenhetene, 2. …). | P1 | Et nytt sameie ser straks hva første steg er | E (liten tekst) | Ja |
 | F-18 | **Bare én lokal bruker og ingen innlogging** (bevisst for v1). Alle som kan åpne maskinen kan se kontaktopplysninger. [K] | `CLAUDE.md` (avgrensning) | Ingen endring i programmet. Skriv i brukerveiledningen at maskinen bør ha vanlig passord/skjermlås og at sikkerhetskopier lagres trygt. | P2 | Realistiske forventninger til personvern | E (dokumentasjon) | Ja (tekst) |
 | F-19 | **Ingen endringshistorikk.** Programmet viser *når* noe sist ble endret, men ikke *hva* eller *hvem*. For sameiesaker og vedtak kan det være ønskelig å se hva som tidligere stod. [K] | Domene (`UpdatedAt`) | **Ikke bygg dette nå.** Spør eieren om styret faktisk trenger det. Løser det et konkret problem (for eksempel tvist om et vedtak), kan korrigerte vedtak vises med tidligere tekst. | P3 | – | N | Nei |

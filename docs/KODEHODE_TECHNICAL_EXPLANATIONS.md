@@ -66,7 +66,7 @@ Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare
 - **Hva:** brukergrensesnitt skrevet i Razor (HTML + C#). Koden kjører på serveren, og endringer sendes til nettleseren over en vedvarende forbindelse (en «krets»).
 - **Hvorfor:** **[Dokumentert]** (`ARCHITECTURE.md`, «Beslutninger»; alternativene WebAssembly og MAUI/WPF): «Én lokal prosess, ingen API, enklest å pakke».
 - **Fremfor alternativene:** WebAssembly ville trengt et eget API mot databasen, og WPF/MAUI ville gitt et annet grensesnittspråk (XAML). Med Blazor Server holder det med ett program.
-- **Fordeler:** komponentene kan bruke tjenestene direkte; testbar med bUnit. **Ulemper:** krever forbindelsen (brytes den, vises gjenkoblingsdialogen); programmet er en lokal webserver; et kjent hull om sesjonsutløp (del 22).
+- **Fordeler:** komponentene kan bruke tjenestene direkte; testbar med bUnit. **Ulemper:** krever forbindelsen (brytes den, vises gjenkoblingsdialogen); programmet er en lokal webserver; en åpen forbindelse krever egen kontroll av sesjonsutløp (del 17).
 - **I koden:** `Components/Pages/BoardCases/BoardCaseCreate.razor`, `BoardCaseForm.razor`; `[Parameter]`, `[SupplyParameterFromQuery]`, `OnInitializedAsync`, `EditForm`; `App.razor` bruker interaktiv rendering **uten prerender**.
 - **Slik forklarer jeg det:** «Når du klikker, sendes klikket til serveren, C#-koden kjører, og bare det som endret seg på siden oppdateres.»
 - **Spørsmål:** *Hva er forskjellen på Blazor Server og WebAssembly?* Server kjører koden på serveren; WebAssembly kjører den i nettleseren og ville trengt et API mot databasen.
@@ -180,7 +180,7 @@ Totalt 1733 tester på `main` og 1847 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2
 
 - **Tiltak:** lytter bare på `127.0.0.1`; engangskode → sesjonscookie (`HttpOnly`, `SameSite=Strict`); vakten står først i pipelinen og sjekker `Origin` og `Sec-Fetch-Site`; named pipe bare for samme Windows-bruker; ingen personopplysninger i logger; ingen innlogging.
 - **Hvorfor:** **[Dokumentert]** `WINDOWS_DISTRIBUTION_PLAN.md` (D4: engangskode og cookie før distribusjon).
-- **Kjente begrensninger (si dem selv):** databasen er ikke kryptert; et annet program som samme bruker kan lese den; en åpen forbindelse beholder tilgang etter at sesjonen (8 timer) er utløpt; cookien er uten `Secure` (bare http lokalt); filen er usignert.
+- **Kjente begrensninger (si dem selv):** databasen er ikke kryptert; et annet program som samme bruker kan lese den; innhold som allerede vises, blir stående etter at sesjonen (8 timer) er utløpt, til neste handling; cookien er uten `Secure` (bare http lokalt); filen er usignert.
 - **Spørsmål:** *Hvorfor holder det ikke med 127.0.0.1?* En annen nettside i nettleseren eller et annet program på maskinen kan også nå en lokal port.
 
 **Utløpt sesjon:** en sesjon varer i 8 timer. Blazor holder forbindelsen åpen, så en kontroll bare ved oppkobling er ikke nok. `SessionCircuitHandler` (en `CircuitHandler`, rammeverkets utvidelsespunkt) kontrollerer derfor hver melding. Alternativet `RevalidatingServerAuthenticationStateProvider` ble valgt bort fordi det bare virker for komponenter som bruker autorisasjon.

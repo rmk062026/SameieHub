@@ -2,15 +2,15 @@
 
 Status per kriterium: **Bestått**, **Ikke bestått** eller **Ikke testet**. «Bestått» betyr at det er kjørt og dokumentert (hvor står i kolonnen «Bevis»). Det som ikke er prøvd, står som «Ikke testet», uansett hvor sannsynlig det er at det virker. Sjekklisten oppdateres når noe prøves.
 
-Sist oppdatert etter akseptansekontrollen (se [WINDOWS_ACCEPTANCE_REPORT.md](WINDOWS_ACCEPTANCE_REPORT.md)); opprinnelig M8-6 (versjon `0.8.x`, utviklingsmaskin med Windows 11 Pro, vanlig (ikke forhøyet) økt, .NET installert).
+Sist oppdatert 2. desember 2026 (sesjonsrettingen ført inn i konklusjonen). Forrige hovedrunde var akseptansekontrollen (se [WINDOWS_ACCEPTANCE_REPORT.md](WINDOWS_ACCEPTANCE_REPORT.md)); opprinnelig M8-6 (versjon `0.8.x`, utviklingsmaskin med Windows 11 Pro, vanlig (ikke forhøyet) økt, .NET installert).
 
 ## Konklusjon
 
 | Nivå | Vurdering | Hvorfor |
 |---|---|---|
 | **Klar for intern testing** | **Ja** | Alle kriterier under «Bygging og tester», «Installasjon» og «Sikkerhet» er bestått. Brukes med fiktive data. |
-| **Klar for begrenset distribusjon** (noen få kjente brukere) | **Nei, ikke ennå** | Åpne akseptansekriterier: ren maskin uten .NET, en annen Windows-bruker, Firefox, at en ekte bruker har prøvd veiledningen, og en rettelse av sesjonsproblemet (anbefalt). |
-| **Klar for offentlig distribusjon** | **Nei** | I tillegg: signert installasjonsfil (SmartScreen), kryptert eller på annen måte beskyttet database, kontroll av tilgjengelighet med skjermleser, bindingen mellom tilgang og åpen forbindelse (se «Ikke bestått»), og en hel runde med brukertest. |
+| **Klar for begrenset distribusjon** (noen få kjente brukere) | **Nei, ikke ennå** | Åpne akseptansekriterier: ren maskin uten .NET, en annen Windows-bruker, Firefox, at en ekte bruker har prøvd veiledningen. Sesjonsproblemet er rettet 1. desember 2026 (se «Sikkerhet»), men rettingen er ikke prøvd i Edge eller med flere faner. |
+| **Klar for offentlig distribusjon** | **Nei** | I tillegg: signert installasjonsfil (SmartScreen), kryptert eller på annen måte beskyttet database, kontroll av tilgjengelighet med skjermleser og en hel runde med brukertest. |
 
 Windows-distribusjonen er **ikke ferdig verifisert**. Den er ferdig bygget og testet så langt miljøet tillater.
 
