@@ -2,21 +2,22 @@
 
 Veikart etter Kodehode-innleveringen (`v1.0.0-kodehode`). Ingenting av dette er implementert. Detaljer, datamodell, akseptansekriterier og åpne beslutninger står i [V2_PLAN.md](V2_PLAN.md), som er et **forslag til godkjenning**.
 
-## SameieHub 2.0, i foreslått rekkefølge
+## SameieHub 2.0, milepæler
 
-| Trinn | Hva |
+Retning: Windows-PC for administrasjon og mobilappen Ladeavlesning for avlesning, med sikker synkronisering over internett uten krav om samme Wi-Fi.
+
+| Milepæl | Hva |
 |---|---|
-| V2-0 | Egen utviklingsdatabase, versjonering og oppgraderingstest fra versjon 1 |
-| I0 | Undersøke mobilappen Ladeavlesning (ingen endringer) |
-| V2-1 | Sporbar historikk for korrigerte og slettede avlesninger |
-| V2-P | Pilotklargjøring: personvern, kryptering, sikkerhetskopier, ren maskin |
-| V2-2 | Stabile ID-er for målere og lagrede avlesningsrunder |
-| V2-4 til V2-6 | Strømfakturaer, avregning per lader, avslutning og revisjon |
-| V2-3 | Målerbytte (flyttes fram ved behov) |
-| I1 | Filimport fra Ladeavlesning |
-| I2 | Sikker synkronisering over internett (egen plan først) |
+| M0 | Kartlegging og plan (til godkjenning) |
+| M1 | Egen utviklingsdatabase, versjonering og oppgraderingstest fra versjon 1 |
+| M2 | Sporbare målerdata: korreksjonshistorikk, stabile ID-er, runder og målerbytte |
+| M3 | Strømfakturaer og prisgrunnlag |
+| M4 | Avregning per lader med godkjenning og korreksjon |
+| M5 | Import av mobilappens sikkerhetskopifil |
+| M6 | Pilot med ekte data, etter sikkerhetskravene |
+| M7 | Sikker synkronisering over internett |
 
-**Pilot:** prøvedrift hos Rinddalen Sameie er ønsket fra januar 2027. Ekte data bør ikke registreres før V2-0, V2-1 og V2-P er godkjent.
+**Pilot:** prøvedrift hos Rinddalen Sameie er ønsket fra januar 2027. Ekte personopplysninger bør ikke inn i SameieHub før M1, M2 og sikkerhetsnivå P1 er godkjent.
 
 ## Senere
 

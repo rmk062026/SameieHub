@@ -47,7 +47,7 @@ Anbefalt rekkefølge for å forstå programmet:
 
 | Dokument | Innhold |
 |---|---|
-| [V2_PLAN.md](V2_PLAN.md) | utviklingsplan for SameieHub 2.0: strømavregning, Ladeavlesning, pilot, datamodell og milepæler (forslag til godkjenning) |
+| [V2_PLAN.md](V2_PLAN.md) | utviklingsplan for SameieHub 2.0: kartlegging, strømavregning, datamodell, synkronisering, sikkerhet og milepælene M0–M7 (forslag til godkjenning) |
 | [ROADMAP.md](ROADMAP.md) | veikartet kort |
 
 Ingenting i disse er implementert.
