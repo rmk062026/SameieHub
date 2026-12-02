@@ -2,6 +2,19 @@
 
 Lokalt administrasjonsprogram for et lite sameie (selveide boliger i tomannsboliger). Kodehode-innlevering, men også et brukbart produkt og porteføljeprosjekt. Eieren lærer C#/.NET: koden, arkitekturen og testene skal være forståelige og forklares.
 
+## SameieHub 2.0 (fra 2. desember 2026)
+Går foran reglene under der de er uforenlige. Plan: `docs/V2_PLAN.md`.
+
+- Kodehode-innleveringen er fullført. Taggen `v1.0.0-kodehode` og tilhørende Release skal **aldri** flyttes, endres eller slettes.
+- Målet er et administrasjonssystem for Rinddalen Sameie, senere eventuelt flere sameier. Avsnittet «Mål og avgrensninger» under beskriver v1.0.
+- **Ingen funksjoner implementeres før eieren har godkjent planen**, og deretter bare godkjent milepæl. Hvem som skriver koden i versjon 2, er ikke avgjort (beslutning B1); inntil da skriver Claude bare dokumentasjon.
+- Hver milepæl får egen gren og pull request. Ingen fletting til `main`, ingen tag og ingen Release uten uttrykkelig godkjenning. En pushet `v*`-tag starter `Release build`.
+- Utvikling og testing bruker alltid en isolert database (`Database__Path`). `dotnet run` uten den oppgraderer den ordinære databasen uten kopi.
+- Repoet er offentlig: ingen ekte navn, målernummer, fakturaer eller andre sameiedata i repo, tester, seed-data eller logger.
+- Strømavregning: `decimal`, ingen estimering av manglende avlesninger, ingen automatisk fordeling av hovedmålerens differanse, og avsluttede avregninger overskrives aldri.
+- Mobilappen Ladeavlesning er et eget prosjekt. Ikke gjett teknologien, og ikke les eller endre det uten godkjenning.
+- Ingen ekstern tilgang eller åpne porter uten en godkjent plan.
+
 ## Mål og avgrensninger
 - Fire områder i v1.0: Dashboard, Boenheter, Styresaker, Oppgaver (vedlikehold er en kategori av oppgaver).
 - Entiteter: `HousingUnit`, `BoardCase`, `TaskItem` (datamodell avklares i `docs/ARCHITECTURE.md` før implementasjon).
