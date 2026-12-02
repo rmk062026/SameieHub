@@ -20,7 +20,10 @@ internal enum StartupFailureReason
     UnexpectedError,
     SetupInProgress,
     UnsafeNetworkBinding,
-    RestartFailed
+    RestartFailed,
+    OrdinaryDatabaseInDevelopment,
+    OrdinaryDatabaseInPreviewVersion,
+    DatabasePathNotAFile
 }
 
 /// <param name="Reason">What stopped the start. Only this is logged, never the message, which can contain a path.</param>
@@ -216,8 +219,27 @@ internal static class StartupMessages
                 "SameieHub er avsluttet, men kunne ikke starte på nytt av seg selv. Start SameieHub fra Start-menyen. Hvis du hadde klargjort en gjenoppretting, gjennomføres den da.",
             StartupFailureReason.ServerCouldNotStart =>
                 "SameieHub kunne ikke starte den lokale serveren. Start programmet på nytt. Hvis det skjer igjen, se loggfilen i mappen «logs».",
+            StartupFailureReason.OrdinaryDatabaseInDevelopment =>
+                "SameieHub startet ikke: utviklingsstarten peker på mappen til den ordinære databasen, der dine egne data ligger. Ingenting er åpnet eller endret. "
+                + "Fjern innstillingen Database__Path for å bruke utviklingsdatabasen. Skal den ordinære virkelig brukes, må du ta en sikkerhetskopi og i tillegg gi valget "
+                + DatabaseSelection.AllowOrdinarySwitchName + ".",
+            StartupFailureReason.OrdinaryDatabaseInPreviewVersion =>
+                "Dette er en testversjon av SameieHub. Den bruker ikke den ordinære databasen, og har ikke åpnet eller endret den. Bruk den vanlige versjonen av SameieHub til dine egne data. "
+                + "Skal testversjonen prøves, må den startes med en egen databasefil (innstillingen Database__Path).",
+            StartupFailureReason.DatabasePathNotAFile =>
+                "SameieHub startet ikke: Database__Path må være banen til en vanlig fil på denne maskinen. Ingenting er åpnet eller endret.",
             _ => "SameieHub kunne ikke starte."
         });
+    }
+
+    public static StartupFailure For(DatabaseRefusal refusal)
+    {
+        return refusal switch
+        {
+            DatabaseRefusal.OrdinaryDatabaseInDevelopment => For(StartupFailureReason.OrdinaryDatabaseInDevelopment),
+            DatabaseRefusal.OrdinaryDatabaseInPreviewVersion => For(StartupFailureReason.OrdinaryDatabaseInPreviewVersion),
+            _ => For(StartupFailureReason.DatabasePathNotAFile)
+        };
     }
 
     public static StartupFailure For(DatabaseUpgradeException exception)
