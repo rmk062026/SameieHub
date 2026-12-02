@@ -1,63 +1,69 @@
 # Dokumentasjon
 
-Indeks over dokumentene i `docs/`. Den korte oversikten over prosjektet står i [../README.md](../README.md), og arbeidsreglene for AI-agenten i [../CLAUDE.md](../CLAUDE.md).
+Indeks over dokumentasjonen i SameieHub. Start med [README](../README.md): hva programmet er, hvordan du starter det, og hvilke begrensninger det har.
 
-## Anbefalt leserekkefølge (for å forstå og kunne presentere prosjektet)
+**Status 2. desember 2026:** boenheter, styresaker, oppgaver, elbillading, møter, oversikt, demo, sikkerhetskopi og gjenoppretting og Windows-versjon med installasjonsfil er implementert og ligger på `main`. Det er ikke laget noen utgivelse, installasjonsfilen er ikke signert, og den er ikke prøvd på en ren maskin.
 
-| # | Dokument | Les det for å … |
+## Bruk
+
+| Dokument | Innhold |
+|---|---|
+| [BRUKERVEILEDNING.md](BRUKERVEILEDNING.md) | installere, bruke alle områdene, sikkerhetskopiere, oppdatere og avinstallere |
+| [DEMO.md](DEMO.md) | demoen med et fiktivt sameie: start, innhold og nullstilling |
+
+## Teknisk dokumentasjon
+
+Anbefalt rekkefølge for å forstå programmet:
+
+| # | Dokument | Innhold |
 |---|---|---|
-| 1 | [../README.md](../README.md) | få det raske overblikket og status |
-| 2 | [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | vite hva som ligger hvor, og hvorfor det er fire prosjekter |
-| 3 | [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) | forstå hvordan delene samarbeider, fra klikk til database |
-| 4 | [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | lese den faktiske C#-koden linje for linje |
-| 5 | [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) | kunne forklare *hvorfor* valgene ble tatt, med alternativer |
-| 6 | [DEMO.md](DEMO.md) | kjøre demoen med fiktive data |
-| 7 | [MY_CONTRIBUTIONS.md](MY_CONTRIBUTIONS.md) | gjennomgå prosjektfortellingen (roller, arkitekturbidrag og læringsmål) og kontrollere at den stemmer med egne erfaringer |
-| 8 | [PRESENTATION_GUIDE.md](PRESENTATION_GUIDE.md) | forberede presentasjon og øve på spørsmål |
+| 1 | [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) | hvordan delene samarbeider, fra klikk til database |
+| 2 | [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md) | diagrammer: arkitektur, dataflyt, database, møter, Windows, sikkerhetskopi og CI |
+| 3 | [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | hva som ligger hvor |
+| 4 | [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | sentral C#-kode forklart |
+| 5 | [TESTING.md](TESTING.md) | testtyper, CI og hva som er prøvd |
+| 6 | [DEVELOPMENT.md](DEVELOPMENT.md) | kommandoer, database, Git og Windows-bygging |
+| | [UI_DESIGN.md](UI_DESIGN.md) | sider, ruter og designregler |
+| | [RELEASE_PROCESS.md](RELEASE_PROCESS.md) og [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | bygging av en utgivelse og status per kriterium |
 
-## Prosjektdokumentasjon som er skrevet underveis (historisk)
-
-Disse ble skrevet i samme endring som koden, milepæl for milepæl, og beskriver hva som ble gjort og hvorfor *da*. De er ikke omskrevet i ettertid.
+## Prosjektdokumentasjon
 
 | Dokument | Innhold |
 |---|---|
-| [REQUIREMENTS.md](REQUIREMENTS.md) | Krav, regler per område og avgrensninger |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Arkitektur, beslutninger og regler per milepæl (M1–M4E-A) |
-| [UI_DESIGN.md](UI_DESIGN.md) | Sider, ruter og designregler |
-| [TESTING.md](TESTING.md) | Teststrategi og hva testene dekker |
-| [DEVELOPMENT.md](DEVELOPMENT.md) | Kommandoer, database, git-arbeidsflyt, hvordan legge til et felt |
-| [DEMO.md](DEMO.md) | Demodatabasen, kommandoer og sikkerhetsregler |
-| [BRUKERVEILEDNING.md](BRUKERVEILEDNING.md) | Installere, bruke, sikkerhetskopiere, oppdatere og avinstallere SameieHub (for brukere) |
-| [RELEASE_PROCESS.md](RELEASE_PROCESS.md) | Hvordan en utgivelse bygges, testes og godkjennes |
-| [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Status per utgivelseskriterium: bestått, ikke bestått, ikke testet |
-| [WINDOWS_ACCEPTANCE_REPORT.md](WINDOWS_ACCEPTANCE_REPORT.md) | Akseptansekontroll av Windows-distribusjonen: hva som er prøvd, ikke prøvd, sesjonsproblemet (rettet 1. desember 2026) og oppskrift for ren maskin |
-| [TEST_AUDIT.md](TEST_AUDIT.md) | Revisjon av testpakken og plan for forbedring (M4T) |
-| [REDESIGN_PLAN.md](REDESIGN_PLAN.md) | Plan for å forenkle brukeropplevelsen (M5D, gjennomført) |
-| [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md) | Plan for selvstendig Windows-versjon: arkitekturvalg, oppstart og avslutning, sikkerhet, lagring, installasjon og milepæler (M8; planen med vedlegg om gjennomføringen) |
-| [USABILITY_REVIEW.md](USABILITY_REVIEW.md) | Brukervennlighet, antakelser om det første sameiet og anbefalinger (M4T-P1.2) |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | krav og regler per område |
+| [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md) | krav, valg og datamodell for møtene |
+| [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) | valgene, med fordeler, ulemper og alternativer |
+| [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md) | min rolle og bruken av AI, kort |
+| [MY_CONTRIBUTIONS.md](MY_CONTRIBUTIONS.md) | mine bidrag, milepælene og læringsmålene |
 
-## For innleveringen
+## Presentasjon
 
 | Dokument | Innhold |
 |---|---|
-| [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md) | Teknologier, valg, dataflyt, øvingsspørsmål og demonstrasjonsplan |
-| [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md) | Mermaid-diagrammer: arkitektur, dataflyt, database, brukerflyt, møter, Windows, backup og CI |
-| [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md) | Min korte, personlige beskrivelse av prosjektet, min rolle og bruken av AI |
+| [PRESENTATION_GUIDE.md](PRESENTATION_GUIDE.md) | introduksjon, demonstrasjon og øvingsspørsmål |
+| [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md) | teknologiene og valgene forklart, med flere spørsmål |
 
-## Møteadministrasjon
+## Videreutvikling
+
+[ROADMAP.md](ROADMAP.md): planer og idéer. Ingenting der er implementert.
+
+## Historikk
+
+Disse beskriver planer, vurderinger og status **da de ble skrevet**. De er beholdt for sporbarhet og er ikke omskrevet. Gjeldende status står i dokumentene over.
 
 | Dokument | Innhold |
 |---|---|
-| [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md) | Avklarte krav, standardvalg og datamodell for møtemodulen (MM0) |
-| [MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md) | Studentens reserverte kodeoppgave: kontrakt for statusregler og tester |
-| [MEETING_MODULE_LEARNING_GUIDE.md](MEETING_MODULE_LEARNING_GUIDE.md) | Læringsguide: C#/.NET-konseptene med eksempler fra koden, øvelser og kontrollspørsmål |
-| [MEETING_MODULE_ARCHITECTURE.md](MEETING_MODULE_ARCHITECTURE.md) | Faktisk arkitektur og dataflyt, og hvordan en ny modul kobles inn |
-| [MEETING_MODULE_IMPLEMENTATION_PLAN.md](MEETING_MODULE_IMPLEMENTATION_PLAN.md) | Utviklingsrutine, foreslått faglig struktur, milepæler og åpne beslutninger |
-| [MEETING_MODULE_REFERENCE.md](MEETING_MODULE_REFERENCE.md) | Fil-for-fil-oversikt over eksisterende kode som forbilde |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | beslutningslogg milepæl for milepæl (har også prosedyren for en uavklart gjenoppretting) |
+| [REDESIGN_PLAN.md](REDESIGN_PLAN.md) | plan og gjennomføring av forenklet brukergrensesnitt (M5D) |
+| [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md) | analyse, plan og vedlegg for Windows-versjonen (M8) |
+| [MEETING_MODULE_IMPLEMENTATION_PLAN.md](MEETING_MODULE_IMPLEMENTATION_PLAN.md) | plan skrevet før møtemodulen |
+| [MEETING_STUDENT_TASK.md](MEETING_STUDENT_TASK.md) | kontrakten for statusreglene, min kodeoppgave |
+| [historikk/MEETING_MODULE_ARCHITECTURE.md](historikk/MEETING_MODULE_ARCHITECTURE.md) | arkitekturen slik den var før møtemodulen |
+| [historikk/MEETING_MODULE_REFERENCE.md](historikk/MEETING_MODULE_REFERENCE.md) | kodereferanse brukt som forberedelse |
+| [historikk/MEETING_MODULE_LEARNING_GUIDE.md](historikk/MEETING_MODULE_LEARNING_GUIDE.md) | læringsguide skrevet som forberedelse |
+| [historikk/TESTLOGG.md](historikk/TESTLOGG.md) | testnotater per milepæl |
+| [historikk/TEST_AUDIT.md](historikk/TEST_AUDIT.md) | revisjon av testpakken (M4T) |
+| [historikk/USABILITY_REVIEW.md](historikk/USABILITY_REVIEW.md) | brukervennlighetsgjennomgang (M4T) |
+| [historikk/WINDOWS_ACCEPTANCE_REPORT.md](historikk/WINDOWS_ACCEPTANCE_REPORT.md) | akseptansekontroll av Windows-versjonen |
 
-## Status
-
-- Ferdig gjennom alle lag: boenheter, styresaker, oppgaver, oversikt, elbillading, demodata, sikkerhetskopi og gjenoppretting, og Windows-installasjon.
-- Møteadministrasjonen er ferdig på grenen `feature/meeting-management`, men ikke flettet til `main`.
-- Ikke gjort: test på ren maskin, signert installasjon og utgivelse. Videre arbeid står i [ROADMAP.md](ROADMAP.md).
-- `MEETING_MODULE_*`-dokumentene ble skrevet som forberedelse **før** møtemodulen ble laget, og beskriver ikke resultatet.
+Prosjektreglene som AI-agenten har arbeidet etter, ligger i [../CLAUDE.md](../CLAUDE.md).

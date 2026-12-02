@@ -1,6 +1,6 @@
 # Brukervennlighet og fremtidig bruk (M4T-P1.2)
 
-> **Historisk gjennomgang.** Flere funn er løst senere, blant annet sikkerhetskopi og gjenoppretting (M5), forenklingen av grensesnittet (M5D, se [REDESIGN_PLAN.md](REDESIGN_PLAN.md)) og Windows-versjonen uten .NET SDK (M8).
+> **Historisk gjennomgang.** Flere funn er løst senere, blant annet sikkerhetskopi og gjenoppretting (M5), forenklingen av grensesnittet (M5D, se [REDESIGN_PLAN.md](../REDESIGN_PLAN.md)) og Windows-versjonen uten .NET SDK (M8).
 
 Dette er en **gjennomgang og anbefaling**. Ingen funksjonelle endringer er gjort på grunnlag av den. Del A (oppstartstest) er det eneste som er implementert i dette steget og er beskrevet til slutt.
 

@@ -1,10 +1,10 @@
 # Utvikling
 
 ## Krav
-Windows, .NET 10 SDK, Git, GitHub CLI (`gh`), Visual Studio 2026 eller annen editor.
+Windows, .NET 10 SDK, Git og en editor (prosjektet har brukt Visual Studio 2026). GitHub CLI (`gh`) brukes til pull requests.
 
 ## Kommandoer
-```bash
+```powershell
 dotnet restore SameieHub.slnx
 dotnet build SameieHub.slnx
 dotnet test SameieHub.slnx
@@ -12,22 +12,22 @@ dotnet run --project src/SameieHub.Web
 ```
 
 ## Git-arbeidsflyt
-- Repo `rmk062026/SameieHub`, branch `main`; lokal identitet `rmk062026`.
+- Repo `rmk062026/SameieHub`. Hovedgrenen er `main`; endringer lages på egen gren og flettes med pull request etter eierens godkjenning.
+- Lokal Git-identitet `rmk062026`.
 - Før push: `git status`, `git remote -v`, `git config user.name` / `user.email`, `gh api user --jq .login`.
 - Conventional Commits; ingen force-push; ingen databasefiler eller backuper i repo.
 
 ## Database
-- Lokal fil: `%LocalAppData%\SameieHub\sameiehub.db`, opprettet og migrert ved oppstart. Slett filen for å starte med tom database.
+- `dotnet run` uten annen innstilling bruker den **ordinære databasen** og oppgraderer den uten å ta kopi først.
+- Lokal fil: `%LocalAppData%\SameieHub\sameiehub.db`, opprettet og migrert ved oppstart. Den inneholder dine egne data; bruk en egen testdatabase i stedet for å slette den.
 - Isolert database for manuell testing: sett miljøvariabelen `Database__Path` til en egen fil, f.eks. i PowerShell `$env:Database__Path = "$env:TEMP\sameiehub-test.db"; dotnet run --project src/SameieHub.Web`.
 - Ny migrering: `dotnet tool restore`, deretter `dotnet ef migrations add <Navn> --project src/SameieHub.Infrastructure --output-dir Persistence/Migrations`.
 
 ## Pakkeversjoner
 EF Core-pakker pinnes til 10.0.x så lenge prosjektet målretter `net10.0`.
 
-## Milepæler
-Demodata for visning og manuell testing: se [DEMO.md](DEMO.md) (dobbeltklikk `scripts\Start-demo.cmd`, eller `.\scripts\demo.ps1 create|start|launch|reset|info`).
-
-M0 fundament · M1 Boenheter · M2 Styresaker · M3 Oppgaver · M4 Dashboard · M5 Backup/gjenoppretting og lokal pakking. Hver milepæl avsluttes med kontrollrapport og krever godkjenning.
+## Demodata
+Se [DEMO.md](DEMO.md): dobbeltklikk `scripts\Start-demo.cmd`, eller `.\scripts\demo.ps1 create|start|launch|reset|info`.
 
 ## Legge til et nytt felt i `HousingUnit`
 Eksempel: `ParkingSpace` (tekst). Følg rekkefølgen, og skriv testen først (TDD):
@@ -46,7 +46,7 @@ Gjelder `BoardCase` (M2C, gjort) og `TaskItem` (M3C, gjort).
 3. Skriv tester mot den ekte tabellen etter mønsteret i `BoardCaseRelationTests`: sletting av en boenhet med en tilknyttet post skal gi `HousingUnitInUseException`, og boenheten skal bestå. For en ny tabell som refererer til `BoardCases` (`TaskItem`, M3C, gjort i `TaskItemRelationTests`): tilsvarende test mot `BoardCaseInUseException`.
 
 ## Windows-modus (M8-1)
-Den vanlige utviklingsstarten er uendret. Windows-modus brukes bare når du ber om den, og er til for å prøve det som skal bli den distribuerte programmen.
+Den vanlige utviklingsstarten er uendret. Windows-modus brukes bare når du ber om den, og er slik det publiserte programmet kjører.
 
 ```powershell
 dotnet run --project src/SameieHub.Web --no-launch-profile -- --windows-host "--Database:Path=$env:TEMP\sameiehub-windows-test.db"
@@ -59,7 +59,7 @@ dotnet run --project src/SameieHub.Web --no-launch-profile -- --windows-host "--
 - Siden M8-3 krever Windows-modus en sesjonscookie. Programmet åpner nettleseren med en engangskode (`/start#kode`). Adressen i vinduet fungerer ikke alene. Start programmet en gang til for å åpne en ny fane. For skript: `--unattended` sammen med `--Launch:UrlFile=<fil>` (eller miljøvariabelen `Launch__UrlFile`) skriver startadressen til filen i stedet for å åpne nettleseren. Det er en testmekanisme, ikke for normal bruk. Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg A og C.
 
 ### Utgivelse (M8-6)
-- `scripts\Get-Version.ps1` gir versjonen fra Git-taggene (`vX.Y.Z`), og `scripts\Build-Release.ps1` bygger og kontrollerer installasjonsfil, zip, SHA-256 og utkast til utgivelsesnotater i `artifactselease\<versjon>`. Ingenting tagges eller publiseres. Hele rutinen, inkludert godkjenning: [RELEASE_PROCESS.md](RELEASE_PROCESS.md). Status: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Brukerveiledning: [BRUKERVEILEDNING.md](BRUKERVEILEDNING.md).
+- `scripts\Get-Version.ps1` gir versjonen fra Git-taggene (`vX.Y.Z`), og `scripts\Build-Release.ps1` bygger og kontrollerer installasjonsfil, zip, SHA-256 og utkast til utgivelsesnotater i `artifacts\release\<versjon>`. Ingenting tagges eller publiseres. Hele rutinen, inkludert godkjenning: [RELEASE_PROCESS.md](RELEASE_PROCESS.md). Status: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Brukerveiledning: [BRUKERVEILEDNING.md](BRUKERVEILEDNING.md).
 - `scripts\Test-InterruptedUpdate.ps1 -OldSetup <gammel> -Setup <ny>` tester en oppdatering som feiler midt i og reparasjon med samme installasjonsfil.
 
 ### Avslutt og start på nytt (M8-5)

@@ -6,7 +6,7 @@ Dette er en **analyse og designplan**. Planen er gjennomgått og godkjent med pr
 
 Målet er at et vanlig styremedlem uten IT-bakgrunn skal kunne bruke SameieHub uten opplæring: se hva som må gjøres nå, vite hvor ting registreres, og finne informasjonen igjen. All viktig funksjonalitet beholdes. Møteadministrasjon er **ikke** en del av planen; den er reservert for eierens egen utvikling, og planen sier bare hvor den bør få plass.
 
-Planen bygger på [USABILITY_REVIEW.md](USABILITY_REVIEW.md) (funnene `F-xx`), [UI_DESIGN.md](UI_DESIGN.md), [REQUIREMENTS.md](REQUIREMENTS.md) og [ARCHITECTURE.md](ARCHITECTURE.md), på gjennomgang av alle Razor-sider, og på en ny måling i nettleser mot demodata (kopi av databasen; ingen data er endret).
+Planen bygger på [USABILITY_REVIEW.md](historikk/USABILITY_REVIEW.md) (funnene `F-xx`), [UI_DESIGN.md](UI_DESIGN.md), [REQUIREMENTS.md](REQUIREMENTS.md) og [ARCHITECTURE.md](ARCHITECTURE.md), på gjennomgang av alle Razor-sider, og på en ny måling i nettleser mot demodata (kopi av databasen; ingen data er endret).
 
 ## 0. Godkjente designvalg og status
 
@@ -662,7 +662,7 @@ Oversikt, Styresaker (liste, detalj, ny), Oppgaver (liste, detalj, ny), Boenhete
 
 | Risiko | Konsekvens | Tiltak |
 |---|---|---|
-| **De mange UI-testene** sjekker norsk ordlyd (ca. 268 `Assert.Contains("…")`) og markup (`tbody tr`, klasser) | Mange tester feiler selv om oppførselen er riktig | R0 innfører `data-testid` og hjelpere først. Tester oppdateres milepæl for milepæl, ikke slettes: hver regel testes fortsatt, bare med nye velgere. Se [TEST_AUDIT.md](TEST_AUDIT.md). |
+| **De mange UI-testene** sjekker norsk ordlyd (ca. 268 `Assert.Contains("…")`) og markup (`tbody tr`, klasser) | Mange tester feiler selv om oppførselen er riktig | R0 innfører `data-testid` og hjelpere først. Tester oppdateres milepæl for milepæl, ikke slettes: hver regel testes fortsatt, bare med nye velgere. Se [TEST_AUDIT.md](historikk/TEST_AUDIT.md). |
 | **Skjult funksjon blir ikke funnet** («Flere valg», «Flere handlinger») | Brukere finner ikke f.eks. prioritet eller slett | Kritiske handlinger og data skjules ikke. Brukertest (punkt 12) sjekker spesielt dette. «Flere valg» viser en kort oppsummering av hva som ligger der. |
 | **Direkte fullføring i listen gir feilklikk** | Oppgave fullføres ved et uhell | Tydelig bekreftelse ved raden med «Angre», og «Gjenåpne» finnes fortsatt. |
 | **Forhåndsutfylt boenhet er feil** | Oppgave får feil boenhet | Forhåndsutfyllingen er alltid synlig og kan endres. Den gjelder bare når man kommer fra en sak. |

@@ -1,5 +1,7 @@
 # Testrevisjon (M4T)
 
+> **Historisk (M4T):** revisjon av testpakken slik den var da (1240 tester). Gjeldende status står i [TESTING.md](../TESTING.md).
+
 Dette er en **revisjon**, ikke en opprydding. Ingen tester er slettet, skrevet om eller lagt til, og ingen applikasjonskode er endret. Dokumentet beskriver hva testpakken inneholder, hva den gir av trygghet, hvor den gjentar seg selv, hva som er skjørt, hva som mangler, og en rekkefølge for forbedring som du kan godkjenne i steg.
 
 Målet er ikke færrest mulig tester, men en testpakke som er rask, forståelig og vedlikeholdbar, og som fanger de feilene som faktisk er farlige for et sameie: feil målerstander, tapte data, brutte relasjoner og feil datoer.
@@ -395,4 +397,4 @@ Steg 1 i punkt 11 er **gjennomført**. De øvrige stegene er ikke startet og ven
 
 ## 14. Oppstartstest (M4T-P1.2)
 
-Hullet «ingen test av `Program.cs`» (punkt 8, nr. 1) og steg 2 i planen (røyktest av oppstart og DI) er gjennomført med `Startup/StartupTests` (10 kjørte tester) og `Microsoft.AspNetCore.Mvc.Testing`, som ble godkjent for dette formålet. Beskrivelse og begrunnelse: [USABILITY_REVIEW.md](USABILITY_REVIEW.md), punkt 6, og [TESTING.md](TESTING.md). Ingen eksisterende tester er slettet eller slått sammen.
+Hullet «ingen test av `Program.cs`» (punkt 8, nr. 1) og steg 2 i planen (røyktest av oppstart og DI) er gjennomført med `Startup/StartupTests` (10 kjørte tester) og `Microsoft.AspNetCore.Mvc.Testing`, som ble godkjent for dette formålet. Beskrivelse og begrunnelse: [USABILITY_REVIEW.md](USABILITY_REVIEW.md), punkt 6, og [TESTING.md](TESTLOGG.md). Ingen eksisterende tester er slettet eller slått sammen.

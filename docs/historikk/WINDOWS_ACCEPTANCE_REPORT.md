@@ -1,8 +1,10 @@
 # Akseptanserapport: Windows-distribusjonen etter M8
 
+> **Historisk:** akseptansekontroll av commit `1f088f9`. Sesjonsproblemet som er beskrevet, ble rettet 1. desember 2026. Gjeldende status står i [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md).
+
 Dette er en avgrenset akseptansekontroll, ikke en utviklingsmilepæl. Det er ikke endret noe i programmet, databasen eller domenet. Kontrollen ble gjort på commit `1f088f9` (versjon `0.9.0-acc.1` og `0.9.0-acc.2`, bygget lokalt fra den commiten).
 
-**Status:** Windows-distribusjonen er **klar for intern testing, men ikke ferdig verifisert.** Den er **ikke** klar for begrenset eller offentlig distribusjon. Se [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+**Status:** Windows-distribusjonen er **klar for intern testing, men ikke ferdig verifisert.** Den er **ikke** klar for begrenset eller offentlig distribusjon. Se [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md).
 
 ## 1. Metode og hva «testet» betyr her
 

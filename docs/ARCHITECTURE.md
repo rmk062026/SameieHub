@@ -1,6 +1,6 @@
 # Arkitektur
 
-> Avsnittene er skrevet milepæl for milepæl. Merknader om hva som kom senere, viser status 1. desember 2026.
+> **Beslutningslogg.** Avsnittene er skrevet milepæl for milepæl og beskriver valgene slik de ble tatt da. Merknader viser hva som kom senere. En samlet og oppdatert forklaring står i [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md).
 
 ## Prosjekter og avhengigheter
 

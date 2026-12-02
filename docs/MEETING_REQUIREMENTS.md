@@ -1,8 +1,7 @@
 # Møteadministrasjon: krav og datamodell (MM0)
 
-Skrevet 1. desember 2026. Kravene i del 1 er prosjekteierens. Standardvalgene i del 3 er foreslått av Claude for å komme i mål, og kan endres av prosjekteieren før den delen implementeres. **Status 1. desember 2026:** modulen er implementert på grenen `feature/meeting-management` (se del 6). Den er ikke flettet til `main` og ikke utgitt.
+Skrevet 1. desember 2026 og oppdatert etter fletting. Kravene i del 1 er prosjekteierens. Standardvalgene i del 3 ble foreslått av Claude for å komme i mål, og er slik modulen virker. **Status:** modulen er implementert og flettet til `main` (se del 6). Den er ikke utgitt.
 
-**Mål:** en sammenhengende, leveringsklar SameieHub innen **fredag 4. desember 2026**. Få funksjoner som virker, ikke flest mulig.
 
 ## 1. Avklarte krav
 
@@ -84,7 +83,7 @@ Alle tider (`CreatedAt`, `UpdatedAt`, `ApprovedAt`) er UTC. `enum` lagres som te
 
 **Migrering:** `AddMeetings` lager bare de seks tabellene over. `Content` i en referatversjon er møtet lagret som JSON (`MeetingSnapshot`), slik det så ut ved godkjenningen.
 
-## 5. Arbeidsdeling
+## 5. Arbeidsdeling (planen 1. desember, gjennomført)
 
 | Del | Hvem | Når (forslag) |
 |---|---|---|
@@ -97,7 +96,7 @@ Alle tider (`CreatedAt`, `UpdatedAt`, `ApprovedAt`) er UTC. `enum` lagres som te
 
 ## 6. Implementert (1. desember 2026)
 
-Generert av Claude på grenen `feature/meeting-management`, med prosjekteierens godkjenning. `MeetingStatusRules` og testene for den er mine og er ikke endret.
+Generert av Claude med prosjekteierens godkjenning. `MeetingStatusRules` og testene for den er mine og er ikke endret.
 
 | Del | Hvor |
 |---|---|

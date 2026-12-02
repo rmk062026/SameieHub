@@ -1,6 +1,6 @@
 # Designbeslutninger
 
-> **Merk:** dette dokumentet ble skrevet tidlig. Backup, gjenoppretting og Windows-versjonen er laget etterpå, så der det står at de mangler, er det utdatert. Oppdatert oversikt: [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md).
+> Samlet oversikt over valgene, oppdatert 2. desember 2026. Beslutningene tatt underveis, med mer detaljer, står i [ARCHITECTURE.md](ARCHITECTURE.md). Enklere forklaringer for presentasjonen står i [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.md).
 
 Dette dokumentet samler de viktigste beslutningene i SameieHub. For hver beslutning står det:
 
@@ -10,7 +10,7 @@ Dette dokumentet samler de viktigste beslutningene i SameieHub. For hver beslutn
 4. **Ulemper og begrensninger.**
 5. **Alternativer** vi kunne valgt i stedet.
 
-**Hvordan kildene brukes.** Der repoet allerede har en skrevet begrunnelse, er den gjengitt og merket *«Dokumentert»* med kilde (for eksempel tabellen «Beslutninger» i [ARCHITECTURE.md](ARCHITECTURE.md) eller [CLAUDE.md](../CLAUDE.md)). Der repoet ikke sier *hvorfor* en beslutning ble tatt, står det *«Ikke dokumentert»*, og vurderingene som følger er faglige resonnementer, **ikke** påstander om prosjekteierens egne motiver. Punkter som prosjekteieren bør bekrefte, er merket **«Må bekreftes av prosjekteier»**. Det historiske beslutningsmaterialet i `ARCHITECTURE.md` og de andre dokumentene er ikke endret; dette dokumentet er en samlet oversikt skrevet etterpå.
+**Hvordan kildene brukes.** Der repoet allerede har en skrevet begrunnelse, er den gjengitt og merket *«Dokumentert»* med kilde (for eksempel tabellen «Beslutninger» i [ARCHITECTURE.md](ARCHITECTURE.md) eller [CLAUDE.md](../CLAUDE.md), prosjektreglene). Der repoet ikke sier *hvorfor* en beslutning ble tatt, står det *«Ikke dokumentert»*, og vurderingene som følger er faglige resonnementer, **ikke** påstander om prosjekteierens egne motiver. Punkter som prosjekteieren bør bekrefte, er merket **«Må bekreftes av prosjekteier»**. Det historiske beslutningsmaterialet i `ARCHITECTURE.md` og de andre dokumentene er ikke endret; dette dokumentet er en samlet oversikt skrevet etterpå.
 
 Se også [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) (hvordan det virker) og [MY_CONTRIBUTIONS.md](MY_CONTRIBUTIONS.md) (hvem som gjorde hva).
 
@@ -121,6 +121,7 @@ Se også [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) (hvordan det vir
 - **Problem:** Permanent sletting av en boenhet eller styresak skal aldri stille slette eller «foreldreløse» relaterte data.
 - **Fordeler:** Databasen er det siste sikkerhetsnettet, selv om en tjeneste skulle omgås. Brukeren får en forståelig melding («knyttet til oppgaver. Fjern koblingene først») og ingenting slettes.
 - **Ulemper:** Brukeren må selv fjerne koblinger før sletting. En ekte relasjon uten navigasjonsegenskaper betyr at «vis alle oppgaver for en boenhet» gjøres ved å hente og filtrere i tjenestelaget.
+- **Unntak:** i møtedelen slettes selve koblingsraden mellom et vedtak og en oppfølgingsoppgave når en av dem slettes. Oppgaven og vedtaket slettes ikke av den grunn.
 - **Alternativer:** `Cascade` (sletter oppgaver sammen med boenheten: farlig for data), `SetNull` (koblinger forsvinner stille), «myk sletting» med en `IsDeleted`-kolonne (mer logikk overalt).
 - **Merk:** Deaktivering av en boenhet (`IsActive`) finnes som den *anbefalte* måten å skjule en boenhet på, siden den beholder alle data.
 
@@ -154,8 +155,8 @@ Se også [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) (hvordan det vir
 
 ## 12. Utvikling i milepæler
 
-- **Valg:** Arbeid deles i milepæler (M0 fundament, M1 boenheter, M2 styresaker, M3 oppgaver, M4 dashboard, M4D demodata, M4E elbillading med delmilepæler, M5 backup/pakking). Hver milepæl avsluttes med en kontrollrapport, og neste milepæl starter først etter eierens uttrykkelige godkjenning.
-- **Dokumentert:** `CLAUDE.md` («Milepælbasert arbeid»). Commit-historikken (65 commits, 16.–20. november 2026) følger milepælene.
+- **Valg:** Arbeid deles i milepæler (M0 fundament, M1 boenheter, M2 styresaker, M3 oppgaver, M4 oversikt, M4D demodata, M4E elbillading, M5 sikkerhetskopi, gjenoppretting og redesign, M8 Windows-versjon, MM møteadministrasjon). Hver milepæl avsluttes med en kontrollrapport, og neste starter først etter eierens uttrykkelige godkjenning.
+- **Dokumentert:** `CLAUDE.md` («Milepælbasert arbeid»). Commit-historikken følger milepælene.
 - **Problem:** Prosjektet har kort tid og en agent som ellers kan gjøre mye på en gang. Eieren skal kunne forstå, kontrollere og styre hver leveranse.
 - **Fordeler:** Små, kontrollerbare steg. Mulighet til å justere underveis (for eksempel utvidelsen til to eiere i M1E, og avklaringen av målerne i M4E).
 - **Ulemper:** Mer formalitet og mange kontrollrapporter. Planen er ikke fast, og noen krav ble oppdaget først underveis.
@@ -188,8 +189,9 @@ Domenelaget (M4E-A) og lagringen (M4E-B) er laget. Beslutningene under gjelder m
 
 | Funksjon | Status | Hvorfor (dokumentert) |
 |---|---|---|
-| Backup og gjenoppretting, pakking uten .NET SDK | Laget senere (M5 og M8) | Obligatorisk før v1.0 (`REQUIREMENTS.md`). |
-| Økonomi og felleskostnader, innlogging/flere brukere, dokumentarkiv, ekstern tilgang, flere sameier, eksterne integrasjoner | Utenfor v1.0 | `REQUIREMENTS.md`, «Utenfor v1.0». |
+| Sikkerhetskopi og gjenoppretting, kjøring uten .NET SDK | Laget (M5 og M8), ikke utgitt | Obligatorisk før versjon 1.0 ([REQUIREMENTS.md](REQUIREMENTS.md)). |
+| Møteadministrasjon | Laget (MM) | Holdt utenfor inntil resten virket. |
+| Økonomi og felleskostnader, innlogging/flere brukere, dokumentarkiv, ekstern tilgang, flere sameier, eksterne integrasjoner | Utenfor omfanget | [REQUIREMENTS.md](REQUIREMENTS.md), «Utenfor omfanget». |
 | Endringshistorikk for styresaker | Ikke laget | `UpdatedAt` viser når, ikke hva (`ARCHITECTURE.md`). |
 | Elbillading: UI og demodata | UI er laget i M4E-C (beslutninger i ARCHITECTURE.md, «Elbillading: brukergrensesnitt»), demodata i M4E-D | Delt i kontrollerbare delmilepæler etter eierens ønske. |
 | Integrasjon mot ladeleverandør, fjernstyring, fakturering, målerbytte | Utenfor nåværende plan | Eieren har uttrykkelig utelatt dem; modellen har ingen felt for eksterne nøkler. |
@@ -198,13 +200,13 @@ Utsettelsene er gjort for å holde hver milepæl liten nok til å kontrollere og
 
 ## 16. AI-agenten implementerer, eieren godkjenner
 
-- **Valg:** Claude Code (AI-agent) skriver all kode, alle tester og all dokumentasjon i en godkjent milepæl. Eieren beskriver krav, godkjenner milepæler og lærer gjennom forklaringer.
+- **Valg:** Claude Code (AI-agent) implementerer koden, testene og dokumentasjonen i en godkjent milepæl. Eieren stiller krav, godkjenner og lærer gjennom forklaringer.
 - **Dokumentert:** `CLAUDE.md`, avsnittet «Læring (obligatorisk)»: «Claude implementerer all kode i godkjent milepæl; ingen studentoppgaver som stopper utviklingen. Eieren lærer gjennom forklaringer, kodegjennomgang og egne øvelser utenfor utviklingsflyten».
 - **Problem:** Prosjektet skal bli ferdig og brukbart, samtidig som eieren skal forstå koden.
 - **Fordeler:** Rask fremdrift, jevn kodekvalitet, mange tester, og forklaringer etter hver delleveranse.
-- **Ulemper:** Eieren har ikke skrevet koden selv, og må derfor aktivt lære den (dette dokumentsettet er laget for det). AI-generert kode må kontrolleres: ved at eieren godkjenner milepæler, av testene og CI, og av gjennomgang. Dokumentasjonen skal ikke påstå at eieren skrev koden.
+- **Ulemper:** Eieren har ikke skrevet det meste av koden, og må derfor aktivt lære den (dette dokumentsettet er laget for det). AI-generert kode må kontrolleres: ved at eieren godkjenner milepæler, av testene og CI, og av gjennomgang.
 - **Alternativer:** Eieren skriver koden selv med agenten som veileder (tidlig i M1A prøvde arbeidsmåten med «studentoppgaver», men ble endret til dagens, se commit-historikken og `CLAUDE.md`).
-- **Senere unntak:** `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs` er eierens eget kodearbeid, med veiledning fra ChatGPT (commit `73240b1`).
+- **Unntak:** `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs` er eierens eget kodearbeid, med veiledning fra ChatGPT (commit `73240b1`).
 - **Må bekreftes av prosjekteier:** hvordan dette skal presenteres overfor lærerne i forhold til kursets regler for bruk av AI.
 
 ## 17. Eldre demoer og ladedata (M4E-D)

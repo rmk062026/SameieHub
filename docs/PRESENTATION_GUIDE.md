@@ -6,7 +6,7 @@ Mer stoff: [KODEHODE_TECHNICAL_EXPLANATIONS.md](KODEHODE_TECHNICAL_EXPLANATIONS.
 
 ## 1. Kort introduksjon (30 sekunder)
 
-> SameieHub er et lokalt administrasjonsprogram for et lite sameie med tomannsboliger. Det samler boenheter og eiere, styresaker med vedtak, oppgaver og vedlikehold med frister, og elbillading, og viser det viktigste på en oversiktsside. Det er bygget med C#, .NET 10, Blazor og SQLite. Jeg har styrt utviklingen med AI som hjelpemiddel.
+> SameieHub er et lokalt administrasjonsprogram for et lite sameie med tomannsboliger. Det samler boenheter og eiere, styresaker med vedtak, møter med referat, oppgaver og vedlikehold med frister, og elbillading, og viser det viktigste på en oversiktsside. Det er bygget med C#, .NET 10, Blazor og SQLite. Jeg har styrt utviklingen med AI som hjelpemiddel.
 
 ## 2. Problemet programmet løser
 
@@ -21,7 +21,7 @@ graph TD
     Infra --> Domain
 ```
 
-1. **Domain** inneholder reglene (`HousingUnit`, `TaskItem`, `Meeting` og `MeetingStatusRules` på møtegrenen) og tjenestene. Det vet ingenting om database eller nettleser.
+1. **Domain** inneholder reglene (`HousingUnit`, `TaskItem`, `Meeting` og `MeetingStatusRules`) og tjenestene. Det vet ingenting om database eller nettleser.
 2. **Infrastructure** lagrer i SQLite med EF Core og implementerer interfacene Domain definerer (`IHousingUnitRepository` → `EfHousingUnitRepository`).
 3. **Web** viser sidene og kaller tjenestene gjennom Dependency Injection.
 4. En arkitekturtest (`DependencyDirectionTests`) passer på at Domain aldri begynner å bruke EF Core eller Blazor.
@@ -38,9 +38,7 @@ Jeg bruker demoen, så min egen database ikke røres: dobbeltklikk `scripts\Star
 6. **Sikker sletting:** prøv å slette en boenhet som har oppgaver, og forklar `RESTRICT`.
 7. **Møter:** opprett et møte, legg til et agendapunkt og et vedtak, marker det gjennomført, godkjenn og vis at det er låst. Demoen har ingen møter fra før.
 8. **Sikkerhetskopi:** lag en kopi (gjenoppretting er slått av i demoen).
-9. **Min kode:** `MeetingStatusRules.cs` og testene (på grenen `feature/meeting-management`).
-
-Møtedelen finnes bare på grenen `feature/meeting-management`, så demoen må startes derfra.
+9. **Min kode:** `MeetingStatusRules.cs` og testene.
 
 Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
@@ -63,7 +61,7 @@ Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
 ## 7. Kjente begrensninger
 
-Én bruker og ingen innlogging; ukryptert database; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ny, ligger på egen gren og er lite prøvd for hånd; ingen endringshistorikk.
+Én bruker og ingen innlogging; ukryptert database; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ny og lite prøvd for hånd; ingen endringshistorikk.
 
 ## 8. Videreutvikling
 
@@ -117,7 +115,7 @@ Møter på oversikten, utskrift av referat, test på ren maskin, signert install
 
 - [ ] `dotnet test SameieHub.slnx` er grønn, og CI er grønn.
 - [ ] Demoen er nullstilt (`.\scripts\demo.ps1 reset`).
-- [ ] Jeg står på riktig gren når jeg viser møtekoden.
+- [ ] Jeg står på `main` med siste versjon.
 - [ ] Jeg kan forklare veien fra klikk til database (diagram 2).
 - [ ] Jeg kan forklare statusreglene og testene uten å lese.
 - [ ] Jeg har lest [MY_CONTRIBUTIONS.md](MY_CONTRIBUTIONS.md) og oppdatert det som har endret seg.

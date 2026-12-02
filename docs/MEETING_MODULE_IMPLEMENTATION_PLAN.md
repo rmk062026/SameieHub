@@ -6,7 +6,7 @@
 
 **Status: forslag.** Dette er en teknisk plan for å lære og bygge modulen i små steg. Den er **ikke en funksjonsspesifikasjon**. Prosjekteieren og ChatGPT bestemmer kravene før implementeringen begynner (MM0). Ingen møtekode er skrevet.
 
-Relaterte dokumenter: [læringsguiden](MEETING_MODULE_LEARNING_GUIDE.md), [arkitekturen](MEETING_MODULE_ARCHITECTURE.md), [kodereferansen](MEETING_MODULE_REFERENCE.md).
+Relaterte dokumenter: [læringsguiden](historikk/MEETING_MODULE_LEARNING_GUIDE.md), [arkitekturen](historikk/MEETING_MODULE_ARCHITECTURE.md), [kodereferansen](historikk/MEETING_MODULE_REFERENCE.md).
 
 > **Hvem skriver koden:** for møtemodulen (MM0–MM11) er prosjekteieren hovedutvikler og skriver produksjonskoden selv, med ChatGPT som veileder. Claude Code kartlegger, dokumenterer og kontrollerer, og implementerer ingenting uten uttrykkelig godkjenning. Selvskrevet kode og AI-generert implementasjon holdes atskilt når det er praktisk mulig (se 1.10). Se også «Unntak: møteadministrasjonen» i `CLAUDE.md`.
 

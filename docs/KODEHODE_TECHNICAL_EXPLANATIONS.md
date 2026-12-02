@@ -10,8 +10,6 @@ Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare
 | **[Utledet]** | Faglig begrunnelse som følger av koden og arkitekturen. Det er **ikke** en påstand om hva noen tenkte da valget ble gjort |
 | **[Mulig alternativ]** | Noe man kunne valgt. Det sies **ikke** at det ble vurdert, med mindre det står |
 
-> `DESIGN_DECISIONS.md` ble skrevet før backup, gjenoppretting og Windows-versjonen var ferdige. Der det står at dette ikke er laget, er det utdatert.
-
 ---
 
 ## 1. C# og .NET 10
@@ -140,15 +138,15 @@ CREATE TABLE "TaskItems" (
 
 ## 13. Tester: enhet, integrasjon, bUnit og AAA
 
-| Type | Antall (omtrent) | Eksempel | Beviser |
+| Type | Antall | Eksempel | Beviser |
 |---|---|---|---|
-| Domene (enhet) | 639 | `BoardCaseTests`, `BoardCaseServiceTests` | regler uten database |
-| Infrastruktur (SQLite) | 365 | `BoardCaseRelationTests`, `DatabaseRestoreTests` | ekte database, migreringer, filer |
-| Web (bUnit) | 496 | `BoardCaseCreateTests` | komponenter uten nettleser |
-| Oppstart og Windows | 231 | `AccessGuardTests` | tilgang, oppstart, avslutning |
+| Domene (enhet) | 721 | `BoardCaseTests`, `BoardCaseServiceTests` | regler uten database |
+| Infrastruktur (SQLite) | 372 | `BoardCaseRelationTests`, `DatabaseRestoreTests` | ekte database, migreringer, filer |
+| Web (bUnit) | 513 | `BoardCaseCreateTests` | komponenter uten nettleser |
+| Oppstart og Windows | 239 | `AccessGuardTests` | tilgang, oppstart, avslutning |
 | Arkitektur | 2 | `DependencyDirectionTests` | avhengighetsretning |
 
-Totalt 1733 tester på `main` og 1847 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
+Totalt 1847 tester per 2. desember 2026 (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
 
 - **AAA:** *Arrange* (klargjør), *Act* (én handling), *Assert* (kontroller).
 - **Fake mot mock:** prosjektet bruker håndskrevne **fakes** (`FakeBoardCaseRepository` med `IsFailing`), ingen mock-bibliotek.
@@ -164,7 +162,7 @@ Totalt 1733 tester på `main` og 1847 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2
 ## 15. Git, grener, pull requests og GitHub Actions
 
 - **Git:** versjonshistorikk. **Commit:** et lagret steg. **Gren:** en egen arbeidslinje. **Pull request:** forslag om å flette en gren, med gjennomgang og CI.
-- **I prosjektet:** frem til 1. desember ble alt committet rett på `main` med Conventional Commits (`feat:`, `fix:`, `docs:` …). Møtemodulen lages på `feature/meeting-management` med et utkast til pull request.
+- **I prosjektet:** de første milepælene ble committet rett på `main` med Conventional Commits (`feat:`, `fix:`, `docs:` …). Møtemodulen ble laget på grenen `feature/meeting-management` og flettet til `main` med en pull request.
 - **GitHub Actions** (`.github/workflows/ci.yml`): `build-and-test`, `windows-package` (røyktest av programmet), `windows-installer` (installasjon, oppdatering, avinstallasjon, avbrutt oppdatering). `release-build.yml` bygger utgivelsesfiler uten å publisere. Kjører på `windows-latest`.
 - **Spørsmål:** *Hva er CI?* Automatisk bygg og test ved hver endring, så feil oppdages tidlig og ikke bare på din maskin.
 
@@ -195,7 +193,7 @@ Totalt 1733 tester på `main` og 1847 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2
 
 ## 19. Møteadministrasjonens datamodell og statusregler
 
-**Status:** statusreglene er ferdige på grenen `feature/meeting-management` (commit `73240b1`). Resten av modulen er implementert av Claude på samme gren (ikke flettet til `main`). Krav og datamodell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+**Status:** modulen er ferdig og flettet til `main`. Statusreglene er mitt arbeid (commit `73240b1`); resten er implementert av Claude. Krav og datamodell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
 - **Statuser:** Planlagt → Gjennomført → Godkjent, og Avlyst. Godkjente og avlyste møter er låst. Et godkjent møte kan gjenåpnes til Gjennomført.
 - **I koden:** `MeetingStatusRules` har `CanChange`, `EnsureCanChange`, `CanEdit` og `EnsureCanEdit`. `CanChange` bruker `switch` på paret `(from, to)`, og alt som ikke står i listen, gir `false`.
@@ -215,7 +213,7 @@ Totalt 1733 tester på `main` og 1847 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2
 | Bruk | én bruker; ingen samtidighetskontroll ved to faner |
 | Kode | noe gjentakelse (`…FormModel`, `ToDetails`, egne valideringshjelpere i `BoardCase` ved siden av `TextRules`) |
 | Distribusjon | usignert; ren maskin, annen Windows-bruker og Firefox ikke testet |
-| Dokumentasjon | enkelte eldre dokumenter er utdaterte (se statusmerknaden øverst) |
+| Møter | vises ikke på oversikten; referat kan ikke skrives ut |
 
 Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** møter på oversikten, utskrift av referat, test på ren maskin, signert installasjon og brukertest med et styre.
 
@@ -251,7 +249,7 @@ Sekvensdiagrammet står i [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md), diagram 2.
 
 > «Jeg har arbeidet med `MeetingStatusRules` og testene i `MeetingStatusRulesTests`: reglene for hvilke statusoverganger et møte kan ha, og vernet mot å endre godkjente og avlyste møter. Jeg skrev koden inn i Visual Studio med kodeeksempler og veiledning fra ChatGPT, gikk gjennom forklaringene og kjørte testene. Det meste av resten av programmet er skrevet av Claude Code etter mine krav og godkjenninger.»
 
-Commit `73240b1` på `feature/meeting-management`. 44 beståtte testtilfeller, 1777 av 1777 totalt.
+Commit `73240b1`: 44 beståtte testtilfeller (1777 av 1777 totalt den gangen).
 
 ---
 
@@ -283,7 +281,7 @@ Alternativer i siste kolonne er **ikke** påstander om at de ble vurdert, unntat
 
 ### Grunnleggende
 
-1. **Hva gjør SameieHub?** Holder orden på boenheter, styresaker, oppgaver og elbillading for et lite sameie, lokalt på én PC.
+1. **Hva gjør SameieHub?** Holder orden på boenheter, styresaker, møter, oppgaver og elbillading for et lite sameie, lokalt på én PC.
 2. **Hva er forskjellen på klasse og objekt?** Klassen beskriver; objektet er en konkret forekomst, f.eks. én bestemt styresak.
 3. **Hva er en property?** Et felt med kontrollert lesing og skriving (`get`, `set`).
 4. **Hvorfor `private set`?** Så verdien bare endres gjennom metoder med regler.
@@ -310,7 +308,7 @@ Alternativer i siste kolonne er **ikke** påstander om at de ble vurdert, unntat
 ### Utfordrende
 
 21. **Hvordan unngår dere at domenet avhenger av EF Core?** Interfacet ligger i Domain, implementasjonen i Infrastructure, og en test håndhever retningen.
-22. **Hvorfor bruker dere ikke cascade?** Det sletter data stille. Unntaket i møteplanen gjelder bare en koblingsrad.
+22. **Hvorfor bruker dere ikke cascade?** Det sletter data stille. Unntaket i møtedelen gjelder bare koblingsraden til en oppfølgingsoppgave.
 23. **Hvordan er en gjenoppretting trygg hvis strømmen går midt i?** En journal skrives før filer flyttes, med sjekksummer. Ved neste oppstart fullføres eller angres det; er tilstanden uklar, stopper programmet uten å lage en ny database.
 24. **Hva er svakheten ved tilgangsvernet?** Det er ingen innlogging, så vernet skiller ikke mellom personer. Sesjonen kontrolleres for hver melding, men det som allerede vises på skjermen, blir stående etter utløp til neste handling.
 25. **Hvorfor ikke bare stole på 127.0.0.1?** Andre nettsider og programmer på maskinen kan nå porten; derfor kode, cookie og `Origin`-kontroll.
@@ -322,22 +320,10 @@ Alternativer i siste kolonne er **ikke** påstander om at de ble vurdert, unntat
 
 ---
 
-## 27. Demonstrasjonsplan (10–15 minutter)
+## 27. Demonstrasjon
 
-Bruk **demoen**, aldri din egen database. Forbered: kjør `.\scripts\demo.ps1 reset` kvelden før, start med `scripts\Start-demo.cmd`, ha Visual Studio åpen på forhånd.
+Rekkefølgen i demonstrasjonen, forberedelsene og sjekklisten står i [PRESENTATION_GUIDE.md](PRESENTATION_GUIDE.md). Skal den vare lenger (10–15 minutter), legger jeg til:
 
-| Min | Del | Vis | Si |
-|---|---|---|---|
-| 0–1 | Introduksjon | forsiden | problemet, hvem det er for, og hvordan jeg har arbeidet |
-| 1–4 | Brukerflyt | boenheter → styresak → oppgave → dashbord | koblingene mellom modulene |
-| 4–5 | Sikker sletting | slett boenhet med oppgaver | `RESTRICT` |
-| 5–6 | Elbillading | avstemming | akkumulerte målerstander mot forbruk |
-| 6–7 | Sikkerhetskopi | lag kopi, vis gjenopprettingssiden | hvorfor gjenoppretting skjer ved omstart (demoen tillater ikke gjenoppretting) |
-| 7–10 | Kode | `BoardCaseForm.SaveAsync` → `BoardCaseService.RegisterAsync` → `BoardCase.UpdateDetails` → `EfBoardCaseRepository.AddAsync` | dataflyten i del 23 |
-| 10–12 | Min egen kode | `MeetingStatusRules` og testene (på møtegrenen) | reglene, `switch`, `Can`/`Ensure`, `[Theory]` |
-| 12–13 | Tester og CI | `dotnet test` (ca. ett minutt, start tidlig), GitHub Actions | testtypene |
-| 13–15 | Begrensninger og spørsmål | | kryptering, usignert installasjon, ren maskin |
-
-**Før jeg starter:** velg riktig gren for det jeg skal vise (`git switch feature/meeting-management` for møtereglene).
-
-**Reserveplan:** ta skjermbilder av hovedsidene og en grønn CI-kjøring på forhånd, i tilfelle noe ikke starter.
+- **Kode:** `BoardCaseForm.SaveAsync` → `BoardCaseService.RegisterAsync` → `BoardCase.UpdateDetails` → `EfBoardCaseRepository.AddAsync` (dataflyten i del 23).
+- **Tester og CI:** `dotnet test` (start tidlig) og GitHub Actions.
+- **Reserveplan:** skjermbilder av hovedsidene og en grønn CI-kjøring, i tilfelle noe ikke starter.

@@ -1,8 +1,8 @@
 # Arkitekturen forklart
 
-Dette dokumentet forklarer hvordan SameieHub er bygd, fra bunnen av, med konkrete eksempler fra koden. Mappestrukturen står i [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), kodedetaljer i [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md), og begrunnelsene i [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md). Den korte, historiske arkitekturdokumentasjonen som ble skrevet underveis ligger i [ARCHITECTURE.md](ARCHITECTURE.md), med merknader om hva som kom senere.
+Dette dokumentet forklarer hvordan SameieHub er bygd, fra bunnen av, med konkrete eksempler fra koden. Mappestrukturen står i [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), kodedetaljer i [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md), og begrunnelsene i [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md). Beslutningsloggen som ble skrevet underveis, er [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Elbillading ble bygget lag for lag: domenet (M4E-A) og lagringen (M4E-B) kom først, uten brukergrensesnitt. Sidene (M4E-C) og demodataene (M4E-D) er laget etterpå, så elbillading er nå ferdig gjennom alle lag. Eksemplene her bruker likevel boenheter, styresaker og oppgaver. Elbilladelagringen følger de samme mønstrene og er beskrevet i [ARCHITECTURE.md](ARCHITECTURE.md), avsnittet «Elbillading: lagring (M4E-B)».
+Eksemplene bruker boenheter, styresaker og oppgaver. Elbillading og møter følger de samme mønstrene.
 
 ## 1. Det store bildet
 
@@ -12,11 +12,11 @@ SameieHub er ett .NET-program som kjører lokalt på PC-en din. Du åpner det i 
 graph TD
     Browser["Nettleser<br/>(du klikker og skriver)"] <-->|"SignalR (WebSocket)"| Web
     subgraph PC["Din PC, én prosess"]
-        Web["SameieHub.Web<br/>Blazor-komponenter"] --> Services["Domain-tjenester<br/>HousingUnitService, BoardCaseService, TaskItemService"]
+        Web["SameieHub.Web<br/>Blazor-komponenter"] --> Services["Domain-tjenester<br/>HousingUnitService, BoardCaseService, TaskItemService, MeetingService, ChargingService"]
         Services --> Interfaces["Repository-grensesnitt<br/>(Domain)"]
         Interfaces -.implementeres av.-> Ef["EF Core-repositories<br/>(Infrastructure)"]
         Ef --> Db[("SQLite-fil<br/>sameiehub.db")]
-        Services --> Entities["Entiteter med regler<br/>HousingUnit, BoardCase, TaskItem"]
+        Services --> Entities["Entiteter med regler<br/>HousingUnit, BoardCase, TaskItem, Meeting, ..."]
     end
 ```
 
@@ -35,7 +35,7 @@ Konsekvenser som er viktige å forstå:
 
 | Lag | Prosjekt | Ansvar | Kjenner til |
 |---|---|---|---|
-| Presentasjon | `SameieHub.Web` | Vise sider, lese skjema, vise norske meldinger | Domain, Infrastructure (bare i `Program.cs` for oppsett) |
+| Presentasjon og oppstart | `SameieHub.Web` | Vise sider, lese skjema, vise norske meldinger, starte programmet | Domain og Infrastructure |
 | Applikasjon/forretning | `SameieHub.Domain` | Entiteter og regler, tjenester (bruksscenarier), grensesnitt | Ingenting av oss |
 | Lagring | `SameieHub.Infrastructure` | EF Core, SQLite, migreringer | Domain |
 
@@ -105,24 +105,25 @@ Dette er «Repository Pattern». CLAUDE.md sier at mønsteret bare skal brukes n
 
 ## 8. Dependency Injection (DI)
 
-DI betyr at en klasse ikke lager sine egne avhengigheter, men får dem utlevert. `TaskItemService` har en konstruktør som ber om `ITaskItemRepository`, `IHousingUnitRepository`, `IBoardCaseRepository` og `TimeProvider`. Hvem som leverer, bestemmes **ett sted**: `Program.cs` og `ServiceCollectionExtensions`.
+DI betyr at en klasse ikke lager sine egne avhengigheter, men får dem utlevert. `TaskItemService` har en konstruktør som ber om `ITaskItemRepository`, `IHousingUnitRepository`, `IBoardCaseRepository` og `TimeProvider`. Hvem som leverer, bestemmes **ett sted**: `Hosting/WebAppSetup.cs` og `ServiceCollectionExtensions.cs`.
 
 ```mermaid
 graph TD
-    Program["Program.cs"] -->|"AddSameieHubInfrastructure(path)"| Reg
+    Program["WebAppSetup.AddServices"] -->|"AddSameieHubInfrastructure(path)"| Reg
     subgraph Reg["Registreringer (DI-containeren)"]
         F["IDbContextFactory&lt;SameieHubDbContext&gt;"]
         R1["IHousingUnitRepository → EfHousingUnitRepository"]
         R2["IBoardCaseRepository → EfBoardCaseRepository"]
         R3["ITaskItemRepository → EfTaskItemRepository"]
         S["HousingUnitService, BoardCaseService, TaskItemService"]
+        M["Tilsvarende for møter, elbillading og sikkerhetskopi"]
         T["TimeProvider.System"]
     end
     Page["Razor-side: @inject TaskItemService"] --> S
     S --> R3 --> F
 ```
 
-Levetider i `Program.cs`: tjenester og repositories er **scoped** (én per krets), `TimeProvider` er **singleton**, og `DbContextFactory` er (som standard i EF Core) singleton. I testene bytter vi bare registreringene: `UiTestBase` registrerer fake repositories og en `ManualTimeProvider`, mens `SqliteTestDatabase` registrerer ekte EF-repositories mot en temp-fil.
+Levetider: tjenester og repositories er **scoped** (én per krets), `TimeProvider` er **singleton**, og `DbContextFactory` er (som standard i EF Core) singleton. I testene bytter vi bare registreringene: `UiTestBase` registrerer fake repositories og en `ManualTimeProvider`, mens `SqliteTestDatabase` registrerer ekte EF-repositories mot en temp-fil.
 
 `TimeProvider` er verdt å merke seg: tjenestene spør `TimeProvider` om tiden i stedet for å bruke `DateTime.UtcNow`. Da kan testene «flytte klokken».
 
@@ -203,7 +204,8 @@ Testene følger lagene (se tabellen i [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.m
 | Integrasjonstester (Infrastructure) | xUnit + SQLite-fil | Ekte migreringer og ekte SQLite. Aldri EF InMemory, fordi den ikke håndhever fremmednøkler. |
 | Komponenttester (Web) | bUnit + fakes | Razor-komponenter rendres i minnet uten nettleser. |
 | Arkitekturtest | xUnit + refleksjon | At Domain ikke refererer EF/ASP.NET. |
-| Nettleser | Manuelt (AI-agenten styrte en nettleser) | Hele stakken mot en isolert temp-database. Dokumentert i [TESTING.md](TESTING.md). |
+| Oppstart og Windows | xUnit mot en ekte lokal server | Tilgangsvern, oppstart, avslutning og omstart. |
+| Nettleser | Manuelt, ikke automatisert | Hele stakken mot en midlertidig database. Se [TESTING.md](TESTING.md). |
 
 **Test doubles:** en *fake* er en enkel, fungerende erstatning (`FakeTaskItemRepository` lagrer i en dictionary). Noen fakes kan simulere feil (`IsFailing` kaster `IOException` for å teste feilmeldinger). `ManualTimeProvider` er en klokke som bare går når testen sier det. Vi bruker ikke et mock-bibliotek.
 
@@ -223,8 +225,12 @@ graph LR
 
 Sikkerhetsreglene (alle testet i `DemoDatabaseSeederTests` og `DemoChargingSeedTests`): seeding kjører bare hvis stien er nøyaktig demostien (normalisert), bare mot en tom database eller en komplett demo (ingen endring), en eldre demo uten ladedata eller en delvis opprettet demo gir feil uten å endre noe, og `reset` nekter å slette en demo som kjører. Vanlig oppstart seeder aldri. Detaljer: [DEMO.md](DEMO.md).
 
-## 16. Hva som mangler (ærlig status)
+## 16. Sikkerhet i Windows-versjonen
 
-- Elbillading: domenelag (M4E-A), lagring (M4E-B) og sider (M4E-C) finnes med tester. Demodata (M4E-D) finnes med et komplett ladeanlegg.
-- Backup, gjenoppretting og installasjonsfil finnes (M5 og M8), men er ikke prøvd på en ren maskin. Møteadministrasjonen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+Programmet lytter bare på `127.0.0.1`. Nettleseren får tilgang med en engangskode som byttes i en sesjonscookie (8 timer), og `SessionCircuitHandler` kontrollerer sesjonen for hver melding på den åpne Blazor-forbindelsen. Det er ingen innlogging, databasen er ikke kryptert, og det en side allerede viser, blir stående til neste handling etter at sesjonen er utløpt. `dotnet run` og demoen har ingen tilgangsbeskyttelse. Diagrammene står i [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md).
+
+## 17. Hva som mangler
+
+- Ikke prøvd på en ren Windows-maskin, ikke signert og ikke utgitt.
 - Ingen endringshistorikk: `UpdatedAt` viser bare *når*, ikke *hva* som ble endret.
+- Møter vises ikke på oversikten, og referater kan ikke skrives ut.

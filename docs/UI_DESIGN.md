@@ -9,21 +9,12 @@
 ## Struktur
 ```
 Components/
-  Layout/    MainLayout (rammen), NavMenu (sidemeny/mobilmeny)
-  Shared/    PageHeader (tittel, beskrivelse, handlinger), DetailItem (felt i detaljvisning), ComingSoon (plassholder)
-  Pages/
-    Dashboard.razor, Tasks.razor   (plassholdere)
-    HousingUnits/  HousingUnitList, HousingUnitDetail, HousingUnitCreate, HousingUnitEdit,
-                   HousingUnitForm, HousingUnitFormModel, HousingUnitFieldMessages,
-                   HousingUnitStatusBadge, HousingTypeText
-    BoardCases/    BoardCaseList, BoardCaseDetail, BoardCaseCreate, BoardCaseEdit,
-                   BoardCaseForm, BoardCaseFormModel, BoardCaseFieldMessages,
-                   BoardCaseStatusBadge, BoardCasePriorityBadge, BoardCaseText
-    Charging/      ChargingIndex, ChargerCreate/Edit/Detail/Form(+Model, FieldMessages), ReadingSetCreate,
-                   ReconciliationPage/View, MeterHistoryPage, MeterReadingsPanel, ReadingTimeField,
-                   UnitChargingSection, DashboardChargingSection, ChargingText/Input/ErrorText, ChargerStatusBadge
+  Layout/    MainLayout, NavMenu (sidemeny/mobilmeny), ReconnectModal, ShutdownControl, ShutdownNotice
+  Shared/    PageHeader, DetailItem, Disclosure, MoreMenu, QuickTabs, ActiveFilters, ActionFeedback, ScopeField
+  Pages/     Dashboard, Om, HousingUnits/, BoardCases/, Meetings/, TaskItems/, Charging/, Settings/
 wwwroot/app.css  designvariabler og felles stiler
 ```
+`Shared/ComingSoon.razor` ligger igjen fra tidlig i prosjektet og brukes ikke.
 
 ## Navigasjon og ruter
 | Rute | Side | Status |
@@ -48,6 +39,7 @@ wwwroot/app.css  designvariabler og felles stiler
 | `/elbillading/avlesning` | Ny avlesning: hovedmåler og undermålere | Funksjonell |
 | `/elbillading/avstemming` | Avstemming for valgt periode | Funksjonell |
 | `/elbillading/maler/{id}` | Historikk for en måler | Funksjonell |
+| `/moter`, `/moter/ny`, `/moter/{id}`, `/moter/{id}/rediger` | Møter, se [Møter](#møter) | Funksjonell |
 | `/innstillinger/sikkerhetskopi` | Lag og last ned sikkerhetskopi; kontroller, bekreft og forbered gjenoppretting; resultat etter omstart | Funksjonell |
 | `/om` | Om SameieHub: versjon, lokal lagring, hvor hjelp finnes (M8-5) | Funksjonell |
 

@@ -66,7 +66,7 @@ I `MeetingStatusRulesTests`, med xUnit og navnemønsteret `Metode_Situasjon_Forv
 7. Ugyldig `enum`-verdi gir `ArgumentOutOfRangeException` i alle fire metodene.
 8. Et godkjent møte kan **ikke** redigeres, men kan gå til `Held` (gjenåpning), og `Held` kan redigeres igjen.
 
-Teori du trenger: `[Fact]`, `[Theory]` med `[InlineData]`, `Assert.True/False`, `Assert.Throws<T>`, Arrange–Act–Assert, `switch`-uttrykk, `Enum.IsDefined`. Forbilder å **lese**: `BoardCase.ChangeStatus` og `tests/SameieHub.Tests/Domain/BoardCaseTests.cs`. Se også [læringsguiden](MEETING_MODULE_LEARNING_GUIDE.md), del 4 og 5.
+Teori du trenger: `[Fact]`, `[Theory]` med `[InlineData]`, `Assert.True/False`, `Assert.Throws<T>`, Arrange–Act–Assert, `switch`-uttrykk, `Enum.IsDefined`. Forbilder å **lese**: `BoardCase.ChangeStatus` og `tests/SameieHub.Tests/Domain/BoardCaseTests.cs`. Se også [læringsguiden](historikk/MEETING_MODULE_LEARNING_GUIDE.md), del 4 og 5.
 
 ## 5. Hvordan resten av systemet kaller koden din
 
