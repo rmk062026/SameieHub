@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    The version being developed. A build that gives -p:Version (the packaging scripts and CI) overrides it.
+    A program whose version has a suffix such as -alpha.3 never uses the ordinary database. See docs/RELEASE_PROCESS.md.
+  -->
+  <PropertyGroup>
+    <VersionPrefix>2.0.0</VersionPrefix>
+    <VersionSuffix>alpha.0</VersionSuffix>
+  </PropertyGroup>
+
+</Project>
