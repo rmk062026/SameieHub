@@ -1,8 +1,8 @@
 # Arkitekturen forklart
 
-Dette dokumentet forklarer hvordan SameieHub er bygd, fra bunnen av, med konkrete eksempler fra koden. Mappestrukturen står i [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), kodedetaljer i [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md), og begrunnelsene i [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md). Den korte, historiske arkitekturdokumentasjonen som ble skrevet underveis ligger i [ARCHITECTURE.md](ARCHITECTURE.md) og er ikke endret.
+Dette dokumentet forklarer hvordan SameieHub er bygd, fra bunnen av, med konkrete eksempler fra koden. Mappestrukturen står i [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), kodedetaljer i [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md), og begrunnelsene i [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md). Den korte, historiske arkitekturdokumentasjonen som ble skrevet underveis ligger i [ARCHITECTURE.md](ARCHITECTURE.md), med merknader om hva som kom senere.
 
-Elbillading finnes som domenelag (M4E-A) og lagring (M4E-B), men uten brukergrensesnitt. Eksemplene her bruker boenheter, styresaker og oppgaver, som er ferdige gjennom alle lag. Elbilladelagringen følger de samme mønstrene og er beskrevet i [ARCHITECTURE.md](ARCHITECTURE.md), avsnittet «Elbillading: lagring (M4E-B)».
+Elbillading ble bygget lag for lag: domenet (M4E-A) og lagringen (M4E-B) kom først, uten brukergrensesnitt. Sidene (M4E-C) og demodataene (M4E-D) er laget etterpå, så elbillading er nå ferdig gjennom alle lag. Eksemplene her bruker likevel boenheter, styresaker og oppgaver. Elbilladelagringen følger de samme mønstrene og er beskrevet i [ARCHITECTURE.md](ARCHITECTURE.md), avsnittet «Elbillading: lagring (M4E-B)».
 
 ## 1. Det store bildet
 
@@ -226,5 +226,5 @@ Sikkerhetsreglene (alle testet i `DemoDatabaseSeederTests` og `DemoChargingSeedT
 ## 16. Hva som mangler (ærlig status)
 
 - Elbillading: domenelag (M4E-A), lagring (M4E-B) og sider (M4E-C) finnes med tester. Demodata (M4E-D) finnes med et komplett ladeanlegg.
-- Backup/gjenoppretting og pakking for kjøring uten .NET SDK (M5) er ikke laget, selv om det er et krav for v1.0.
+- Backup, gjenoppretting og installasjonsfil finnes (M5 og M8), men er ikke prøvd på en ren maskin. Møteadministrasjonen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 - Ingen endringshistorikk: `UpdatedAt` viser bare *når*, ikke *hva* som ble endret.

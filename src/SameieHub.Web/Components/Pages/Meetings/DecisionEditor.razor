@@ -1,0 +1,87 @@
+<div class="border rounded p-3 my-2" data-testid="decision-editor">
+    <label for="@($"proposal-{_key}")" class="form-label">Forslag eller vedtak</label>
+    <textarea id="@($"proposal-{_key}")" class="form-control proposal" rows="2" maxlength="@MeetingDecision.MaxProposalLength" @bind="_proposal"></textarea>
+    <div class="row g-2 mt-1">
+        <div class="col-md-3">
+            <label for="@($"result-{_key}")" class="form-label">Resultat</label>
+            <select id="@($"result-{_key}")" class="form-select result" @bind="_result">
+                @foreach (var result in Enum.GetValues<DecisionResult>())
+                {
+                    <option value="@result">@MeetingText.ResultText(result)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="@($"for-{_key}")" class="form-label">Stemmer for</label>
+            <input id="@($"for-{_key}")" type="number" min="0" class="form-control votes-for" @bind="_votesFor" />
+        </div>
+        <div class="col-md-3">
+            <label for="@($"against-{_key}")" class="form-label">Mot</label>
+            <input id="@($"against-{_key}")" type="number" min="0" class="form-control votes-against" @bind="_votesAgainst" />
+        </div>
+        <div class="col-md-3">
+            <label for="@($"abstained-{_key}")" class="form-label">Avholdende</label>
+            <input id="@($"abstained-{_key}")" type="number" min="0" class="form-control votes-abstained" @bind="_votesAbstained" />
+        </div>
+    </div>
+    <label for="@($"case-{_key}")" class="form-label mt-2">Styresak (valgfritt)</label>
+    <select id="@($"case-{_key}")" class="form-select decision-case" @bind="_boardCaseId">
+        <option value="">Selvstendig vedtak</option>
+        @foreach (var boardCase in BoardCases)
+        {
+            <option value="@boardCase.Id">@boardCase.Title</option>
+        }
+    </select>
+    <div class="form-actions mt-2">
+        <button type="button" class="btn btn-primary btn-sm save-decision" @onclick="SaveAsync">@SaveText</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OnCancel">Avbryt</button>
+    </div>
+</div>
+
+@code {
+    private readonly string _key = Guid.NewGuid().ToString("N")[..8];
+    private string _proposal = string.Empty;
+    private DecisionResult _result = DecisionResult.NotDecided;
+    private int? _votesFor;
+    private int? _votesAgainst;
+    private int? _votesAbstained;
+    private string _boardCaseId = string.Empty;
+
+    [Parameter, EditorRequired]
+    public MeetingDecisionDetails Initial { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<BoardCase> BoardCases { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string SaveText { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Func<MeetingDecisionDetails, Task<bool>> OnSave { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _proposal = Initial.Proposal;
+        _result = Initial.Result;
+        _votesFor = Initial.VotesFor;
+        _votesAgainst = Initial.VotesAgainst;
+        _votesAbstained = Initial.VotesAbstained;
+        _boardCaseId = Initial.BoardCaseId?.ToString() ?? string.Empty;
+    }
+
+    private async Task SaveAsync()
+    {
+        await OnSave(new MeetingDecisionDetails
+        {
+            Proposal = _proposal,
+            Result = _result,
+            VotesFor = _votesFor,
+            VotesAgainst = _votesAgainst,
+            VotesAbstained = _votesAbstained,
+            BoardCaseId = int.TryParse(_boardCaseId, out var id) ? id : null
+        });
+    }
+}

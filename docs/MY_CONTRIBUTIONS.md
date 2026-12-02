@@ -2,583 +2,237 @@
 
 ## Om dokumentet
 
-Dette dokumentet beskriver min rolle i planleggingen, utviklingen og kvalitetssikringen av SameieHub, et administrasjonssystem for små norske sameier.
+Her beskriver jeg hva jeg har gjort i planleggingen, utviklingen og kvalitetssikringen av SameieHub, et administrasjonsprogram for små norske sameier. Status gjelder 1. desember 2026.
 
-SameieHub er utviklet som en del av C#/.NET-opplæringen min hos Kodehode. Samtidig ønsker jeg å lage et system som er praktisk anvendelig, kan videreutvikles og fungerer som et porteføljeprosjekt.
+Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige. Tekniske valg har jeg tatt med råd og støtte fra AI, og AI har stått for det meste av implementeringen.
 
-Prosjektet er utviklet ved hjelp av AI-assistert programmering. Jeg har brukt ChatGPT som teknisk sparringspartner og Claude Code som implementeringsagent.
+**Claude Code har skrevet det meste av C#-koden. Mitt eget kodearbeid er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`** (commit `73240b1`), som jeg arbeidet med i Visual Studio med kodeeksempler og veiledning fra ChatGPT.
 
-**Jeg har ikke personlig skrevet den ferdige applikasjonens C#-kode.** Min rolle har vært å arbeide med produktidé, behov, funksjonelle krav, teknologivalg, arkitekturvurderinger, prioriteringer, beslutninger og evaluering av leveranser.
-
-Dette skillet er viktig. Målet er ikke å fremstille AI-generert kode som manuelt skrevet, men å synliggjøre arbeidet som ligger bak planleggingen og styringen av et programvareprosjekt.
-
-Dokumentet bygger på prosjektets dokumentasjon, Git-historikk og beslutninger fra utviklingssamtalene. Personlige læringsresultater må jeg selv kunne forklare og bekrefte.
+Jeg skiller tydelig mellom disse to, fordi AI-generert kode ikke skal fremstå som noe jeg har skrevet selv.
 
 ---
 
 ## 1. Bakgrunnen for SameieHub
 
-Jeg ønsket å utvikle et realistisk program fremfor å begrense meg til en liten øvingsoppgave.
+SameieHub er en del av C#/.NET-opplæringen min hos Kodehode. Jeg ville lage noe realistisk i stedet for en liten øvingsoppgave, og noe jeg kan bygge videre på etterpå.
 
-Utgangspunktet var et lite sameie med fire tomannsboliger og totalt åtte selvstendige boenheter. Et slikt sameie har behov for oversikt over boliger, eiere, styresaker, vedtak, vedlikehold og fellesoppgaver.
+Utgangspunktet er et lite sameie med fire tomannsboliger og åtte selvstendige boenheter. Et slikt sameie trenger oversikt over boliger, eiere, styresaker, møter, vedtak, vedlikehold og elbillading.
 
-Jeg så muligheten til å samle disse funksjonene i ett administrasjonssystem.
+Prosjektet lar meg arbeide med objektorientert C#, arkitektur, relasjonsdatabaser, brukergrensesnitt, validering, testing, Git og AI-assistert utvikling, og med hvordan delene henger sammen.
 
-Dette ga meg et prosjekt som kunne brukes til å lære flere viktige deler av programvareutvikling:
+## 2. Min rolle
 
-- Objektorientert programmering i C#.
-- System- og programvarearkitektur.
-- Relasjonsdatabaser.
-- Brukergrensesnitt.
-- Validering og feilhåndtering.
-- Testing og kvalitetssikring.
-- Versjonskontroll med Git.
-- AI-assistert utvikling.
+- **Kravstiller:** jeg har beskrevet behovene, hva programmet skal gjøre, og hvordan det skal fungere i praksis.
+- **Beslutningstaker:** jeg har prioritert, avgrenset, godkjent milepæler og fletting, og sagt nei til det som ikke skulle med ennå.
+- **Arkitekturansvarlig:** jeg har vurdert og godkjent løsningene, etter forslag og forklaringer fra ChatGPT og Claude Code. Jeg har ikke funnet opp arkitekturmønstrene selv.
+- **Kvalitet:** jeg har satt reglene for arbeidet, krevd bygg, tester og CI, prøvd programmet og bedt om rettelser.
 
-Jeg ønsket samtidig at systemet skulle kunne utvides med mer funksjonalitet senere, uten at vi måtte bygge alt på nytt.
+## 3. Arkitekturen
 
-Prosjektet skulle derfor ikke bare demonstrere enkeltstående C#-funksjoner, men hvordan flere deler av et system arbeider sammen.
+Jeg ønsket en løsning som var forståelig og mulig å videreutvikle. Vi valgte C#, .NET 10, Blazor Interactive Server, Entity Framework Core og SQLite, delt i fire prosjekter:
 
-## 2. Min rolle i prosjektet
+| Prosjekt | Ansvar |
+|---|---|
+| `SameieHub.Domain` | entiteter, forretningsregler, tjenester og repository-kontrakter |
+| `SameieHub.Infrastructure` | lagring i SQLite med EF Core, migreringer og sikkerhetskopi |
+| `SameieHub.Web` | brukergrensesnittet i Blazor og oppstarten |
+| `SameieHub.Tests` | automatiske tester |
 
-Jeg har hatt rollen som prosjekteier og deltatt aktivt i utformingen av løsningen.
+Begrunnelsen er å holde ansvarsområdene adskilt. Reglene skal gjelde uansett hvor i programmet en handling utføres, og de skal kunne testes uten nettleser eller database. En endring ett sted skal i minst mulig grad påvirke resten.
 
-Arbeidet mitt har bestått av å definere hva programmet skal gjøre, beskrive hvordan funksjonene bør fungere, diskutere tekniske løsninger og ta stilling til hvilke forslag som skal gjennomføres.
-
-Jeg har også arbeidet med å dele utviklingen inn i mindre milepæler, slik at hver del kan testes og vurderes før neste del bygges.
-
-Jeg har brukt tre ulike former for arbeid:
-
-### Produktutvikling
-
-Jeg har beskrevet behovene systemet skal dekke, foreslått funksjoner, vurdert brukeropplevelsen og endret kravene når nye behov har blitt tydelige.
-
-### Systemarkitektur og tekniske vurderinger
-
-Jeg har diskutert arkitektur og teknologivalg med ChatGPT, vurdert forslag og godkjent den løsningen som skulle implementeres.
-
-Jeg har ikke utviklet alle de tekniske arkitekturmønstrene selv, men har vært delaktig i beslutningene om hvordan de skal brukes i SameieHub.
-
-### AI-assistert implementering
-
-Claude Code har implementert applikasjonen på grunnlag av spesifiserte oppgaver.
-
-Jeg har fulgt utviklingen gjennom kontrollrapporter, automatiske tester, GitHub Actions, kodegjennomgang med ChatGPT og praktisk utprøving av programmet.
-
-Denne arbeidsformen innebærer at jeg ikke nødvendigvis skriver hver kodelinje selv, men at jeg må forstå hva løsningen skal oppnå, hvordan den er bygget opp, og hvorfor tekniske valg er gjort.
-
----
-
-## 3. Mine bidrag til systemarkitekturen
-
-Arkitekturen har vært en viktig del av prosjektet.
-
-Jeg ønsket en løsning som var forståelig, oversiktlig og mulig å videreutvikle.
-
-Gjennom diskusjoner og vurderinger valgte vi å bygge SameieHub med C#, .NET 10, Blazor Interactive Server, Entity Framework Core og SQLite.
-
-Vi valgte også å organisere løsningen i separate prosjekter.
-
-### Domain
-
-`SameieHub.Domain` inneholder domenemodeller og forretningsregler.
-
-Dette omfatter blant annet regler for gyldige boenheter, styresaker, oppgaver og måleravlesninger.
-
-Jeg har prioritert at slike regler skal være sentralisert og ikke bare eksistere i brukergrensesnittet.
-
-Det gjør at samme regel gjelder uansett hvor i programmet en handling utføres.
-
-### Infrastructure
-
-`SameieHub.Infrastructure` håndterer datalagringen og kommunikasjonen med SQLite gjennom EF Core.
-
-Dette gir et tydelig skille mellom hva programmet skal gjøre, og hvordan informasjonen lagres.
-
-### Web
-
-`SameieHub.Web` inneholder brukergrensesnittet i Blazor.
-
-Dette prosjektet presenterer informasjonen, håndterer brukerhandlinger og bruker tjenestene i domenelaget.
-
-### Tests
-
-`SameieHub.Tests` inneholder automatiserte tester.
-
-Testene dekker blant annet domeneregler, databaseintegrasjon, brukergrensesnitt og sentrale arbeidsflyter.
-
-### Hvorfor jeg støtter denne oppdelingen
-
-Den viktigste begrunnelsen er å holde ulike ansvarsområder adskilt.
-
-Hvis databasekode, validering og brukergrensesnitt blandes i de samme komponentene, blir systemet vanskeligere å forstå, teste og vedlikeholde.
-
-Med dagens oppdeling kan vi teste domeneregler uten å starte applikasjonen eller databasen.
-
-Det blir også enklere å videreutvikle systemet uten at en endring nødvendigvis påvirker alle andre deler.
-
-**Min arkitekturbidragsrolle har vært å vurdere, velge og videreutvikle denne strukturen gjennom samarbeid med AI-verktøyene.** Den konkrete implementasjonen av klassene, grensesnittene og avhengighetene er utført av Claude Code.
+Møtestatusene er et konkret eksempel. Reglene jeg arbeidet med, ligger samlet i `MeetingStatusRules` i domenet, og `Meeting` bruker dem for alle endringer. Det holder derfor ikke å skjule en knapp: et godkjent møte er låst også i selve koden.
 
 Se [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) for en teknisk gjennomgang.
 
----
+## 4. Teknologivalg
 
-## 4. Teknologivalg og vurderinger
+**C# og .NET 10.** Jeg ville bruke det jeg lærer hos Kodehode i et større, sammenhengende program.
 
-### C# og .NET 10
+**Blazor i stedet for et tradisjonelt Windows-program.** Vi vurderte begge. Blazor gir et responsivt grensesnitt i én lokal applikasjon uten separat API. Ulempen er at programmet starter en lokal webserver og vises i nettleseren. Da jeg prøvde demoen, opplevde jeg oppstarten gjennom PowerShell som tungvint, og ba om oppstart med dobbeltklikk. Demoen har nå en egen startfil, og Windows-versjonen har installasjonsprogram og vanlig snarvei.
 
-Jeg ønsket å bruke C#/.NET-kunnskapen fra Kodehode i et større, sammenhengende prosjekt.
+**SQLite og EF Core.** Programmet brukes lokalt og trenger ingen databaseserver, men jeg ville fortsatt ha relasjoner, fremmednøkler og SQL. Lagringen er en sentral del av backend-utvikling, ikke bare noe brukergrensesnittet forholder seg til.
 
-Ved å arbeide med flere moduler får jeg erfaring med hvordan klasser, objekter, grensesnitt, tjenester og databaser brukes i praksis.
+**Lokal applikasjon for én bruker.** Det begrenser kompleksiteten. Flere brukere, deling mellom enheter og ekstern tilgang må tas senere.
 
-### Blazor fremfor et tradisjonelt skrivebordsprogram
+**xUnit, bUnit, integrasjonstester og GitHub Actions.** Jeg har prioritert at hver milepæl skal levere testbar funksjonalitet, ikke bare kode som kompilerer.
 
-Vi diskuterte ulike måter å bygge brukergrensesnittet på, inkludert et tradisjonelt Windows-program.
+Flere detaljer står i [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md).
 
-For den første versjonen valgte vi Blazor Interactive Server.
+## 5. Funksjonene jeg har bestilt og formet
 
-Det gjorde det mulig å lage et responsivt grensesnitt og samtidig holde løsningen som én lokal applikasjon uten separat API.
+**Boenheter.** Separate boenheter i tomannsboliger med adresse, seksjonsnummer, areal og type, opptil to eiere med kontaktopplysninger, merknader, og aktiv eller inaktiv. En boenhet skal kunne bli inaktiv uten at historikken forsvinner.
 
-En ulempe er at applikasjonen foreløpig starter en lokal webserver og åpnes i nettleseren.
+**Styresaker.** Saker med status, prioritet, beskrivelse, vedtak og vedtaksdato, eventuelt knyttet til en boenhet.
 
-Dette ble tydelig da jeg selv skulle starte demoversjonen. Jeg ønsket derfor at en senere Windows-utgave skal kunne åpnes med vanlig dobbeltklikk.
+**Oppgaver og vedlikehold.** Ansvarlig, prioritet, frist, status, fullføring og gjenåpning, og kobling til boenhet og styresak. Slik går veien fra en sak styret har diskutert, til et arbeid som skal utføres.
 
-Dette er et eksempel på hvordan praktisk testing påvirker de videre tekniske kravene.
+**Oversikt.** En startside som raskt viser forfalte og åpne oppgaver, åpne styresaker, kommende saker og status for elbillading.
 
-### SQLite og Entity Framework Core
+**Elbillading, møter, sikkerhetskopi og Windows-versjon** er beskrevet under.
 
-Vi valgte SQLite fordi SameieHub i første omgang skal brukes lokalt.
+**Personvern.** Eiernavn og kontaktopplysninger skal bare ligge i den lokale databasen, aldri i logger, tester, demodata eller commits.
 
-En SQLite-database krever ikke en separat databaseserver, samtidig som den støtter relasjoner, fremmednøkler og SQL.
+## 6. Elbillading: kunnskap om anlegget formet datamodellen
 
-EF Core brukes til å koble C#-objektene til databasen og håndtere migreringer.
+Dette er det tydeligste eksemplet på at mine innspill har endret prosjektet.
 
-Jeg har også vært opptatt av datalagring og SQL som en sentral del av backend-utvikling, ikke bare noe brukergrensesnittet skal forholde seg til.
+I den første demoen sto laderne bare som merknader på boenhetene. Da jeg prøvde programmet, ga det ikke god nok oversikt, og jeg ønsket en egen modul der man kan se om en lader er i bruk, registrere strømforbruk manuelt og se historikk.
 
-### Lokal applikasjon
+Deretter beskrev jeg hvordan anlegget faktisk er bygget: åtte carporter med hver sin lader, én felles hovedmåler, to sikringsskap og fire separate undermålere i hvert skap. Undermålerne er egne fysiske målere, ikke innebygd i ladeboksene.
 
-Første versjon skal være enkel å starte og bruke uten egen serverdrift, skyhosting eller innlogging.
+Det gjorde modulen større enn først planlagt. Programmet må skille mellom akkumulerte målerstander og forbruk i en periode, sammenligne summen av undermålerne med hovedmåleren, og håndtere manglende avlesninger og ulike tidspunkt.
 
-Dette begrenser kompleksiteten i prosjektet.
+Modulen er ferdig: database, brukergrensesnitt, registrering, historikk med korrigering, avstemming og demodata. Jeg har bidratt med behovene og kunnskapen om anlegget. Claude Code har implementert modellen og beregningene.
 
-Samtidig betyr det at tilgang fra flere brukere, deling mellom enheter og ekstern tilgang må vurderes i en senere versjon.
+## 7. Møteadministrasjonen: krav og eget kodearbeid
 
-### Testing og vedlikeholdbarhet
+Jeg stilte kravene: styremøter og årsmøter, agenda, deltakere med fremmøte og stemmerett, referat, flere forslag og vedtak, statusene Planlagt, Gjennomført, Godkjent og Avlyst, kontrollert gjenåpning med bevarte referatversjoner, oppfølgingsoppgaver, og at eksisterende data skulle beholdes. Claude foreslo standardvalg for detaljene, se [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
-Vi valgte å bruke xUnit, bUnit, integrasjonstester med SQLite og GitHub Actions.
+Jeg reserverte en avgrenset del til meg selv: reglene for statusoverganger, vernet mot å redigere godkjente og avlyste møter, og testene for dette. Resultatet er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs` med 44 testtilfeller, blant annet alle 16 kombinasjoner av fra- og til-status. Jeg skrev koden i Visual Studio med kodeeksempler og veiledning fra ChatGPT.
 
-Jeg har prioritert at hver milepæl skal levere testbar funksjonalitet, ikke bare kode som kompilerer.
+På grunn av innleveringsfristen godkjente jeg at Claude Code implementerte resten av modulen, med mine regler brukt direkte og uten at filene mine ble endret.
 
-Mer detaljerte tekniske begrunnelser finnes i [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md).
+Modulen er ferdig på grenen `feature/meeting-management`. Den er ikke flettet til `main` ennå.
 
----
+## 8. Slik organiserte jeg utviklingen
 
-## 5. Mine konkrete funksjonelle bidrag
+Jeg har arbeidet i avgrensede milepæler, slik at hver del kunne testes og vurderes før neste.
 
-En viktig del av arbeidet har vært å beskrive hvordan programmet faktisk skal fungere for et lite sameie.
+| Milepæl | Innhold | Status |
+|---|---|---|
+| M0 | Prosjektgrunnlag, arkitektur og CI | Ferdig |
+| M1 | Boenheter og eiere | Ferdig |
+| M2 | Styresaker og vedtak | Ferdig |
+| M3 | Oppgaver og vedlikehold | Ferdig |
+| M4 | Oversikt (dashboard) | Ferdig |
+| M4D | Fiktiv og isolert demodatabase | Ferdig |
+| M4E | Elbillading i flere faser | Ferdig |
+| M5A–M5C | Sikkerhetskopi og gjenoppretting | Ferdig |
+| M5D | Forenkling og redesign av brukergrensesnittet | Ferdig |
+| M8 | Windows-versjon, tilgangsvern og installasjonsprogram | Ferdig, ikke utgitt |
+| MM | Møteadministrasjon | Ferdig på egen gren |
 
-### Boenheter
+Det faste mønsteret har vært:
 
-Jeg ønsket et boligregister som gjenspeiler hvordan boligene er organisert.
+1. Diskutere behov og alternativer.
+2. Bestemme innhold og avgrensninger.
+3. La Claude Code implementere den avtalte delen.
+4. Gå gjennom rapporten med tester og endringer, noen ganger med ekstra kodekontroll i ChatGPT.
+5. Be om rettelser der det trengs.
+6. Godkjenne neste steg.
 
-Det innebar blant annet:
+## 9. Hvordan jeg har brukt ChatGPT og Claude Code
 
-- Separate boenheter i tomannsboliger.
-- Adresser og seksjonsnummer.
-- Areal og boligtype.
-- Mulighet for to eiere.
-- Kontaktopplysninger.
-- Merknader.
-- Aktive og inaktive boenheter.
+**ChatGPT** har vært sparringspartner og veileder: idéer, teknologistakk og arkitektur, krav, prioriteringer, oppgaver til Claude Code, gjennomgang av rapporter, utvalgte kildefiler og GitHub Actions, og kodeeksempler til statusreglene.
 
-Et viktig poeng var at en boenhet kan bli inaktiv uten at all historikken skal forsvinne.
+**Claude Code** har vært implementeringsagent: C#-klasser, tjenester, repositories, migreringer, Blazor-komponenter, de fleste testene, nettleserkontroller, dokumentasjon, commits og push.
 
-### Styresaker
+Det er jeg som avgjør hvilke problemer vi skal løse, og om et forslag skal gjennomføres. Det krever at jeg forstår kravene og de sentrale valgene godt nok til å vurdere dem.
 
-Jeg ønsket å registrere saker som styret behandler, og å kunne knytte relevante saker til en bestemt boenhet.
-
-Sakene skulle ha status, prioritet, beskrivelse og mulighet for vedtak.
-
-Under utviklingen ble det også lagt til vedtaksdato, slik at informasjon om når et vedtak ble gjort, kunne registreres.
-
-### Oppgaver og vedlikehold
-
-Jeg ønsket at styresaker skulle kunne føre til konkrete oppgaver.
-
-Oppgaver skulle blant annet ha:
-
-- Tittel og beskrivelse.
-- Ansvarlig person.
-- Prioritet.
-- Frist.
-- Status.
-- Mulighet for fullføring og gjenåpning.
-- Kobling til boenhet og/eller styresak.
-
-Dette gjør det mulig å gå fra en sak som er diskutert av styret, til et konkret arbeid som skal utføres.
-
-### Dashboard
-
-Jeg ønsket en startside som samler informasjon fra de ulike modulene.
-
-Målet var å gjøre det raskere å finne åpne saker, oppgaver som haster og kommende frister.
-
-Dashboardet skal være en oversikt, mens detaljerte handlinger skjer i de respektive modulene.
-
----
-
-## 6. Elbillading – et eksempel på mine bidrag til datamodell og systemdesign
-
-Elbillading er et godt eksempel på hvordan mine egne innspill har påvirket prosjektet.
-
-I det faktiske boligoppsettet er det åtte carporter med hver sin elbillader.
-
-I den første demoversjonen lå informasjon om laderne i merknadsfeltet til hver boenhet.
-
-Da jeg startet og prøvde programmet selv, opplevde jeg at dette ikke ga god nok oversikt.
-
-Jeg ønsket derfor en separat modul for elbillading.
-
-### Første behov
-
-Jeg beskrev at hver boenhet burde kunne vise om elbilladeren var i bruk, ikke i bruk eller midlertidig deaktivert.
-
-Jeg ønsket også å kunne registrere strømforbruk manuelt og se historiske verdier.
-
-### Nye krav fra det fysiske anlegget
-
-Etter videre diskusjon presiserte jeg hvordan ladeanlegget faktisk er bygget opp:
-
-- Én felles hovedmåler.
-- To sikringsskap.
-- Fire separate undermålere i hvert skap.
-- Totalt åtte fysiske undermålere.
-- Én undermåler knyttet til hver boenhets lader.
-
-Undermålerne er separate fysiske målere i sikringsskapene, ikke innebygde energimålere i ladeboksene.
-
-Dette var viktig fordi en løsning med åtte uavhengige ladebokser ikke fullt ut representerer det faktiske målesystemet.
-
-### Konsekvensen for programmet
-
-Vi utvidet derfor den opprinnelige planen.
-
-Systemet skal kunne registrere målerstander på hovedmåleren og alle undermålerne.
-
-Deretter skal det beregne forbruket mellom avlesninger og sammenligne summen av undermålerforbruket med hovedmålerforbruket.
-
-Dette krever at vi skiller mellom akkumulerte målerstander og faktisk forbruk i en periode.
-
-Vi må også håndtere manglende avlesninger og ulike tidspunkt.
-
-Eksemplet viser hvordan domenekunnskap og praktiske krav kan påvirke en teknisk modell.
-
-**Jeg har bidratt med behovsbeskrivelsen, kunnskap om det fysiske anlegget og videreutvikling av kravene.** Selve domenemodellen og beregningskoden er implementert av Claude Code.
-
-Ved dokumentasjonens opprinnelige ferdigstillelse var bare domenelaget for elbillading (M4E-A) implementert. Database, brukergrensesnitt og demodata gjenstår i denne statusbeskrivelsen.
-
----
-
-## 7. Hvordan jeg organiserte utviklingen
-
-Jeg har valgt en milepælsbasert arbeidsform.
-
-Hensikten har vært å utvikle én avgrenset del av systemet om gangen og kontrollere den før vi fortsetter.
-
-| Milepæl | Innhold |
-|---|---|
-| M0 | Prosjektgrunnlag, arkitektur og utviklingsmiljø |
-| M1 | Boenheter og eiere |
-| M2 | Styresaker og vedtak |
-| M3 | Oppgaver og vedlikehold |
-| M4 | Dashboard |
-| M4D | Realistisk og isolert demodatabase |
-| M4E | Elbillading, delt i mindre tekniske faser |
-| M5 | Planlagt backup, gjenoppretting og Windows-distribusjon |
-
-Arbeidsprosessen har fulgt et fast mønster:
-
-1. Diskutere behov og tekniske alternativer.
-2. Bestemme hva milepælen skal inneholde.
-3. Utforme konkrete krav og avgrensninger.
-4. La Claude Code implementere den avtalte delen.
-5. Motta kontrollrapport med testresultater og endringer.
-6. Gjennomgå resultatene, eventuelt med uavhengig kodekontroll i ChatGPT.
-7. Be om rettelser der det er nødvendig.
-8. Godkjenne videre utvikling.
-
-Dette har gjort utviklingen mer oversiktlig og redusert risikoen for at mange forskjellige endringer blandes sammen.
-
----
-
-## 8. Hvordan jeg bruker ChatGPT og Claude Code
-
-AI-verktøyene har hatt forskjellige oppgaver i prosjektet.
-
-### ChatGPT – planlegging og teknisk sparring
-
-Jeg bruker ChatGPT til å diskutere idéer, funksjonalitet og tekniske løsningsalternativer.
-
-Dette inkluderer blant annet:
-
-- Diskusjoner om teknologistakk og arkitektur.
-- Utforming av funksjonskrav.
-- Vurdering av hva som bør prioriteres.
-- Planlegging av milepæler.
-- Utarbeidelse av detaljerte oppgaver til Claude Code.
-- Gjennomgang av rapporter.
-- Kontroll av utvalgte kildefiler og GitHub Actions.
-- Vurdering av feil, forbedringer og videreutvikling.
-
-ChatGPT har også bidratt med tekniske anbefalinger som jeg har vurdert og tatt stilling til.
-
-### Claude Code – implementering
-
-Claude Code har hatt ansvaret for å skrive og endre applikasjonskoden.
-
-Agenten har blant annet:
-
-- Opprettet C#-klasser og grensesnitt.
-- Implementert tjenester.
-- Laget repositories og EF Core-migreringer.
-- Utviklet Blazor-komponenter.
-- Skrevet automatiserte tester.
-- Gjennomført nettlesertester.
-- Oppdatert dokumentasjon.
-- Opprettet commits og pushet endringene til GitHub.
-
-Agenten har arbeidet innenfor avgrensede milepæler og stoppet for godkjenning før neste del.
-
-### Min rolle mellom verktøyene
-
-Det er jeg som vurderer hvilke problemer vi skal løse, hvilke funksjoner som er ønskelige, og om vi skal fortsette med en foreslått løsning.
-
-Jeg bruker dermed AI-verktøyene i en arbeidsprosess hvor planlegging, vurdering og implementering er skilt fra hverandre.
-
-Denne arbeidsformen stiller også krav til min egen tekniske forståelse. Jeg må kunne vurdere om kravene er riktige, forstå sentrale arkitekturvalg og kunne forklare hvordan systemet fungerer.
-
----
-
-## 9. Kvalitetssikring og testing
-
-Jeg har ønsket at prosjektet skal utvikles med kontinuerlig kvalitetssikring.
+## 10. Kvalitetssikring og testing
 
 ### Automatiske tester
 
-Claude Code har skrevet enhetstester, integrasjonstester og tester for brukergrensesnittet.
+Ved den siste sluttkontrollen på møtegrenen bestod **1847 automatiske tester**, og **93 av 93 kontroller av Windows-pakken**. Testene dekker domeneregler, lagring mot SQLite, brukergrensesnitt, oppstart og arkitektur, og GitHub Actions kjører dem ved endringer.
 
-Disse brukes til å kontrollere domeneregler, lagring, validering, relasjoner og brukerhandlinger.
+Claude Code har skrevet de fleste testene og kjørt sluttkontrollen. Mine egne tester er de 44 testtilfellene for møtestatusene.
 
-GitHub Actions kjører testene automatisk etter endringer.
+### Krav til kontroll
 
-Ved dokumentasjonens opprinnelige ferdigstillelse bestod 1040 automatiske tester.
+Jeg har krevd at det skilles mellom hva som er testet automatisk, prøvd for hånd og ikke testet. Tester og demo skal bruke isolerte databaser med fiktive data, ikke den ordinære databasen. Ingenting flettes eller utgis uten at jeg har godkjent det.
 
-Dette er ikke det samme som at jeg personlig har skrevet eller gjennomført alle testene.
+### Ekstra kodegjennomgang
 
-### Kodegjennomgang
+Etter M4D lot jeg ChatGPT gå gjennom demodatabasen. Den fant svakheter i kontrollen av databasebanen og av om demodataene var komplette. Jeg prioriterte rettelsene før vi gikk videre, og Claude Code implementerte dem med tester. Slik stolte jeg ikke bare på implementeringsagentens egen rapport.
 
-Jeg har brukt ChatGPT til å gjennomgå utvalgte deler av kildekoden direkte fra GitHub.
+### Egen utprøving
 
-Et konkret eksempel var gjennomgangen av demodatabasen etter M4D.
+Jeg har startet demoen på min egen PC. Der oppdaget jeg at ladeinformasjonen ga dårlig oversikt, og at oppstarten var tungvint. I møtedelen har jeg prøvd å opprette et møte og agendapunkter, endre en agendatittel og flytte punkter. Jeg har også selv testet sikkerhetskopiering og gjenoppretting i en vanlig nettleser, og det fungerte.
 
-ChatGPT identifiserte svakheter knyttet til kontroll av databasebane og verifisering av komplett demo-seeding.
+### Ikke kontrollert ennå
 
-Jeg valgte å prioritere rettelsene før videre utvikling.
+Windows-versjonen er ikke prøvd på en ren maskin eller av andre brukere, installasjonsfilen er ikke signert, og databasen er ikke kryptert.
 
-Claude Code implementerte deretter forbedringene og tilhørende tester.
+## 11. Eksempler på hvordan mine valg har påvirket løsningen
 
-Dette viser hvordan jeg har brukt et ekstra kontrollledd fremfor å basere meg utelukkende på implementeringsagentens egen rapport.
+| Mitt valg eller innspill | Resultat |
+|---|---|
+| Et sameie kan ha to eiere per boenhet | Boenhetsmodellen støtter to eiere med egne kontaktopplysninger |
+| Modulene skal henge sammen | Man ser oppgavene til en styresak eller boenhet, og møtene til en styresak |
+| Jeg ville se programmet med realistiske data | Et fiktivt sameie med åtte boenheter, tolv styresaker, tjue oppgaver og ladeanlegg, atskilt fra den ordinære databasen |
+| Svakheter i demo-seedingen skulle rettes først | Strengere kontroller før videre utvikling |
+| Laderne trengte en egen modul | Egen modul med hovedmåler, undermålere og avstemming |
+| Data skal kunne reddes | Sikkerhetskopi og gjenoppretting ble et krav før versjon 1.0 |
+| Programmet skal kunne brukes uten utviklerverktøy | Selvstendig Windows-versjon med installasjonsprogram |
+| Godkjente referater skal ikke endres i det stille | Låsing, kontrollert gjenåpning og bevarte referatversjoner |
+| Sesjonsvernet skulle prioriteres i sluttkontrollen | En åpen side kan ikke lenger endre data etter at sesjonen er utløpt |
 
-### Praktisk testing
+Prosjektet var ikke ferdig bestemt fra starten. Flere krav kom etter diskusjoner og praktisk bruk.
 
-Jeg har startet demoversjonen lokalt på min egen PC.
+## 12. Hva jeg arbeider med å lære
 
-Under denne gjennomgangen opplevde jeg blant annet at enkelte funksjoner manglet tilstrekkelig oversikt.
+Jeg ønsker mer enn å få en AI-agent til å produsere kode. Jeg arbeider med å kunne forklare:
 
-Det førte til ønsket om en separat elbillademodul.
-
-Jeg oppdaget også at oppstarten gjennom PowerShell var mindre brukervennlig enn ønsket, og at programmet burde kunne startes enklere i en ferdig Windows-versjon.
-
-Den praktiske gjennomgangen har derfor ikke bare handlet om hvorvidt programmet kjører, men også hvordan det oppleves for brukeren.
-
----
-
-## 10. Hvordan prosjektet har utviklet seg gjennom egne vurderinger
-
-Prosjektets funksjonalitet har ikke vært fullstendig bestemt fra starten.
-
-Flere krav har kommet frem etter diskusjoner og praktisk bruk.
-
-### Eksempel 1: To eiere
-
-En første versjon av et boligregister kan være enkel, men et faktisk sameie kan ha flere eiere per boenhet.
-
-Derfor ønsket jeg at boenhetsmodellen skulle støtte to eiere med egne kontaktopplysninger.
-
-### Eksempel 2: Koblinger mellom modulene
-
-Styresaker, oppgaver og boenheter skal ikke være tre helt separate registre.
-
-Jeg ønsket at det skulle være mulig å se hvilke oppgaver som hører til en styresak eller en boenhet.
-
-### Eksempel 3: Fiktiv demodatabase
-
-Jeg ønsket å fylle programmet med realistiske eksempeldata for å få bedre oversikt over hvordan funksjonene brukes.
-
-Derfor ble det opprettet et fiktivt sameie med åtte boenheter, tolv styresaker og tjue oppgaver.
-
-Demoen er isolert fra den ordinære databasen.
-
-### Eksempel 4: Sikkerhet ved demo-seeding
-
-Under kontroll ble det oppdaget at demo-seeding burde ha strengere begrensninger.
-
-Jeg valgte å få dette rettet før vi fortsatte.
-
-### Eksempel 5: Elbillading
-
-Etter å ha testet demoen mente jeg at elbillading fortjente en egen modul.
-
-Det praktiske måleroppsettet førte til at denne funksjonen ble mer omfattende enn først planlagt.
-
-Disse eksemplene viser at prosjektet utvikles gjennom behov, vurderinger, tilbakemeldinger og nye beslutninger.
-
----
-
-## 11. Hva jeg arbeider med å lære
-
-Jeg ønsker at dette prosjektet skal gi mer enn erfaring med å få en AI-agent til å produsere kode.
-
-Jeg arbeider med å forstå hvordan programvaren er bygget opp, og hvorfor de forskjellige delene finnes.
-
-Viktige tema jeg ønsker å kunne forklare er:
-
-- Forskjellen mellom en klasse og et interface.
-- Hvordan objekter og properties brukes i C#.
+- Forskjellen mellom en klasse og et interface, og hvordan objekter og properties brukes.
 - Hvorfor `private set` kan beskytte domenemodeller.
 - Hvordan `async` og `await` fungerer.
-- Hvordan Dependency Injection kobler sammen tjenester.
-- Hvorfor vi bruker repositories.
-- Hvordan EF Core mapper objekter til SQLite.
-- Hvordan fremmednøkler beskytter relasjoner.
-- Hvorfor databasekontekster bør ha riktig levetid.
-- Hvordan validering og feilhåndtering fungerer.
-- Hvordan enhetstester og integrasjonstester skiller seg.
+- Hvordan Dependency Injection kobler sammen tjenester, og hvorfor vi bruker repositories.
+- Hvordan EF Core mapper objekter til SQLite, og hvordan fremmednøkler beskytter relasjoner.
+- Hvorfor en databasekontekst bør ha riktig levetid.
+- Validering, feilhåndtering, enhetstester og integrasjonstester.
 - Hvordan UTC og norsk kalenderdato håndteres.
-- Hvordan en endring beveger seg gjennom hele systemet.
 
-Jeg ser også at arkitekturforståelse og evnen til å lese kode blir viktig når AI brukes til implementering.
+Målet er å kunne følge en funksjon fra brukergrensesnittet, gjennom reglene til databasen, og begrunne hvorfor vi valgte den løsningen.
 
-Målet mitt er å kunne forklare en funksjon fra brukergrensesnittet, gjennom domenelogikken og videre til databasen.
+**Dette er læringsmål, ikke en påstand om at jeg behersker alt fullt ut.**
 
-Jeg ønsker også å kunne begrunne hvorfor vi valgte én løsning fremfor et alternativ.
+## 13. Mitt syn på AI-assistert utvikling
 
-**Dette er læringsmål og områder jeg arbeider med, ikke en påstand om at jeg allerede behersker alt fullt ut.**
+AI kan bidra med kode, tester, dokumentasjon og feilsøking, men resultatet avhenger av tydelige krav, gode beslutninger og kvalitetssikring. Derfor mener jeg det er relevant å lære både programmering og hvordan AI brukes i en profesjonell utviklingsprosess.
 
----
+AI erstatter ikke behovet for å forstå koden. Når en AI-agent gjør en feil, må noen kunne oppdage den, forstå konsekvensen og vurdere rettingen.
 
-## 12. Min forståelse av AI-assistert utvikling
+## 14. Hva jeg ville gjort annerledes
 
-Jeg ser på AI-agenter som en viktig del av moderne programvareutvikling.
+- Satt av mer tid underveis til å sette meg inn i koden. Det går raskt å få ny funksjonalitet, men forståelsen må bygges i eget tempo.
+- Skrevet en del av koden selv tidligere, slik jeg gjorde med møtestatusene.
+- Prøvd programmet for hånd oftere, ikke bare etter flere milepæler.
+- Vurdert brukervennlighet tidlig. Oppstarten av demoen viste at noe kan virke teknisk uten å være enkelt for en vanlig bruker.
 
-AI kan bidra med kode, tester, dokumentasjon og feilsøking, men resultatet er fortsatt avhengig av tydelige krav, fornuftige tekniske beslutninger og kvalitetssikring.
+## 15. Videreutvikling
 
-Jeg mener derfor det er relevant å lære både programmering og hvordan AI-verktøy kan brukes i en profesjonell utviklingsprosess.
+Ingenting av dette er laget ennå:
 
-For meg har SameieHub vært en mulighet til å arbeide med begge deler.
+- Velge møtedeltakere fra registrerte seksjoner, med seksjonsnummer og eventuelt representantens navn.
+- Møter på oversikten og utskrift av referat.
+- Strømavregning og import av fakturaer.
+- Synkronisering med appen Ladeavlesning.
+- Prøvedrift hos Rinddalen Sameie fra januar 2027.
+- Brukersystem, nettside eller PWA og én sentral datakilde.
+- På sikt flere sameier.
 
-Jeg har valgt å la Claude Code håndtere implementasjonen, samtidig som jeg bruker prosjektet til å utvikle min forståelse av C#, arkitektur, datamodellering og systemutvikling.
+Før en prøvedrift med virkelige personopplysninger må blant annet test på ren maskin, kryptering, signering og ansvaret for opplysningene avklares. Se [ROADMAP.md](ROADMAP.md).
 
-Jeg mener dette er en relevant arbeidsmetode, men den erstatter ikke behovet for å forstå kildekoden.
+## 16. Oppsummering
 
-Hvis en AI-agent gjør en feil, er det viktig å kunne oppdage den, forstå konsekvensene og vurdere hvordan den skal rettes.
+SameieHub er et AI-assistert utviklingsprosjekt der jeg har vært kravstiller, beslutningstaker og arkitekturansvarlig. Mine viktigste bidrag er:
 
-Jeg ønsker derfor å kunne stå inne for de tekniske løsningene som brukes i prosjektet, selv om jeg ikke har skrevet hver enkelt linje selv.
+1. Produktidéen, behovene og kravene.
+2. Kunnskapen om hvordan et lite sameie og ladeanlegget faktisk fungerer.
+3. Prioriteringer, avgrensninger og designbeslutninger.
+4. Vurdering og godkjenning av arkitektur og teknologivalg, med AI-støtte.
+5. Styring av milepæler, GitHub og kvalitetskontroll.
+6. Egen utprøving og tilbakemeldinger.
+7. Eget kodearbeid i `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs` (commit `73240b1`), med kodeeksempler og veiledning fra ChatGPT.
 
----
+Claude Code har skrevet resten av implementasjonen. For meg er SameieHub både et program som kan brukes videre, og en læringsprosess i C#, arkitektur og AI-assistert utvikling.
 
-## 13. Hva jeg ville gjort annerledes
+## 17. Videre lesing
 
-Prosjektet har også vist noen svakheter ved arbeidsmåten.
-
-Det har vært mulig å utvikle funksjonalitet raskt, men det betyr at jeg må sette av egen tid til å sette meg grundigere inn i koden.
-
-Jeg ønsker derfor å bruke den tekniske dokumentasjonen til å gå gjennom prosjektets viktigste klasser, metoder og dataflyter.
-
-Jeg vil også prioritere mer praktisk testing underveis, ikke bare etter at flere milepæler er fullført.
-
-En annen erfaring er at brukervennlighet bør vurderes tidlig. Oppstarten av demoversjonen viste at en teknisk fungerende løsning ikke nødvendigvis er den enkleste løsningen for en vanlig bruker.
-
-Dette er forhold jeg ønsker å ta med meg videre.
-
----
-
-## 14. Videreutvikling
-
-SameieHub er planlagt videreutviklet med:
-
-### Elbillading
-
-Fullføre database, brukergrensesnitt, måleravlesninger og avstemming mellom hovedmåler og undermålere.
-
-### Sikkerhetskopiering og gjenoppretting
-
-Sørge for at registrerte data kan sikkerhetskopieres og gjenopprettes trygt.
-
-### Windows-distribusjon
-
-Lage en selvstendig versjon som kan startes uten utviklerverktøy.
-
-### Mulige senere funksjoner
-
-- Dokumentarkiv for sameiet.
-- Mer omfattende møteadministrasjon.
-- Administrasjon av carporter.
-- Automatisk innhenting av målerstander.
-- Strømpriser og eventuell kostnadsfordeling.
-- Mer detaljert historikk.
-- Mulighet for flere brukere og ekstern tilgang.
-
-Disse funksjonene er mulige videreutviklinger og er ikke nødvendigvis en del av den første ferdige versjonen.
-
----
-
-## 15. Oppsummering av mine bidrag
-
-SameieHub er et AI-assistert utviklingsprosjekt der min rolle har vært å bidra til å planlegge, forme og styre utviklingen.
-
-Mine viktigste bidrag er:
-
-1. Utforming og videreutvikling av produktidéen.
-2. Identifisering av behov og funksjonelle krav.
-3. Vurdering og godkjenning av systemarkitektur og teknologivalg.
-4. Bidrag til datamodellering gjennom kunnskap om det faktiske bruksområdet.
-5. Prioritering av funksjoner og avgrensning av prosjektet.
-6. Planlegging og oppfølging av milepæler.
-7. Bruk av AI-agenter til implementering og kontroll.
-8. Vurdering av testresultater og kvalitet.
-9. Praktisk utprøving og tilbakemeldinger på brukeropplevelsen.
-10. Arbeid med å forstå og kunne forklare koden og arkitekturen.
-
-Jeg ønsker å være tydelig på at AI-agenten har skrevet implementasjonen. Samtidig mener jeg det er viktig å synliggjøre arbeidet med å definere, vurdere og videreutvikle selve systemet.
-
-SameieHub representerer derfor både et praktisk programvareprosjekt og en læringsprosess innen C#, systemarkitektur og AI-assistert utvikling.
-
----
-
-## 16. Dokumentasjon og videre lesing
-
-For en mer teknisk gjennomgang av prosjektet:
-
-- [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) – Prosjektstruktur, mapper og filer.
-- [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) – Hvordan arkitekturen fungerer.
-- [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) – Gjennomgang av sentral C#-kode.
-- [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) – Teknologivalg og arkitekturbeslutninger.
-- [REQUIREMENTS.md](REQUIREMENTS.md) – Krav og funksjonelle avgrensninger.
-- [TESTING.md](TESTING.md) – Teststrategi.
-- [DEMO.md](DEMO.md) – Demonstrasjonsdatabase.
-- [PRESENTATION_GUIDE.md](PRESENTATION_GUIDE.md) – Presentasjonsforberedelser og kontrollspørsmål.
-
-Den tekniske dokumentasjonen bør leses sammen med kildekoden for å forstå både arkitekturen og implementasjonen.
-
-**Merk:** Beskrivelsen er et personlig prosjektutkast. Før den brukes i endelig innlevering, bør jeg kontrollere at alle formuleringene samsvarer med mine egne erfaringer og det jeg faktisk kan forklare.
+- [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md): den korte versjonen av min rolle.
+- [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) og [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md): hvordan programmet er bygget opp.
+- [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md): sentral C#-kode.
+- [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md): valg og alternativer.
+- [REQUIREMENTS.md](REQUIREMENTS.md) og [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md): krav.
+- [TESTING.md](TESTING.md): teststrategi og sluttkontroll.
+- [PRESENTATION_GUIDE.md](PRESENTATION_GUIDE.md) og [DEMO.md](DEMO.md): presentasjon og demo.

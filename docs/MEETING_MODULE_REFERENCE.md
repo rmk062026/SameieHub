@@ -1,5 +1,7 @@
 # Møtemodulen: referanse til eksisterende kode
 
+> **Historisk (1. desember 2026):** skrevet som forberedelse før møtemodulen ble implementert. Den ferdige løsningen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+
 En oversikt over filene i SameieHub som studenten og veilederen skal bruke som forbilder. Alt er lest fra koden slik den er på commit `eb1e1f1`. Stiene er relative til rotmappen. **Ingen møtekode finnes ennå.**
 
 Beste hovedforbilde: **Styresaker (`BoardCase`)** for en enkel entitet med status og regler. **Oppgaver (`TaskItem`)** for koblinger til flere andre ting. **Elbillading** for flere entiteter som må lagres samlet.

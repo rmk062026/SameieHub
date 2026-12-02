@@ -2,15 +2,15 @@
 
 Status per kriterium: **Bestått**, **Ikke bestått** eller **Ikke testet**. «Bestått» betyr at det er kjørt og dokumentert (hvor står i kolonnen «Bevis»). Det som ikke er prøvd, står som «Ikke testet», uansett hvor sannsynlig det er at det virker. Sjekklisten oppdateres når noe prøves.
 
-Sist oppdatert etter akseptansekontrollen (se [WINDOWS_ACCEPTANCE_REPORT.md](WINDOWS_ACCEPTANCE_REPORT.md)); opprinnelig M8-6 (versjon `0.8.x`, utviklingsmaskin med Windows 11 Pro, vanlig (ikke forhøyet) økt, .NET installert).
+Sist oppdatert 2. desember 2026 (sesjonsrettingen ført inn i konklusjonen). Forrige hovedrunde var akseptansekontrollen (se [WINDOWS_ACCEPTANCE_REPORT.md](WINDOWS_ACCEPTANCE_REPORT.md)); opprinnelig M8-6 (versjon `0.8.x`, utviklingsmaskin med Windows 11 Pro, vanlig (ikke forhøyet) økt, .NET installert).
 
 ## Konklusjon
 
 | Nivå | Vurdering | Hvorfor |
 |---|---|---|
 | **Klar for intern testing** | **Ja** | Alle kriterier under «Bygging og tester», «Installasjon» og «Sikkerhet» er bestått. Brukes med fiktive data. |
-| **Klar for begrenset distribusjon** (noen få kjente brukere) | **Nei, ikke ennå** | Åpne akseptansekriterier: ren maskin uten .NET, en annen Windows-bruker, Firefox, at en ekte bruker har prøvd veiledningen, og en rettelse av sesjonsproblemet (anbefalt). |
-| **Klar for offentlig distribusjon** | **Nei** | I tillegg: signert installasjonsfil (SmartScreen), kryptert eller på annen måte beskyttet database, kontroll av tilgjengelighet med skjermleser, bindingen mellom tilgang og åpen forbindelse (se «Ikke bestått»), og en hel runde med brukertest. |
+| **Klar for begrenset distribusjon** (noen få kjente brukere) | **Nei, ikke ennå** | Åpne akseptansekriterier: ren maskin uten .NET, en annen Windows-bruker, Firefox, at en ekte bruker har prøvd veiledningen. Sesjonsproblemet er rettet 1. desember 2026 (se «Sikkerhet»), men rettingen er ikke prøvd i Edge eller med flere faner. |
+| **Klar for offentlig distribusjon** | **Nei** | I tillegg: signert installasjonsfil (SmartScreen), kryptert eller på annen måte beskyttet database, kontroll av tilgjengelighet med skjermleser og en hel runde med brukertest. |
 
 Windows-distribusjonen er **ikke ferdig verifisert**. Den er ferdig bygget og testet så langt miljøet tillater.
 
@@ -18,7 +18,7 @@ Windows-distribusjonen er **ikke ferdig verifisert**. Den er ferdig bygget og te
 
 | Kriterium | Status | Bevis |
 |---|---|---|
-| `dotnet build` uten advarsler, alle automatiske tester | Bestått | 1733 tester, 0 advarsler (se `TESTING.md`) |
+| `dotnet build` uten advarsler, alle automatiske tester | Bestått | 1847 tester på møtegrenen, 0 advarsler |
 | Self-contained `win-x64`-publisering uten trimming og uten testkroker | Bestått | `Build-Release.ps1` stopper hvis testkroker finnes eller programmet ikke er merket som publisert Windows-bygg |
 | Røyktest av programmet (tilgang, kode, cookie, andre start, omstart, avslutning) | Bestått | `Test-WindowsPackage.ps1`, 93 kontroller, lokalt og i CI |
 | Installasjonsfil, zip, SHA-256 og utgivelsesnotater | Bestått | `Build-Release.ps1`; kontrollsummene kontrolleres i `Release build` |
@@ -58,7 +58,7 @@ Windows-distribusjonen er **ikke ferdig verifisert**. Den er ferdig bygget og te
 | Ingen hemmeligheter eller personopplysninger i logger | Bestått | `SafeLogging`-tester, røyktesten, `DatabaseUpgraderTests` |
 | Ingen web-handling kan stoppe programmet uten gyldig sesjon | Bestått | `ShutdownAccessTests`, `ShutdownServiceTests` |
 | Avslutning avvises etter at alle sesjoner er utløpt (rettet i M8-6) | Bestått | `ShutdownServiceTests`, `ShutdownAccessTests`, `AccessSessionTests` |
-| En allerede åpen side mister tilgangen når sesjonen utløper | **Ikke bestått** (kjent, ikke løst) | Sesjonen kontrolleres bare når forbindelsen opprettes. «Avslutt» kontrollerer bare at en vilkårlig sesjon er gyldig. Utredet i `WINDOWS_ACCEPTANCE_REPORT.md`, punkt 3 (anbefaling: sesjons-id i kretsens identitet og en `CircuitHandler`). Ikke implementert. |
+| En allerede åpen side mister tilgangen når sesjonen utløper | Bestått (rettet 1. desember 2026) | `SessionCircuitHandlerTests` og en nettleserprøve med kort sesjonstid. Ikke prøvd i Edge eller med flere faner. Innhold som allerede vises, blir stående til neste handling. |
 | Databasen er kryptert | **Ikke bestått** (ikke et krav i v1.0) | Beskrevet i brukerveiledningen |
 | Installasjonsfilen er signert | **Ikke bestått** (ingen sertifikat) | Veiledningen forklarer det og kontroll av SHA-256 |
 

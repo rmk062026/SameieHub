@@ -1,0 +1,343 @@
+@page "/moter/{Id:int}"
+@inject MeetingService MeetingService
+@inject BoardCaseService BoardCaseService
+@inject TaskItemService TaskService
+@inject NavigationManager Navigation
+@inject ILogger<MeetingDetail> Logger
+
+<PageTitle>@(_content?.Meeting.Title ?? "Møte") – SameieHub</PageTitle>
+
+@if (_isLoading)
+{
+    <PageHeader Title="Møte" BackHref="/moter" BackText="Møter" />
+    <div class="surface-card" role="status">Laster møtet …</div>
+}
+else if (_loadError != null)
+{
+    <PageHeader Title="Møte" BackHref="/moter" BackText="Møter" />
+    <div class="alert alert-danger" role="alert">
+        <p>@_loadError</p>
+        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="LoadAsync">Prøv igjen</button>
+    </div>
+}
+else if (_content == null)
+{
+    <PageHeader Title="Møte" BackHref="/moter" BackText="Møter" />
+    <div class="surface-card empty-state"><h2>Fant ikke møtet</h2><a class="btn btn-primary" href="/moter">Tilbake til møter</a></div>
+}
+else
+{
+    var meeting = _content.Meeting;
+
+    <PageHeader Title="@meeting.Title" BackHref="/moter" BackText="Møter" ShowMoreActions="@(meeting.Status is MeetingStatus.Planned or MeetingStatus.Held)">
+        <ChildContent>
+            @if (meeting.CanBeEdited)
+            {
+                <a class="btn btn-outline-secondary" href="/moter/@meeting.Id/rediger">Rediger</a>
+            }
+        </ChildContent>
+        <PrimaryAction>
+            @switch (meeting.Status)
+            {
+                case MeetingStatus.Planned:
+                    <button type="button" class="btn btn-primary" data-testid="main-action" disabled="@_isBusy" @onclick="() => SetStatusAsync(MeetingStatus.Held)">Marker som gjennomført</button>
+                    break;
+                case MeetingStatus.Held:
+                    <button type="button" class="btn btn-primary" data-testid="main-action" disabled="@_isBusy" @onclick="() => SetStatusAsync(MeetingStatus.Approved)">Godkjenn referatet</button>
+                    break;
+                case MeetingStatus.Approved:
+                    <button type="button" class="btn btn-primary" data-testid="main-action" disabled="@_isBusy" @onclick="() => _confirmingReopen = true">Gjenåpne møtet …</button>
+                    break;
+                default:
+                    <button type="button" class="btn btn-primary" data-testid="main-action" disabled="@_isBusy" @onclick="() => SetStatusAsync(MeetingStatus.Planned)">Sett til planlagt igjen</button>
+                    break;
+            }
+        </PrimaryAction>
+        <MoreActions>
+            @if (meeting.Status == MeetingStatus.Planned && MeetingStatusRules.CanChange(meeting.Status, MeetingStatus.Cancelled))
+            {
+                <button type="button" data-testid="cancel-meeting" disabled="@_isBusy" @onclick="() => SetStatusAsync(MeetingStatus.Cancelled)">Avlys møtet</button>
+            }
+            @if (meeting.Status == MeetingStatus.Held && MeetingStatusRules.CanChange(meeting.Status, MeetingStatus.Planned))
+            {
+                <button type="button" data-testid="back-to-planned" disabled="@_isBusy" @onclick="() => SetStatusAsync(MeetingStatus.Planned)">Sett tilbake til planlagt</button>
+            }
+        </MoreActions>
+    </PageHeader>
+
+    @* The page is long and its actions are spread down it, so the answer stays in view. *@
+    <div class="sticky-feedback">
+        <ActionFeedback Message="@_message" OnDismiss="DismissFeedback" />
+        <ActionFeedback Message="@_actionError" Kind="FeedbackKind.Error" OnDismiss="DismissFeedback" />
+    </div>
+
+    @if (_confirmingReopen)
+    {
+        <div class="surface-card danger-zone" role="alertdialog" aria-labelledby="reopen-title" data-testid="reopen-confirm">
+            <h2 id="reopen-title">Gjenåpne det godkjente møtet?</h2>
+            <p>Møtet kan redigeres igjen. Den godkjente versjonen av referatet beholdes, og neste godkjenning lager en ny versjon.</p>
+            <div class="form-actions">
+                <button type="button" id="confirm-reopen" class="btn btn-primary" disabled="@_isBusy" @onclick="ReopenAsync">Gjenåpne</button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="() => _confirmingReopen = false">Avbryt</button>
+            </div>
+        </div>
+    }
+
+    <section class="surface-card task-summary" aria-label="Om møtet" data-testid="meeting-summary">
+        <dl class="detail-list">
+            <div class="detail-item"><dt>Status</dt><dd><MeetingStatusBadge Status="meeting.Status" /></dd></div>
+            <DetailItem Label="Møtetype" Value="@MeetingText.TypeText(meeting.Type)" />
+            <DetailItem Label="Tidspunkt" Value="@MeetingText.WhenText(meeting.Date, meeting.StartTime)" />
+            <DetailItem Label="Sted" Value="@meeting.Location" />
+        </dl>
+    </section>
+
+    @if (!meeting.CanBeEdited)
+    {
+        <div class="alert alert-info" role="status" data-testid="meeting-locked">
+            @(meeting.Status == MeetingStatus.Approved
+                ? "Møtet er godkjent og låst. Gjenåpne det for å gjøre endringer."
+                : "Møtet er avlyst og låst. Sett det til planlagt igjen for å gjøre endringer.")
+        </div>
+    }
+
+    <AgendaSection Content="_content" BoardCases="_boardCases" Tasks="_tasks" Run="RunAsync" />
+
+    <AttendeeSection Content="_content" Run="RunAsync" />
+
+    <section class="surface-card" aria-labelledby="minutes-title" data-testid="meeting-minutes">
+        <h2 id="minutes-title">Samlet referat</h2>
+        @if (meeting.CanBeEdited)
+        {
+            <label for="summary-minutes" class="visually-hidden">Samlet referat</label>
+            <textarea id="summary-minutes" class="form-control" rows="5" maxlength="@Meeting.MaxMinutesLength" @bind="_minutes"></textarea>
+            <div class="form-actions mt-2">
+                <button type="button" id="save-minutes" class="btn btn-outline-primary" disabled="@_isBusy" @onclick="SaveMinutesAsync">Lagre referatet</button>
+            </div>
+        }
+        else if (string.IsNullOrWhiteSpace(meeting.Minutes))
+        {
+            <p class="text-muted mb-0">Ikke registrert</p>
+        }
+        else
+        {
+            <p class="notes-text mb-0">@meeting.Minutes</p>
+        }
+    </section>
+
+    @if (_content.MinutesVersions.Count > 0)
+    {
+        <section class="surface-card" aria-labelledby="versions-title" data-testid="minutes-versions">
+            <h2 id="versions-title">Godkjente referatversjoner</h2>
+            @foreach (var version in _content.MinutesVersions.Reverse())
+            {
+                <MinutesVersionView @key="version.Id" Version="version" />
+            }
+        </section>
+    }
+
+    @if (meeting.Status is MeetingStatus.Planned or MeetingStatus.Cancelled && _content.MinutesVersions.Count == 0)
+    {
+        <section class="surface-card" data-testid="delete-meeting">
+            @if (!_confirmingDelete)
+            {
+                <h2>Slett møtet</h2>
+                <p class="text-muted">Fjerner møtet med agenda, deltakere og forslag permanent.</p>
+                <button type="button" class="btn btn-outline-danger" @onclick="() => _confirmingDelete = true">Slett møtet …</button>
+            }
+            else
+            {
+                <div role="alertdialog" aria-labelledby="delete-title">
+                    <h2 id="delete-title">Slette «@meeting.Title» permanent?</h2>
+                    <p>Dette kan ikke angres.</p>
+                    <div class="form-actions">
+                        <button type="button" id="confirm-delete" class="btn btn-danger" disabled="@_isBusy" @onclick="DeleteAsync">Ja, slett møtet</button>
+                        <button type="button" class="btn btn-outline-secondary" @onclick="() => _confirmingDelete = false">Avbryt</button>
+                    </div>
+                </div>
+            }
+        </section>
+    }
+}
+
+@code {
+    private MeetingContent? _content;
+    private IReadOnlyList<BoardCase> _boardCases = [];
+    private IReadOnlyList<TaskItem> _tasks = [];
+    private string _minutes = string.Empty;
+    private bool _isLoading = true;
+    private bool _isBusy;
+    private bool _confirmingReopen;
+    private bool _confirmingDelete;
+    private string? _loadError;
+    private string? _message;
+    private string? _actionError;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = Status switch
+        {
+            "opprettet" => "Møtet er registrert. Legg til agenda og deltakere under.",
+            "endret" => "Endringene er lagret.",
+            _ => null
+        };
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError("Could not load a meeting ({ExceptionType}).", exception.GetType().Name);
+            _loadError = "Kunne ikke hente møtet. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        _content = await MeetingService.GetContentAsync(Id);
+        _boardCases = (await BoardCaseService.GetAllAsync()).OrderBy(boardCase => boardCase.Title).ToList();
+        _tasks = await TaskService.GetAllAsync();
+        _minutes = _content?.Meeting.Minutes ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Carries out one change, reads the meeting again and tells how it went. Used by this page and its sections, so double
+    /// clicks and error messages are handled in one place. Returns true when the change was saved.
+    /// </summary>
+    private async Task<bool> RunAsync(Func<Task> action, string successMessage)
+    {
+        if (_isBusy)
+        {
+            return false;
+        }
+
+        _isBusy = true;
+        _message = null;
+        _actionError = null;
+        var saved = false;
+
+        try
+        {
+            await action();
+            saved = true;
+            _message = successMessage;
+        }
+        catch (ArgumentException exception) when (MeetingFieldMessages.TryGet(exception.ParamName, out _))
+        {
+            MeetingFieldMessages.TryGet(exception.ParamName, out var message);
+            _actionError = message;
+        }
+        catch (InvalidOperationException)
+        {
+            _actionError = "Handlingen er ikke tillatt for møtets status. Gjenåpne møtet hvis det er godkjent.";
+        }
+        catch (KeyNotFoundException)
+        {
+            _actionError = "Det du prøvde å endre, finnes ikke lenger.";
+        }
+        catch (Exception exception)
+        {
+            // Only the type is logged: names and minutes must never be logged.
+            Logger.LogError("Could not change meeting {Id} ({ExceptionType}).", Id, exception.GetType().Name);
+            _actionError = "Kunne ikke lagre. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError("Could not reload meeting {Id} ({ExceptionType}).", Id, exception.GetType().Name);
+            _actionError = "Kunne ikke hente møtet på nytt. Last siden på nytt.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        StateHasChanged();
+
+        return saved;
+    }
+
+    private async Task SetStatusAsync(MeetingStatus status)
+    {
+        var message = status == MeetingStatus.Approved
+            ? "Referatet er godkjent, og en versjon er lagret."
+            : $"Møtet er satt til «{MeetingText.StatusText(status)}».";
+
+        await RunAsync(() => MeetingService.ChangeStatusAsync(Id, status), message);
+    }
+
+    private async Task ReopenAsync()
+    {
+        _confirmingReopen = false;
+
+        await RunAsync(() => MeetingService.ChangeStatusAsync(Id, MeetingStatus.Held), "Møtet er gjenåpnet og kan redigeres.");
+    }
+
+    private async Task SaveMinutesAsync()
+    {
+        var text = _minutes;
+
+        if (!await RunAsync(() => MeetingService.UpdateMinutesAsync(Id, text), "Referatet er lagret."))
+        {
+            _minutes = text;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+
+        try
+        {
+            await MeetingService.DeleteAsync(Id);
+            Navigation.NavigateTo("/moter?status=slettet");
+        }
+        catch (InvalidOperationException)
+        {
+            _actionError = "Møtet kan ikke slettes, fordi det er gjennomført eller har vært godkjent.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError("Could not delete meeting {Id} ({ExceptionType}).", Id, exception.GetType().Name);
+            _actionError = "Kunne ikke slette møtet. Prøv på nytt.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void DismissFeedback()
+    {
+        _message = null;
+        _actionError = null;
+    }
+}

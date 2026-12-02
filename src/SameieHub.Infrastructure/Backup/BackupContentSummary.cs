@@ -6,7 +6,7 @@ namespace SameieHub.Infrastructure.Backup;
 /// How many of each kind of thing a backup holds, so a person can see what a backup contains before it is used. Only counts, never
 /// names or other data. A table an older backup does not have yet gives null.
 /// </summary>
-public record BackupContentSummary(int? HousingUnits, int? BoardCases, int? Tasks, int? Chargers, int? MeterReadings)
+public record BackupContentSummary(int? HousingUnits, int? BoardCases, int? Tasks, int? Chargers, int? MeterReadings, int? Meetings)
 {
     /// <summary>Reads the counts from a database file that has already been inspected. The file is only read.</summary>
     public static BackupContentSummary Read(string databaseFile)
@@ -20,7 +20,8 @@ public record BackupContentSummary(int? HousingUnits, int? BoardCases, int? Task
             Count(connection, "BoardCases"),
             Count(connection, "TaskItems"),
             Count(connection, "EvChargers"),
-            Count(connection, "MeterReadings"));
+            Count(connection, "MeterReadings"),
+            Count(connection, "Meetings"));
     }
 
     private static int? Count(SqliteConnection connection, string table)

@@ -1,0 +1,16 @@
+@using SameieHub.Domain
+
+<span class="status-badge @CssClass" data-testid="meeting-status">@MeetingText.StatusText(Status)</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public MeetingStatus Status { get; set; }
+
+    private string CssClass => Status switch
+    {
+        MeetingStatus.Approved => "status-decided",
+        MeetingStatus.Held => "status-in-progress",
+        MeetingStatus.Cancelled => "status-closed",
+        _ => "status-new"
+    };
+}

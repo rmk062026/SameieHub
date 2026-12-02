@@ -1,15 +1,16 @@
-## Min rolle i SameieHub
+## Min rolle i utviklingen
 
-SameieHub er et prosjekt jeg har valgt å utvikle som en del av C#-utdanningen hos Kodehode.
+SameieHub er et prosjekt jeg selv har planlagt og styrt gjennom utviklingen. Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige. Arkitekturvalgene har jeg tatt med teknisk veiledning og støtte fra AI.
 
-Jeg ønsket å lage et program som faktisk kan brukes til å administrere et mindre sameie, og som jeg kan bygge videre på etter utdanningen.
+Det jeg har jobbet med:
 
-Jeg har hatt ansvar for å bestemme hvilke funksjoner programmet skal ha, hvordan de skal fungere, og hvilke krav som skal stilles til kvalitet og brukervennlighet.
+- **Krav og funksjoner:** prosjektideen, hva programmet skal gjøre, og hvordan det skal fungere i praksis.
+- **Prioriteringer og design:** hva som skulle lages først, hva som skulle vente, og hvordan løsningene skulle se ut og oppføre seg.
+- **Testing:** jeg har prøvd programmet, gitt tilbakemeldinger og bedt om endringer når noe ikke fungerte som ønsket.
+- **GitHub og kvalitetskontroll:** jeg har satt reglene for arbeidet, godkjent milepæler og fletting, og krevd grønne bygg og tester og et klart skille mellom hva som er testet og ikke.
 
-Jeg har brukt Claude Code til mye av implementeringen og ChatGPT til planlegging, kodeveiledning og gjennomgang av tekniske løsninger.
+AI har skrevet store deler av programmet. Claude Code har stått for det meste av kodeimplementeringen, og ChatGPT har gitt teknisk veiledning.
 
-En del av møteadministrasjonen har jeg arbeidet med i Visual Studio, med veiledning fra ChatGPT. Dette gjelder `MeetingStatusRules.cs` og 44 testtilfeller i `MeetingStatusRulesTests.cs`.
+Mitt eget kodearbeid er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`: reglene for møtestatuser og testene for dem. Jeg arbeidet med dem i Visual Studio, med forklaringer og kodeeksempler fra ChatGPT.
 
-Jeg har prioritert en løsning med enkel arkitektur, lokal database og mulighet for videreutvikling.
-
-Målet har vært å lage et fungerende system, samtidig som jeg lærer mer om C#, databaser, testing og hvordan ulike deler av en applikasjon samarbeider.
+Gjennom prosjektet har jeg fått bedre forståelse for C#, .NET, Blazor, Entity Framework Core, SQLite, domenemodeller, testing, Git og CI/CD. Målet har ikke bare vært å få AI til å lage et program, men å lære hvordan et større system planlegges, bygges, kvalitetssikres og videreutvikles.

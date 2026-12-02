@@ -21,7 +21,7 @@ graph TD
     Infra --> Domain
 ```
 
-1. **Domain** inneholder reglene (`HousingUnit`, `TaskItem`, `MeetingStatusRules` på møtegrenen) og tjenestene. Det vet ingenting om database eller nettleser.
+1. **Domain** inneholder reglene (`HousingUnit`, `TaskItem`, `Meeting` og `MeetingStatusRules` på møtegrenen) og tjenestene. Det vet ingenting om database eller nettleser.
 2. **Infrastructure** lagrer i SQLite med EF Core og implementerer interfacene Domain definerer (`IHousingUnitRepository` → `EfHousingUnitRepository`).
 3. **Web** viser sidene og kaller tjenestene gjennom Dependency Injection.
 4. En arkitekturtest (`DependencyDirectionTests`) passer på at Domain aldri begynner å bruke EF Core eller Blazor.
@@ -36,8 +36,11 @@ Jeg bruker demoen, så min egen database ikke røres: dobbeltklikk `scripts\Star
 4. **Styresaker:** en vedtatt sak med vedtaksdato og tilhørende oppgaver.
 5. **Oppgaver:** søk og filter, fullfør en forfalt oppgave og se at oversikten endres.
 6. **Sikker sletting:** prøv å slette en boenhet som har oppgaver, og forklar `RESTRICT`.
-7. **Sikkerhetskopi:** lag en kopi (gjenoppretting er slått av i demoen).
-8. **Min kode:** `MeetingStatusRules.cs` og testene (på grenen `feature/meeting-management`).
+7. **Møter:** opprett et møte, legg til et agendapunkt og et vedtak, marker det gjennomført, godkjenn og vis at det er låst. Demoen har ingen møter fra før.
+8. **Sikkerhetskopi:** lag en kopi (gjenoppretting er slått av i demoen).
+9. **Min kode:** `MeetingStatusRules.cs` og testene (på grenen `feature/meeting-management`).
+
+Møtedelen finnes bare på grenen `feature/meeting-management`, så demoen må startes derfra.
 
 Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
@@ -52,18 +55,19 @@ Går noe galt: stopp programmet og kjør `.\scripts\demo.ps1 reset`.
 
 ## 6. Hvordan jeg har arbeidet
 
-- Jeg har bestemt kravene, delt arbeidet i milepæler og godkjent hver av dem.
+- Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige, med teknisk veiledning og støtte fra AI i arkitekturvalgene.
+- Jeg har bestemt krav, prioriteringer og design, delt arbeidet i milepæler og godkjent hver av dem.
 - Claude Code har implementert det meste etter faste regler i `CLAUDE.md`. ChatGPT har vært sparringspartner og veileder.
 - Jeg har krevd bevis (bygg, tester, CI) og at det skilles mellom testet og ikke testet.
-- Selv har jeg arbeidet med statusreglene for møter og testene, med kodeeksempler og veiledning fra ChatGPT (commit `73240b1`).
+- Mitt eget kodearbeid er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`, med kodeeksempler og veiledning fra ChatGPT (commit `73240b1`).
 
 ## 7. Kjente begrensninger
 
-Én bruker og ingen innlogging; ukryptert database; en åpen side følger ikke sesjonsutløpet; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ikke ferdig; ingen endringshistorikk.
+Én bruker og ingen innlogging; ukryptert database; usignert installasjon; ikke prøvd på ren maskin eller av andre brukere; møteadministrasjonen er ny, ligger på egen gren og er lite prøvd for hånd; ingen endringshistorikk.
 
 ## 8. Videreutvikling
 
-Ferdig møteadministrasjon (registrering, agenda, referat, vedtak), tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon, brukertest med et styre.
+Møter på oversikten, utskrift av referat, test på ren maskin, signert installasjon, brukertest med et styre.
 
 ## 9. Øvingsspørsmål
 

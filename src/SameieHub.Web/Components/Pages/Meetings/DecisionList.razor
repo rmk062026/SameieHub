@@ -1,0 +1,171 @@
+@inject MeetingService MeetingService
+
+<div class="ms-3 mt-2" data-testid="decisions">
+    @foreach (var decision in Decisions)
+    {
+        <div class="border-start ps-3 mb-2" @key="decision.Id" data-testid="decision">
+            <p class="mb-1 notes-text"><strong>@MeetingText.ResultText(decision.Result):</strong> @decision.Proposal</p>
+            @if (MeetingText.VoteText(decision.VotesFor, decision.VotesAgainst, decision.VotesAbstained) is { } votes)
+            {
+                <p class="text-muted small mb-1">@votes</p>
+            }
+            @if (BoardCases.FirstOrDefault(boardCase => boardCase.Id == decision.BoardCaseId) is { } linked)
+            {
+                <p class="small mb-1">Styresak: <a href="/styresaker/@linked.Id">@linked.Title</a></p>
+            }
+            @foreach (var task in FollowUpTasks(decision.Id))
+            {
+                <p class="small mb-1" data-testid="follow-up">Oppfølging: <a href="/oppgaver/@task.Id">@task.Title</a></p>
+            }
+
+            @if (CanEdit)
+            {
+                if (_editingId == decision.Id)
+                {
+                    <DecisionEditor Initial="decision.ToDetails()" BoardCases="BoardCases" SaveText="Lagre vedtaket"
+                                    OnSave="details => UpdateAsync(decision.Id, details)" OnCancel="() => _editingId = null" />
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-secondary btn-sm me-2" data-testid="edit-decision" @onclick="() => _editingId = decision.Id">Rediger vedtak</button>
+                    @if (_removingId == decision.Id)
+                    {
+                        <button type="button" class="btn btn-danger btn-sm me-2" data-testid="confirm-remove-decision" @onclick="() => RemoveAsync(decision.Id)">Ja, fjern vedtaket</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _removingId = null">Avbryt</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm" data-testid="remove-decision" @onclick="() => _removingId = decision.Id">Fjern vedtak …</button>
+                    }
+                }
+            }
+
+            @if (CanFollowUp(decision))
+            {
+                if (_followingUpId == decision.Id)
+                {
+                    <div class="border rounded p-2 mt-2">
+                        <label for="@($"follow-title-{decision.Id}")" class="form-label">Oppgave</label>
+                        <input id="@($"follow-title-{decision.Id}")" class="form-control follow-title" maxlength="@TaskItem.MaxTitleLength" @bind="_followTitle" />
+                        <label for="@($"follow-due-{decision.Id}")" class="form-label mt-2">Frist (valgfritt)</label>
+                        <input id="@($"follow-due-{decision.Id}")" type="date" class="form-control" @bind="_followDue" />
+                        <label for="@($"follow-who-{decision.Id}")" class="form-label mt-2">Ansvarlig (valgfritt)</label>
+                        <input id="@($"follow-who-{decision.Id}")" class="form-control" maxlength="@TaskItem.MaxAssignedToLength" @bind="_followWho" />
+                        <div class="form-actions mt-2">
+                            <button type="button" class="btn btn-primary btn-sm save-follow-up" @onclick="() => FollowUpAsync(decision.Id)">Opprett oppgaven</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _followingUpId = null">Avbryt</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-primary btn-sm mt-1" data-testid="add-follow-up" @onclick="() => StartFollowUp(decision.Id)">Lag oppfølgingsoppgave</button>
+                }
+            }
+        </div>
+    }
+
+    @if (CanEdit)
+    {
+        if (_adding)
+        {
+            <DecisionEditor Initial="NewDecision()" BoardCases="BoardCases" SaveText="Legg til forslaget" OnSave="AddAsync" OnCancel="() => _adding = false" />
+        }
+        else
+        {
+            <button type="button" class="btn btn-outline-primary btn-sm" data-testid="add-decision" @onclick="() => _adding = true">Legg til forslag eller vedtak</button>
+        }
+    }
+</div>
+
+@code {
+    private bool _adding;
+    private int? _editingId;
+    private int? _removingId;
+    private int? _followingUpId;
+    private string _followTitle = string.Empty;
+    private DateOnly? _followDue;
+    private string? _followWho;
+
+    [Parameter, EditorRequired]
+    public AgendaItem Item { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public MeetingContent Content { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<BoardCase> BoardCases { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TaskItem> Tasks { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<Func<Task>, string, Task<bool>> Run { get; set; } = default!;
+
+    private bool CanEdit => Content.Meeting.CanBeEdited;
+
+    private IEnumerable<MeetingDecision> Decisions => Content.Decisions.Where(decision => decision.AgendaItemId == Item.Id);
+
+    private bool CanFollowUp(MeetingDecision decision) =>
+        decision.Result == DecisionResult.Adopted && Content.Meeting.Status is MeetingStatus.Held or MeetingStatus.Approved;
+
+    private IEnumerable<TaskItem> FollowUpTasks(int decisionId)
+    {
+        var taskIds = Content.FollowUps.Where(followUp => followUp.MeetingDecisionId == decisionId).Select(followUp => followUp.TaskItemId).ToHashSet();
+
+        return Tasks.Where(task => taskIds.Contains(task.Id));
+    }
+
+    // A new decision starts with the same board case as its agenda item.
+    private MeetingDecisionDetails NewDecision() => new() { Proposal = string.Empty, BoardCaseId = Item.BoardCaseId };
+
+    private async Task<bool> AddAsync(MeetingDecisionDetails details)
+    {
+        var saved = await Run(() => MeetingService.AddDecisionAsync(Item.Id, details), "Forslaget er lagt til.");
+        _adding = !saved;
+
+        return saved;
+    }
+
+    private async Task<bool> UpdateAsync(int decisionId, MeetingDecisionDetails details)
+    {
+        var saved = await Run(() => MeetingService.UpdateDecisionAsync(decisionId, details), "Vedtaket er lagret.");
+        if (saved)
+        {
+            _editingId = null;
+        }
+
+        return saved;
+    }
+
+    private async Task RemoveAsync(int decisionId)
+    {
+        _removingId = null;
+
+        await Run(() => MeetingService.RemoveDecisionAsync(decisionId), "Vedtaket er fjernet.");
+    }
+
+    private void StartFollowUp(int decisionId)
+    {
+        _followingUpId = decisionId;
+        _followTitle = string.Empty;
+        _followDue = null;
+        _followWho = null;
+    }
+
+    private async Task FollowUpAsync(int decisionId)
+    {
+        var details = new TaskItemDetails { Title = _followTitle, DueDate = _followDue, AssignedTo = _followWho };
+        if (string.IsNullOrWhiteSpace(details.Title))
+        {
+            await Run(() => throw new ArgumentException("Title is required.", nameof(details.Title)), string.Empty);
+
+            return;
+        }
+
+        if (await Run(() => MeetingService.CreateFollowUpAsync(decisionId, details), "Oppfølgingsoppgaven er opprettet."))
+        {
+            _followingUpId = null;
+        }
+    }
+}

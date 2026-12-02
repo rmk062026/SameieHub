@@ -1,5 +1,7 @@
 # Studentens kodeoppgave: statusregler for møter
 
+> **Historisk (1. desember 2026):** skrevet som forberedelse før møtemodulen ble implementert. Den ferdige løsningen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+
 Dette er **din** del av møtemodulen. Du skriver koden og testene selv, med ChatGPT som lærer. Claude skriver verken regelklassen eller testene. Koden blir en ekte del av programmet: all endring av møter skal gå gjennom den.
 
 Dokumentet er en **kontrakt**: det sier hva som skal skje, ikke hvordan du skriver det.
@@ -48,7 +50,7 @@ public static class MeetingStatusRules
 
 - **Samme status til samme status er ikke en overgang** (`false`). Den som kaller, hopper over kallet når statusen ikke endres.
 - **Redigering:** `Planned` og `Held` kan redigeres. `Approved` og `Cancelled` kan ikke. Et godkjent møte må gjenåpnes først. (Avlyst som «låst» er en antakelse. Vil du ha det annerledes, si fra **før** du skriver testene.)
-- **Ugyldige verdier:** en tallverdi som ikke finnes i `enum`-en (for eksempel `(MeetingStatus)99`), skal i alle fire metodene gi `ArgumentOutOfRangeException`. Det gjelder begge parameterne i `CanChange`.
+- **Ugyldige verdier:** verdiene i `MeetingStatus` starter på 1, som i de andre `enum`-ene. En tallverdi som ikke finnes (for eksempel `default(MeetingStatus)`, altså 0, eller `(MeetingStatus)99`), skal i alle fire metodene gi `ArgumentOutOfRangeException`. Det gjelder begge parameterne i `CanChange`.
 - Meldingene i unntakene er engelske og uten personopplysninger.
 
 ## 4. Testene du skal skrive

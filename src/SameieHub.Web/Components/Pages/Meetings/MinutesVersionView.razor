@@ -1,0 +1,54 @@
+<details class="border-top py-2" data-testid="minutes-version">
+    <summary>Versjon @Version.VersionNumber, godkjent @NorwegianDateFormat.DateTime(Version.ApprovedAt)</summary>
+
+    @{ var snapshot = Version.ReadSnapshot(); }
+
+    <div class="ms-3 mt-2">
+        <p class="mb-1"><strong>@snapshot.Title</strong> (@MeetingText.TypeText(snapshot.Type))</p>
+        <p class="mb-2">@MeetingText.WhenText(snapshot.Date, snapshot.StartTime)@(snapshot.Location == null ? "" : $", {snapshot.Location}")</p>
+
+        @if (snapshot.Attendees.Count > 0)
+        {
+            <p class="mb-1"><strong>Deltakere</strong></p>
+            <ul>
+                @foreach (var attendee in snapshot.Attendees)
+                {
+                    <li>@attendee.Name@(attendee.Role == null ? "" : $", {attendee.Role}"): @MeetingText.AttendanceText(attendee.Attendance)@(attendee.HasVotingRight ? ", med stemmerett" : "")</li>
+                }
+            </ul>
+        }
+
+        @foreach (var item in snapshot.AgendaItems)
+        {
+            <p class="mb-1"><strong>@item.Title</strong> (@MeetingText.AgendaStatusText(item.Status))@(item.BoardCaseTitle == null ? "" : $", styresak: {item.BoardCaseTitle}")</p>
+            @if (item.Description != null)
+            {
+                <p class="notes-text mb-1">@item.Description</p>
+            }
+            @if (item.Minutes != null)
+            {
+                <p class="notes-text mb-1">@item.Minutes</p>
+            }
+            @if (item.Decisions.Count > 0)
+            {
+                <ul>
+                    @foreach (var decision in item.Decisions)
+                    {
+                        <li class="notes-text">@MeetingText.ResultText(decision.Result): @decision.Proposal@(MeetingText.VoteText(decision.VotesFor, decision.VotesAgainst, decision.VotesAbstained) is { } votes ? $" ({votes})" : "")</li>
+                    }
+                </ul>
+            }
+        }
+
+        @if (snapshot.Minutes != null)
+        {
+            <p class="mb-1"><strong>Samlet referat</strong></p>
+            <p class="notes-text">@snapshot.Minutes</p>
+        }
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired]
+    public MeetingMinutesVersion Version { get; set; } = default!;
+}

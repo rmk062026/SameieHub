@@ -40,6 +40,7 @@ Når filen er signert i en senere versjon, forsvinner denne advarselen.
 - **Start:** velg SameieHub i Start-menyen. Det kommer opp et svart vindu som heter «SameieHub» (selve programmet), og nettleseren åpnes av seg selv. Du trenger ikke logge inn: programmet gir nettleseren en engangskode, og bare den nettleseren kan bruke programmet. Adressen du ser i nettleseren fungerer ikke alene hvis du kopierer den til en annen nettleser.
 - **Åpne igjen:** lukket du nettleseren, men programmet kjører? Velg SameieHub i Start-menyen en gang til. Da åpnes en ny fane i programmet som allerede kjører.
 - **Avslutte:** velg **«Avslutt SameieHub»** nederst i menyen i nettleseren, og bekreft. Du kan også lukke det svarte vinduet. Å lukke bare nettleseren avslutter ikke programmet.
+- **Tilgangen utløper etter 8 timer.** Klikker du i en gammel fane etterpå, vises «Ingen tilgang», og det du ikke har lagret, går tapt. Velg SameieHub i Start-menyen igjen, så får du en ny fane med tilgang.
 - **Versjonsnummer:** velg **«Om SameieHub»** nederst i menyen. Versjonen står også under Innstillinger > Apper > Installerte apper > SameieHub.
 
 ## 4. Hvor dataene lagres
@@ -54,6 +55,18 @@ Alt lagres lokalt på maskinen din, ingenting sendes til internett. Mappen er `%
 | `restore\` | Dataene du hadde før en gjenoppretting |
 
 Installasjon, oppdatering og avinstallasjon **endrer ikke** denne mappen.
+
+## Møter
+
+> Møtedelen er ikke med i en utgitt versjon ennå.
+
+1. Gå til **Møter** og velg **Nytt møte**. Fyll inn tittel, type (styremøte eller årsmøte/sameiermøte) og dato.
+2. På møtesiden legger du til **agendapunkter** og **deltakere**. Under hvert punkt kan du skrive referat og legge til **forslag og vedtak** med resultat og stemmetall.
+3. Etter møtet velger du **Marker som gjennomført**, fyller ut referatet og velger **Godkjenn referatet**.
+4. Et godkjent møte er **låst**. Må noe rettes, velger du **Gjenåpne møtet**. Den godkjente versjonen blir liggende, og neste godkjenning lager en ny.
+5. For et vedtatt forslag kan du velge **Lag oppfølgingsoppgave**. Oppgaven vises under **Oppgaver**.
+
+Planlagte møter kan avlyses. Bare planlagte og avlyste møter som aldri har vært godkjent, kan slettes. En styresak som er brukt i et møte, kan ikke slettes. SameieHub sender ikke innkallinger.
 
 ## 5. Sikkerhetskopi og gjenoppretting
 

@@ -1,5 +1,7 @@
 # Møtemodulen: læringsguide
 
+> **Historisk (1. desember 2026):** skrevet som forberedelse før møtemodulen ble implementert. Den ferdige løsningen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+
 Denne guiden forklarer det du må forstå for å skrive møtemodulen selv. Eksemplene er **fra koden i SameieHub**. Guiden implementerer ingenting. Den korte linje-for-linje-gjennomgangen finnes i [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md); denne går grundigere inn på det du trenger for en ny modul.
 
 ## Slik lærer vi (avtale mellom student og ChatGPT)

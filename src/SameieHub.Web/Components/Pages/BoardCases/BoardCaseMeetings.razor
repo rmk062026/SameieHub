@@ -1,0 +1,57 @@
+@using SameieHub.Web.Components.Pages.Meetings
+@inject MeetingService MeetingService
+@inject ILogger<BoardCaseMeetings> Logger
+
+<section class="surface-card" aria-labelledby="case-meetings-title" data-testid="case-meetings">
+    <h2 id="case-meetings-title">Behandlet i møter</h2>
+    @if (_loadError != null)
+    {
+        <div class="alert alert-danger mb-0" role="alert">@_loadError</div>
+    }
+    else if (_meetings.Count == 0)
+    {
+        <p class="text-muted mb-0">Saken står ikke på agendaen til noe registrert møte.</p>
+    }
+    else
+    {
+        <ul class="follow-up-list">
+            @foreach (var entry in _meetings)
+            {
+                <li data-testid="case-meeting">
+                    <a class="unit-link" href="/moter/@entry.Meeting.Id">@entry.Meeting.Title</a>
+                    <span class="follow-up-meta">
+                        <span>@MeetingText.WhenText(entry.Meeting.Date, entry.Meeting.StartTime)</span>
+                        <MeetingStatusBadge Status="entry.Meeting.Status" />
+                    </span>
+                    @foreach (var decision in entry.Decisions)
+                    {
+                        <p class="notes-text mb-0 w-100" data-testid="case-meeting-decision">@MeetingText.ResultText(decision.Result): @decision.Proposal</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<BoardCaseMeeting> _meetings = [];
+    private string? _loadError;
+
+    [Parameter, EditorRequired]
+    public int BoardCaseId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _meetings = await MeetingService.GetForBoardCaseAsync(BoardCaseId);
+            _loadError = null;
+        }
+        catch (Exception exception)
+        {
+            // Only the type is logged: meeting content can contain personal data.
+            Logger.LogError("Could not load meetings for board case {Id} ({ExceptionType}).", BoardCaseId, exception.GetType().Name);
+            _loadError = "Kunne ikke hente møtene for saken.";
+        }
+    }
+}

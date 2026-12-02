@@ -54,7 +54,7 @@ wwwroot/app.css  designvariabler og felles stiler
 Sidemeny på bred skjerm (≥ 768 px); på smal skjerm en toppstripe med menyknapp.
 
 ### Navigasjonsregler (M5D-R6)
-- **Hovedmeny, i denne rekkefølgen:** Oversikt, Styresaker, Oppgaver, Boenheter, Elbillading, og «Sikkerhetskopi» adskilt nederst (egen strek; på bred skjerm nederst i sidemenyen). Det finnes ikke noe menypunkt for møteadministrasjon. Ingen fast bunnmeny.
+- **Hovedmeny, i denne rekkefølgen:** Oversikt, Styresaker, Møter, Oppgaver, Boenheter, Elbillading, og «Sikkerhetskopi» adskilt nederst (egen strek; på bred skjerm nederst i sidemenyen). Ingen fast bunnmeny.
 - **Aktiv side** markeres med `NavLink` (prefikssamsvar), så riktig punkt er markert også på detalj-, registrerings- og redigeringssider. Dette er kontrollert for alle rutene i tabellen over.
 - **Bunnfelt i menyen (M8-5):** under hovedmenyen, adskilt av plass, står «Om SameieHub» (en lenke til `/om`, markeres aktiv som andre punkter) og, bare i Windows-modus, «Avslutt SameieHub». Avslutt er en **knapp** (omrisset, dempet, ikke rød: den sletter ingenting). Den åpner et spørsmål i menyen med «Avslutt» og «Avbryt»; fokus settes på «Avbryt», Escape avbryter, og fokus går tilbake til knappen. På smal skjerm ligger bunnfeltet i den utvidede menyen, og alle knapper er minst 44 px høye. I utviklingsmodus vises ikke Avslutt. Ingen nye hovedmenypunkter.
 - **Avslutningsmelding (M8-5):** etter bekreftelse byttes hele siden (i alle åpne faner) med et enkelt kort: «SameieHub avsluttes» eller «SameieHub starter på nytt», med hva brukeren gjør videre. Gjenkoblingsdialogen skjules, så meldingen står igjen når programmet er borte. Er en gjenoppretting klargjort, står det at den gjennomføres ved neste oppstart.
@@ -116,7 +116,7 @@ Forsiden (`/`) heter «Oversikt» og svarer på ett spørsmål: hva må styret f
 - **«+ Ny»:** hovedhandlingen øverst til høyre (`MoreMenu` med knappestil), med lenker til «Ny oppgave», «Ny styresak» og «Ny boenhet».
 - **Tre tall (lenker):** «Forfalte oppgaver» (`/oppgaver?forfalt=1`, rød kant bare når tallet er over 0), «Åpne oppgaver» (`/oppgaver`) og «Åpne styresaker» (`/styresaker`). Definisjonene er de samme som i oppgavelisten og styresaklisten (`DashboardOverview`). Antall boenheter vises ikke lenger her.
 - **Må følges opp:** inntil 5 oppgaver fra `DashboardOverview.FollowUpTasks` (forfalte først, så frist i dag, så frister de neste 7 dagene). Hver rad viser tittel (lenke), ansvarlig («Ikke tildelt» hvis ingen), frist og «Forfalt»/«Frist i dag». Er det flere enn 5, står «Viser 5 av n oppgaver som haster». Andre åpne oppgaver fylles ikke inn, slik at lista bare viser det som haster. «Se alle oppgaver» åpner hele listen.
-- **Kommende saker med møtedato:** inntil 5 åpne (ikke avsluttede) styresaker med møtedato i dag eller senere, nærmeste dato først, med dato, tittel (lenke) og status. En kort forklaring sier at datoen er møtedatoen som er registrert på saken, og at den ikke betyr at et møte er bekreftet eller innkalt. Seksjonen heter bevisst ikke «Neste styremøte»: SameieHub har ingen møtemodell. Den kan senere erstattes av eller bygges sammen med egen møteadministrasjon.
+- **Kommende saker med møtedato:** inntil 5 åpne (ikke avsluttede) styresaker med møtedato i dag eller senere, nærmeste dato først, med dato, tittel (lenke) og status. En kort forklaring sier at datoen er møtedatoen som er registrert på saken, og at den ikke betyr at et møte er bekreftet eller innkalt. Seksjonen heter bevisst ikke «Neste styremøte»: datoene kommer fra styresakene, ikke fra møtene under «Møter».
 - **Elbillading:** en kort statuslinje (siste avstemming med differanse, eller siste avlesning av hovedmåleren hvis det ikke finnes avstemming) og lenkene «Elbillading» og «Registrer avlesning». Beregningene er uendret.
 - **Førstegangsbruk:** er det ikke registrert noen boenheter, styresaker eller oppgaver, vises «Kom i gang» i stedet for nuller: boenhetene, styresaker (med forklaring) og oppgaver, med lenker, og en lenke til sikkerhetskopi. Så snart noe er registrert, forsvinner veiledningen, og tomme seksjoner forklarer hva man gjør.
 - **Fjernet fra forsiden:** tallkortet «Aktive boenheter», «Aktuelle styresaker» (erstattet av «Kommende saker med møtedato»), «Kommende datoer», «Hurtighandlinger» (erstattet av «+ Ny») og knappen «Oppdater oversikten» (siden hentes på nytt hver gang den åpnes).
@@ -145,6 +145,19 @@ Registrering og redigering av boenheter, styresaker og oppgaver følger samme m�
 Én side med to atskilte kort: «Lag sikkerhetskopi» og «Gjenopprett fra sikkerhetskopi». Fra R7 er gjenoppretting en sammenleggbar seksjon (`Disclosure`) som er **lukket som standard**, med en sammendragslinje som sier at den erstatter alle dataene og krever omstart. Den åpner seg selv når filen avvises (feil) eller en fil er kontrollert og venter på bekreftelse. En **ventende gjenoppretting** vises alltid øverst på siden, over begge kortene (med «Lukk SameieHub, start på nytt» og «Avbryt gjenopprettingen»), og da vises ikke filvalget. Advarselen om at filen ikke er kryptert står åpent i kortet «Lag sikkerhetskopi». Bekreftelsesboksen og motorenes kontroller er uendret. Ingen tekniske begreper (ingen migreringer, sjekksummer eller SQLite). Knappene deaktiveres mens en handling pågår. Filvalg (`InputFile`) viser en kontroll med forskjell på «nå» og «i sikkerhetskopien», en bekreftelsesboks (`role="alertdialog"`) og en forklaring på hva brukeren må gjøre ved omstart. Resultatet vises som en beskjed på forsiden og på siden. Interne banenavn vises aldri. Se [ARCHITECTURE.md](ARCHITECTURE.md), «Sikkerhetskopi og gjenoppretting i brukergrensesnittet (M5C)».
 
 Fra M8-5 står en klargjort gjenoppretting som en gul boks med «Gjenopprettingen er ennå ikke gjennomført». I Windows-modus har boksen knappen «Avslutt og start på nytt» ved siden av «Avbryt gjenopprettingen»; ellers står den gamle forklaringen («Lukk SameieHub …»). Bekreftelsene før gjenopprettingen forberedes er uendret.
+
+## Møter
+
+| Rute | Side |
+|---|---|
+| `/moter` | Liste med visningene Planlagte, Gjennomførte og Alle |
+| `/moter/ny`, `/moter/{id}/rediger` | Skjema: tittel, type, dato, klokkeslett, sted |
+| `/moter/{id}` | Agenda med referat og vedtak, deltakere, samlet referat, godkjente versjoner |
+
+- Sidens hovedknapp følger statusen: Marker som gjennomført, Godkjenn referatet, Gjenåpne møtet (med bekreftelse) eller Sett til planlagt igjen.
+- Et låst møte viser en forklaring, og redigeringsfeltene skjules. Sletting tilbys bare når den er tillatt.
+- Agendapunkter flyttes med knappene Opp og Ned, ikke dra og slipp, så det virker med tastatur.
+- Styresaksiden har seksjonen «Behandlet i møter».
 
 ## Ikke laget ennå
 Endringshistorikk for styresaker.

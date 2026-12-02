@@ -1,0 +1,139 @@
+@inject MeetingService MeetingService
+
+<section class="surface-card" aria-labelledby="attendees-title" data-testid="attendees">
+    <h2 id="attendees-title">Deltakere</h2>
+
+    @if (Content.Attendees.Count == 0)
+    {
+        <p class="text-muted">Ingen deltakere registrert.</p>
+    }
+    else
+    {
+        <table class="table data-table table-cards">
+            <caption class="visually-hidden">Deltakere</caption>
+            <thead>
+                <tr><th scope="col">Navn</th><th scope="col">Rolle</th><th scope="col">Fremmøte</th><th scope="col">Stemmerett</th>@if (CanEdit) { <th scope="col"><span class="visually-hidden">Handlinger</span></th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var attendee in Content.Attendees)
+                {
+                    <tr @key="attendee.Id" data-testid="attendee">
+                        <td data-label="Navn">@attendee.Name</td>
+                        <td data-label="Rolle">@(attendee.Role ?? "–")</td>
+                        <td data-label="Fremmøte">@MeetingText.AttendanceText(attendee.Attendance)</td>
+                        <td data-label="Stemmerett">@(attendee.HasVotingRight ? "Ja" : "Nei")</td>
+                        @if (CanEdit)
+                        {
+                            <td data-label="Handlinger">
+                                <button type="button" class="btn btn-outline-secondary btn-sm me-1" aria-label="Rediger @attendee.Name" data-testid="edit-attendee" @onclick="() => Edit(attendee)">Rediger</button>
+                                @if (_removingId == attendee.Id)
+                                {
+                                    <button type="button" class="btn btn-danger btn-sm me-1" data-testid="confirm-remove-attendee" @onclick="() => RemoveAsync(attendee.Id)">Ja, fjern</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _removingId = null">Avbryt</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-outline-danger btn-sm" aria-label="Fjern @attendee.Name" data-testid="remove-attendee" @onclick="() => _removingId = attendee.Id">Fjern …</button>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (CanEdit)
+    {
+        <div class="border rounded p-3" data-testid="attendee-editor">
+            <h3 class="h6">@(_editingId == null ? "Legg til deltaker" : "Rediger deltaker")</h3>
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label for="attendee-name" class="form-label">Navn</label>
+                    <input id="attendee-name" class="form-control" maxlength="@MeetingAttendee.MaxNameLength" @bind="_name" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label for="attendee-role" class="form-label">Rolle</label>
+                    <input id="attendee-role" class="form-control" maxlength="@MeetingAttendee.MaxRoleLength" @bind="_role" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label for="attendee-attendance" class="form-label">Fremmøte</label>
+                    <select id="attendee-attendance" class="form-select" @bind="_attendance">
+                        @foreach (var attendance in Enum.GetValues<AttendanceStatus>())
+                        {
+                            <option value="@attendance">@MeetingText.AttendanceText(attendance)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 form-check align-self-end">
+                    <input id="attendee-vote" type="checkbox" class="form-check-input" @bind="_hasVote" />
+                    <label for="attendee-vote" class="form-check-label">Stemmerett</label>
+                </div>
+            </div>
+            <div class="form-actions mt-2">
+                <button type="button" id="save-attendee" class="btn btn-outline-primary btn-sm" @onclick="SaveAsync">@(_editingId == null ? "Legg til" : "Lagre")</button>
+                @if (_editingId != null)
+                {
+                    <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="Reset">Avbryt</button>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private int? _editingId;
+    private int? _removingId;
+    private string _name = string.Empty;
+    private string? _role;
+    private AttendanceStatus _attendance = AttendanceStatus.NotRegistered;
+    private bool _hasVote;
+
+    [Parameter, EditorRequired]
+    public MeetingContent Content { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<Func<Task>, string, Task<bool>> Run { get; set; } = default!;
+
+    private bool CanEdit => Content.Meeting.CanBeEdited;
+
+    private void Edit(MeetingAttendee attendee)
+    {
+        _editingId = attendee.Id;
+        _name = attendee.Name;
+        _role = attendee.Role;
+        _attendance = attendee.Attendance;
+        _hasVote = attendee.HasVotingRight;
+    }
+
+    private void Reset()
+    {
+        _editingId = null;
+        _name = string.Empty;
+        _role = null;
+        _attendance = AttendanceStatus.NotRegistered;
+        _hasVote = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        var details = new MeetingAttendeeDetails { Name = _name, Role = _role, Attendance = _attendance, HasVotingRight = _hasVote };
+        var id = _editingId;
+        var saved = id == null
+            ? await Run(() => MeetingService.AddAttendeeAsync(Content.Meeting.Id, details), "Deltakeren er lagt til.")
+            : await Run(() => MeetingService.UpdateAttendeeAsync(id.Value, details), "Deltakeren er lagret.");
+
+        if (saved)
+        {
+            Reset();
+        }
+    }
+
+    private async Task RemoveAsync(int attendeeId)
+    {
+        _removingId = null;
+
+        await Run(() => MeetingService.RemoveAttendeeAsync(attendeeId), "Deltakeren er fjernet.");
+        Reset();
+    }
+}

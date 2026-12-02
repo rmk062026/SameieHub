@@ -10,7 +10,7 @@ Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare
 | **[Utledet]** | Faglig begrunnelse som følger av koden og arkitekturen. Det er **ikke** en påstand om hva noen tenkte da valget ble gjort |
 | **[Mulig alternativ]** | Noe man kunne valgt. Det sies **ikke** at det ble vurdert, med mindre det står |
 
-> Noen eldre dokumenter (`DESIGN_DECISIONS.md` og `MY_CONTRIBUTIONS.md`) ble skrevet før backup, gjenoppretting og Windows-versjonen var ferdige. Der de sier at dette ikke er laget, er det utdatert.
+> `DESIGN_DECISIONS.md` ble skrevet før backup, gjenoppretting og Windows-versjonen var ferdige. Der det står at dette ikke er laget, er det utdatert.
 
 ---
 
@@ -66,7 +66,7 @@ Her har jeg samlet teknologiene og valgene i SameieHub, slik at jeg kan forklare
 - **Hva:** brukergrensesnitt skrevet i Razor (HTML + C#). Koden kjører på serveren, og endringer sendes til nettleseren over en vedvarende forbindelse (en «krets»).
 - **Hvorfor:** **[Dokumentert]** (`ARCHITECTURE.md`, «Beslutninger»; alternativene WebAssembly og MAUI/WPF): «Én lokal prosess, ingen API, enklest å pakke».
 - **Fremfor alternativene:** WebAssembly ville trengt et eget API mot databasen, og WPF/MAUI ville gitt et annet grensesnittspråk (XAML). Med Blazor Server holder det med ett program.
-- **Fordeler:** komponentene kan bruke tjenestene direkte; testbar med bUnit. **Ulemper:** krever forbindelsen (brytes den, vises gjenkoblingsdialogen); programmet er en lokal webserver; et kjent hull om sesjonsutløp (del 22).
+- **Fordeler:** komponentene kan bruke tjenestene direkte; testbar med bUnit. **Ulemper:** krever forbindelsen (brytes den, vises gjenkoblingsdialogen); programmet er en lokal webserver; en åpen forbindelse krever egen kontroll av sesjonsutløp (del 17).
 - **I koden:** `Components/Pages/BoardCases/BoardCaseCreate.razor`, `BoardCaseForm.razor`; `[Parameter]`, `[SupplyParameterFromQuery]`, `OnInitializedAsync`, `EditForm`; `App.razor` bruker interaktiv rendering **uten prerender**.
 - **Slik forklarer jeg det:** «Når du klikker, sendes klikket til serveren, C#-koden kjører, og bare det som endret seg på siden oppdateres.»
 - **Spørsmål:** *Hva er forskjellen på Blazor Server og WebAssembly?* Server kjører koden på serveren; WebAssembly kjører den i nettleseren og ville trengt et API mot databasen.
@@ -148,7 +148,7 @@ CREATE TABLE "TaskItems" (
 | Oppstart og Windows | 231 | `AccessGuardTests` | tilgang, oppstart, avslutning |
 | Arkitektur | 2 | `DependencyDirectionTests` | avhengighetsretning |
 
-Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene for møtestatusene er med (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
+Totalt 1733 tester på `main` og 1847 på møtegrenen (xUnit 2.9.3, bUnit 2.15.2). Antallet viser ikke hvor godt de dekker virkeligheten.
 
 - **AAA:** *Arrange* (klargjør), *Act* (én handling), *Assert* (kontroller).
 - **Fake mot mock:** prosjektet bruker håndskrevne **fakes** (`FakeBoardCaseRepository` med `IsFailing`), ingen mock-bibliotek.
@@ -180,8 +180,10 @@ Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene 
 
 - **Tiltak:** lytter bare på `127.0.0.1`; engangskode → sesjonscookie (`HttpOnly`, `SameSite=Strict`); vakten står først i pipelinen og sjekker `Origin` og `Sec-Fetch-Site`; named pipe bare for samme Windows-bruker; ingen personopplysninger i logger; ingen innlogging.
 - **Hvorfor:** **[Dokumentert]** `WINDOWS_DISTRIBUTION_PLAN.md` (D4: engangskode og cookie før distribusjon).
-- **Kjente begrensninger (si dem selv):** databasen er ikke kryptert; et annet program som samme bruker kan lese den; en åpen forbindelse beholder tilgang etter at sesjonen (8 timer) er utløpt; cookien er uten `Secure` (bare http lokalt); filen er usignert.
+- **Kjente begrensninger (si dem selv):** databasen er ikke kryptert; et annet program som samme bruker kan lese den; innhold som allerede vises, blir stående etter at sesjonen (8 timer) er utløpt, til neste handling; cookien er uten `Secure` (bare http lokalt); filen er usignert.
 - **Spørsmål:** *Hvorfor holder det ikke med 127.0.0.1?* En annen nettside i nettleseren eller et annet program på maskinen kan også nå en lokal port.
+
+**Utløpt sesjon:** en sesjon varer i 8 timer. Blazor holder forbindelsen åpen, så en kontroll bare ved oppkobling er ikke nok. `SessionCircuitHandler` (en `CircuitHandler`, rammeverkets utvidelsespunkt) kontrollerer derfor hver melding. Alternativet `RevalidatingServerAuthenticationStateProvider` ble valgt bort fordi det bare virker for komponenter som bruker autorisasjon.
 
 ## 18. Backup og gjenoppretting
 
@@ -193,7 +195,7 @@ Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene 
 
 ## 19. Møteadministrasjonens datamodell og statusregler
 
-**Status:** statusreglene er ferdige på grenen `feature/meeting-management` (commit `73240b1`). Resten av modulen er planlagt. Krav og datamodell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+**Status:** statusreglene er ferdige på grenen `feature/meeting-management` (commit `73240b1`). Resten av modulen er implementert av Claude på samme gren (ikke flettet til `main`). Krav og datamodell: [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
 
 - **Statuser:** Planlagt → Gjennomført → Godkjent, og Avlyst. Godkjente og avlyste møter er låst. Et godkjent møte kan gjenåpnes til Gjennomført.
 - **I koden:** `MeetingStatusRules` har `CanChange`, `EnsureCanChange`, `CanEdit` og `EnsureCanEdit`. `CanChange` bruker `switch` på paret `(from, to)`, og alt som ikke står i listen, gir `false`.
@@ -201,25 +203,25 @@ Totalt 1733 tester på `main` og 1777 på møtegrenen, der de 44 testtilfellene 
 - **Hvorfor både `Can…` og `Ensure…`:** brukergrensesnittet spør hva som er lov (`Can`), mens handlinger som ikke skal skje, stoppes med et unntak (`Ensure`).
 - **Testene:** 44 testtilfeller med `[Theory]` og `[InlineData]`: alle 16 kombinasjonene, redigeringsreglene, ugyldige verdier og gjenåpning.
 - **Min del:** jeg skrev koden inn i Visual Studio med kodeeksempler og veiledning fra ChatGPT.
-- **Planlagt:** hver godkjenning skal lagre en referatversjon, og nye tabeller skal bare legges til, så eksisterende data beholdes.
+- **Resten av modulen:** hver godkjenning lagrer en referatversjon, og migreringen legger bare til nye tabeller, så eksisterende data beholdes. `Meeting` bruker reglene mine i `MarkChanged` og `ChangeStatus`.
 - **Spørsmål:** *Hva skjer med `(MeetingStatus)99`?* `Enum.IsDefined` er `false`, og metoden kaster `ArgumentOutOfRangeException`.
 
 ## 20. Kjente begrensninger og teknisk gjeld
 
 | Område | Begrensning |
 |---|---|
-| Tilgang | en etablert forbindelse følger ikke sesjonsutløp (utredet i `WINDOWS_ACCEPTANCE_REPORT.md`, ikke løst) |
+| Tilgang | ingen innlogging; innhold som allerede vises, blir stående etter at sesjonen er utløpt, til neste handling |
 | Data | ukryptert database og backup; ingen endringshistorikk |
 | Bruk | én bruker; ingen samtidighetskontroll ved to faner |
 | Kode | noe gjentakelse (`…FormModel`, `ToDetails`, egne valideringshjelpere i `BoardCase` ved siden av `TextRules`) |
 | Distribusjon | usignert; ren maskin, annen Windows-bruker og Firefox ikke testet |
 | Dokumentasjon | enkelte eldre dokumenter er utdaterte (se statusmerknaden øverst) |
 
-Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** ferdig møtemodul, tilgang bundet til hver forbindelse, test på ren maskin, signert installasjon og brukertest med et styre.
+Teknisk gjeld er snarveier man bør betale tilbake senere. **Videreutvikling:** møter på oversikten, utskrift av referat, test på ren maskin, signert installasjon og brukertest med et styre.
 
 ## 21. Arbeidsdeling og bruk av AI
 
-Jeg har bestemt krav og prioriteringer og godkjent løsningene. Claude Code har implementert det meste, og ChatGPT har veiledet. Min egen kodedel er statusreglene for møter. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Min egen korte beskrivelse står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
+Jeg har vært prosjektets kravstiller, beslutningstaker og arkitekturansvarlige. Jeg har bestemt krav, funksjoner, prioriteringer og design, prøvd programmet og fulgt opp GitHub og kvaliteten. Arkitekturvalgene har jeg tatt med teknisk veiledning og støtte fra AI. Claude Code har implementert det meste. Mitt eget kodearbeid er `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`, med veiledning og kodeeksempler fra ChatGPT. Commits med AI-bidrag fra Claude har linjen `Co-Authored-By`. Min egen beskrivelse står i [PROJECT_OWNERSHIP_AND_AI.md](PROJECT_OWNERSHIP_AND_AI.md).
 
 ## 22. Når jeg ikke vet svaret
 
@@ -310,12 +312,12 @@ Alternativer i siste kolonne er **ikke** påstander om at de ble vurdert, unntat
 21. **Hvordan unngår dere at domenet avhenger av EF Core?** Interfacet ligger i Domain, implementasjonen i Infrastructure, og en test håndhever retningen.
 22. **Hvorfor bruker dere ikke cascade?** Det sletter data stille. Unntaket i møteplanen gjelder bare en koblingsrad.
 23. **Hvordan er en gjenoppretting trygg hvis strømmen går midt i?** En journal skrives før filer flyttes, med sjekksummer. Ved neste oppstart fullføres eller angres det; er tilstanden uklar, stopper programmet uten å lage en ny database.
-24. **Hva er svakheten ved tilgangsvernet?** Sesjonen kontrolleres når forbindelsen opprettes, ikke for hver melding. En fullstendig retting må binde forbindelsen til sesjonen.
+24. **Hva er svakheten ved tilgangsvernet?** Det er ingen innlogging, så vernet skiller ikke mellom personer. Sesjonen kontrolleres for hver melding, men det som allerede vises på skjermen, blir stående etter utløp til neste handling.
 25. **Hvorfor ikke bare stole på 127.0.0.1?** Andre nettsider og programmer på maskinen kan nå porten; derfor kode, cookie og `Origin`-kontroll.
 26. **Hva ville du endret for flere brukere?** Innlogging, tilgangsstyring, samtidighetskontroll, sannsynligvis en serverdatabase og kryptert trafikk.
 27. **Fakes kan lyve. Hvordan vet dere at databasekoden virker?** Egne tester mot ekte SQLite for lagring, relasjoner og migreringer.
 28. **Hvordan vet du at AI-generert kode er riktig?** Jeg kan ikke vite det fullt ut. Jeg bruker tydelige krav, automatiske tester, CI, gjennomgang og praktisk prøving, og jeg jobber med å forstå de sentrale delene. Tester viser ikke at det ikke finnes feil.
-29. **Hva har du selv gjort?** Krav, prioriteringer, godkjenninger, utprøving, og statusreglene for møter med tester, laget med veiledning og kodeeksempler fra ChatGPT.
+29. **Hva har du selv gjort?** Krav, funksjoner, prioriteringer, design, godkjenninger, utprøving og oppfølging av GitHub og kvalitet. Av kode: `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs`, med veiledning og kodeeksempler fra ChatGPT.
 30. **Forklar en av dine egne tester.** `CanChange_AllStatusCombinations_ReturnsExpectedResult` er en `[Theory]` med 16 `[InlineData]`-rader, én per kombinasjon. Hver rad sier fra-status, til-status og forventet svar, så samme testmetode kjøres 16 ganger.
 
 ---
@@ -334,7 +336,7 @@ Bruk **demoen**, aldri din egen database. Forbered: kjør `.\scripts\demo.ps1 re
 | 7–10 | Kode | `BoardCaseForm.SaveAsync` → `BoardCaseService.RegisterAsync` → `BoardCase.UpdateDetails` → `EfBoardCaseRepository.AddAsync` | dataflyten i del 23 |
 | 10–12 | Min egen kode | `MeetingStatusRules` og testene (på møtegrenen) | reglene, `switch`, `Can`/`Ensure`, `[Theory]` |
 | 12–13 | Tester og CI | `dotnet test` (ca. ett minutt, start tidlig), GitHub Actions | testtypene |
-| 13–15 | Begrensninger og spørsmål | | sesjonsproblemet, kryptering, ren maskin |
+| 13–15 | Begrensninger og spørsmål | | kryptering, usignert installasjon, ren maskin |
 
 **Før jeg starter:** velg riktig gren for det jeg skal vise (`git switch feature/meeting-management` for møtereglene).
 

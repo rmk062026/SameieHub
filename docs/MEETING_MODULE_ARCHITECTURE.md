@@ -1,5 +1,7 @@
 # Møtemodulen: arkitekturen som finnes, og hvor en ny modul kobles inn
 
+> **Historisk (1. desember 2026):** skrevet som forberedelse før møtemodulen ble implementert. Den ferdige løsningen er beskrevet i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md).
+
 Dette beskriver **faktisk kode** på commit `eb1e1f1`. Det er ikke en design av møtemodulen. Funksjonelle valg tas av prosjekteieren (se [MEETING_MODULE_IMPLEMENTATION_PLAN.md](MEETING_MODULE_IMPLEMENTATION_PLAN.md), «Åpne beslutninger»). Filreferanser: [MEETING_MODULE_REFERENCE.md](MEETING_MODULE_REFERENCE.md).
 
 **Prinsipp:** ingen nye arkitekturmønstre uten behov. Møtemodulen skal se ut som resten av programmet.
@@ -87,7 +89,7 @@ Interfacet i `Domain` beskriver det domenet trenger. `Ef…Repository` implement
 ## 4. Sikkerhet og Windows-modus
 
 - Alle nye sider og kall beskyttes automatisk av tilgangsvakten i Windows-modus (`AccessGuardMiddleware` står først). Det er ikke noe å gjøre for en ny side.
-- Kjent begrensning: en åpen forbindelse beholder tilgang etter at sesjonen utløper (`WINDOWS_ACCEPTANCE_REPORT.md`, punkt 3). Møtemodulen endrer ikke dette.
+- Kjent begrensning: en åpen forbindelse beholder tilgang etter at sesjonen utløper (`WINDOWS_ACCEPTANCE_REPORT.md`, punkt 3). Møtemodulen endrer ikke dette. *(Senere: rettet 1. desember 2026 med `SessionCircuitHandler`.)*
 - Utviklingsmodus har ingen innlogging.
 
 ## 5. Personopplysninger

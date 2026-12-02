@@ -15,7 +15,7 @@
     {
         <div class="page-actions" data-testid="page-actions">
             @ChildContent
-            @if (MoreActions != null)
+            @if (MoreActions != null && ShowMoreActions)
             {
                 <MoreMenu>@MoreActions</MoreMenu>
             }
@@ -51,4 +51,8 @@
     /// <summary>Rarely used actions, shown behind «Flere handlinger».</summary>
     [Parameter]
     public RenderFragment? MoreActions { get; set; }
+
+    /// <summary>Set to false when none of the rarely used actions apply right now, so an empty menu is not shown.</summary>
+    [Parameter]
+    public bool ShowMoreActions { get; set; } = true;
 }

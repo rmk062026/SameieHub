@@ -1,0 +1,127 @@
+@inject MeetingService MeetingService
+
+<section class="surface-card" aria-labelledby="agenda-title" data-testid="agenda">
+    <h2 id="agenda-title">Agenda</h2>
+
+    @if (Content.AgendaItems.Count == 0)
+    {
+        <p class="text-muted">Ingen agendapunkter ennå.</p>
+    }
+
+    <ol class="list-unstyled">
+        @foreach (var item in Content.AgendaItems)
+        {
+            <li class="border-top py-3" @key="item.Id" data-testid="agenda-item">
+                <h3 class="h6">@item.Position. @item.Title</h3>
+                <p class="mb-1">
+                    <span class="status-badge status-new">@MeetingText.AgendaStatusText(item.Status)</span>
+                    @if (BoardCaseOf(item.BoardCaseId) is { } boardCase)
+                    {
+                        <span class="ms-2">Styresak: <a href="/styresaker/@boardCase.Id">@boardCase.Title</a></span>
+                    }
+                </p>
+                @if (!string.IsNullOrWhiteSpace(item.Description))
+                {
+                    <p class="notes-text mb-1">@item.Description</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(item.Minutes))
+                {
+                    <p class="notes-text mb-1"><strong>Referat:</strong> @item.Minutes</p>
+                }
+
+                @if (CanEdit)
+                {
+                    if (_editingItemId == item.Id)
+                    {
+                        <AgendaItemEditor Initial="item.ToDetails()" BoardCases="BoardCases" SaveText="Lagre punktet"
+                                          OnSave="details => UpdateItemAsync(item.Id, details)" OnCancel="() => _editingItemId = null" />
+                    }
+                    else
+                    {
+                        <div class="form-actions mt-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Rediger punktet «@item.Title»" data-testid="edit-item" @onclick="() => _editingItemId = item.Id">Rediger punkt</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Flytt «@item.Title» opp" data-testid="move-up" disabled="@(item.Position == 1)" @onclick="() => MoveAsync(item.Id, true)">Opp</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Flytt «@item.Title» ned" data-testid="move-down" disabled="@(item.Position == Content.AgendaItems.Count)" @onclick="() => MoveAsync(item.Id, false)">Ned</button>
+                            @if (_removingItemId == item.Id)
+                            {
+                                <button type="button" class="btn btn-danger btn-sm" data-testid="confirm-remove-item" @onclick="() => RemoveItemAsync(item.Id)">Fjern punktet og vedtakene</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => _removingItemId = null">Avbryt</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-outline-danger btn-sm" aria-label="Fjern punktet «@item.Title»" data-testid="remove-item" @onclick="() => _removingItemId = item.Id">Fjern …</button>
+                            }
+                        </div>
+                    }
+                }
+
+                <DecisionList Item="item" Content="Content" BoardCases="BoardCases" Tasks="Tasks" Run="Run" />
+            </li>
+        }
+    </ol>
+
+    @if (CanEdit)
+    {
+        if (_adding)
+        {
+            <AgendaItemEditor BoardCases="BoardCases" SaveText="Legg til punktet" OnSave="AddItemAsync" OnCancel="() => _adding = false" />
+        }
+        else
+        {
+            <button type="button" id="add-agenda-item" class="btn btn-outline-primary" @onclick="() => _adding = true">Legg til agendapunkt</button>
+        }
+    }
+</section>
+
+@code {
+    private bool _adding;
+    private int? _editingItemId;
+    private int? _removingItemId;
+
+    [Parameter, EditorRequired]
+    public MeetingContent Content { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<BoardCase> BoardCases { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TaskItem> Tasks { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<Func<Task>, string, Task<bool>> Run { get; set; } = default!;
+
+    private bool CanEdit => Content.Meeting.CanBeEdited;
+
+    private BoardCase? BoardCaseOf(int? id) => BoardCases.FirstOrDefault(boardCase => boardCase.Id == id);
+
+    private async Task<bool> AddItemAsync(AgendaItemDetails details)
+    {
+        var saved = await Run(() => MeetingService.AddAgendaItemAsync(Content.Meeting.Id, details), "Agendapunktet er lagt til.");
+        _adding = !saved;
+
+        return saved;
+    }
+
+    private async Task<bool> UpdateItemAsync(int itemId, AgendaItemDetails details)
+    {
+        var saved = await Run(() => MeetingService.UpdateAgendaItemAsync(itemId, details), "Agendapunktet er lagret.");
+        if (saved)
+        {
+            _editingItemId = null;
+        }
+
+        return saved;
+    }
+
+    private async Task MoveAsync(int itemId, bool up)
+    {
+        await Run(() => MeetingService.MoveAgendaItemAsync(itemId, up), "Rekkefølgen er endret.");
+    }
+
+    private async Task RemoveItemAsync(int itemId)
+    {
+        _removingItemId = null;
+
+        await Run(() => MeetingService.RemoveAgendaItemAsync(itemId), "Agendapunktet er fjernet.");
+    }
+}

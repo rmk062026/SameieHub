@@ -852,6 +852,12 @@ a:focus-visible,
         border-color: #f1b8b3;
     }
 
+.sticky-feedback {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 5;
+}
+
 .action-feedback-text {
     flex: 1 1 12rem;
 }

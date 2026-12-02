@@ -1,0 +1,133 @@
+@page "/moter"
+@inject MeetingService MeetingService
+@inject ILogger<MeetingList> Logger
+
+<PageTitle>Møter – SameieHub</PageTitle>
+
+<PageHeader Title="Møter" Description="Styremøter og årsmøter med agenda, deltakere, referat og vedtak.">
+    <PrimaryAction><a class="btn btn-primary" href="/moter/ny">Nytt møte</a></PrimaryAction>
+</PageHeader>
+
+@if (Status == "slettet")
+{
+    <div class="alert alert-success" role="status">Møtet er slettet.</div>
+}
+
+@if (_isLoading)
+{
+    <div class="surface-card" role="status">Laster møter …</div>
+}
+else if (_loadError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_loadError</p>
+        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="LoadAsync">Prøv igjen</button>
+    </div>
+}
+else if (_meetings.Count == 0)
+{
+    <section class="surface-card empty-state" data-testid="no-meetings">
+        <h2>Ingen møter registrert ennå</h2>
+        <p>Registrer det første møtet for å komme i gang.</p>
+        <a class="btn btn-primary" href="/moter/ny">Nytt møte</a>
+    </section>
+}
+else
+{
+    <QuickTabs AriaLabel="Vis møter" Tabs="GetTabs()" Selected="@_tab" SelectedChanged="tab => _tab = tab" />
+
+    var visible = GetVisible();
+    @if (visible.Count == 0)
+    {
+        <p class="text-muted">Ingen møter i denne visningen.</p>
+    }
+    else
+    {
+        <div class="surface-card">
+            <table class="table data-table table-cards">
+                <caption class="visually-hidden">Møter</caption>
+                <thead>
+                    <tr><th scope="col">Møte</th><th scope="col">Dato</th><th scope="col">Status</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var meeting in visible)
+                    {
+                        <tr @key="meeting.Id">
+                            <td data-label="Møte">
+                                <a href="/moter/@meeting.Id">@meeting.Title</a>
+                                <div class="text-muted small">@MeetingText.TypeText(meeting.Type)</div>
+                            </td>
+                            <td data-label="Dato">@MeetingText.WhenText(meeting.Date, meeting.StartTime)</td>
+                            <td data-label="Status"><MeetingStatusBadge Status="meeting.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private const string PlannedTab = "planned";
+    private const string HeldTab = "held";
+    private const string AllTab = "all";
+
+    private IReadOnlyList<Meeting> _meetings = [];
+    private string _tab = PlannedTab;
+    private bool _isLoading = true;
+    private string? _loadError;
+
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+
+        try
+        {
+            _meetings = await MeetingService.GetAllAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError("Could not load meetings ({ExceptionType}).", exception.GetType().Name);
+            _loadError = "Kunne ikke hente møtene. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private List<QuickTab> GetTabs()
+    {
+        return
+        [
+            new QuickTab(PlannedTab, "Planlagte", _meetings.Count(meeting => meeting.Status == MeetingStatus.Planned)),
+            new QuickTab(HeldTab, "Gjennomførte", _meetings.Count(IsHeld)),
+            new QuickTab(AllTab, "Alle", _meetings.Count)
+        ];
+    }
+
+    // Planned meetings are shown with the nearest first; the others with the newest first.
+    private List<Meeting> GetVisible()
+    {
+        if (_tab == PlannedTab)
+        {
+            return _meetings.Where(meeting => meeting.Status == MeetingStatus.Planned)
+                .OrderBy(meeting => meeting.Date).ThenBy(meeting => meeting.StartTime).ThenBy(meeting => meeting.Id).ToList();
+        }
+
+        var meetings = _tab == HeldTab ? _meetings.Where(IsHeld) : _meetings;
+
+        return meetings.OrderByDescending(meeting => meeting.Date).ThenByDescending(meeting => meeting.Id).ToList();
+    }
+
+    private static bool IsHeld(Meeting meeting) => meeting.Status is MeetingStatus.Held or MeetingStatus.Approved;
+}

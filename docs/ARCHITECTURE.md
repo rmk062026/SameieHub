@@ -1,5 +1,7 @@
 # Arkitektur
 
+> Avsnittene er skrevet milepæl for milepæl. Merknader om hva som kom senere, viser status 1. desember 2026.
+
 ## Prosjekter og avhengigheter
 
 ```mermaid
@@ -30,7 +32,7 @@ Hvorfor Web refererer Infrastructure: composition root (`Program.cs`) registrere
 | 4 prosjekter | Ett prosjekt / flere lag | Nok separasjon til å teste regler uten UI/DB, uten overarkitektur. |
 | Repository kun ved konkret nytte | Repository for alt | `DbContext` er allerede en unit of work; interfaces lages når fakes gir testverdi. |
 
-## Datamodell (foreløpig utkast – avklares per milepæl)
+## Datamodell (tidlig utkast fra M0)
 
 ```mermaid
 erDiagram
@@ -73,7 +75,7 @@ erDiagram
     }
 ```
 
-Relasjonene er hypoteser; endelige felter og regler besluttes i M1–M3 før koden skrives.
+Dette var utkastet før M1–M3, med bare de første tre entitetene. De endelige feltene står i avsnittene under. Databasen har i dag også tabeller for elbillading og møter, se [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md).
 
 ## Domenemodell: HousingUnit (M1A–M1E)
 
@@ -102,7 +104,7 @@ Relasjonene er hypoteser; endelige felter og regler besluttes i M1–M3 før kod
 
 ## Domenemodell: BoardCase (M2A)
 
-`BoardCase` er en styresak. Domeneklassen (M2A), repository-kontrakt og tjeneste (M2B) og lagring i SQLite (M2C) finnes; UI kommer i M2D.
+`BoardCase` er en styresak. Domeneklassen (M2A), repository-kontrakt og tjeneste (M2B) og lagring i SQLite (M2C) finnes; UI kom i M2D.
 
 | Felt | Type | Regel |
 |---|---|---|
@@ -285,7 +287,7 @@ Feilen kjennes igjen på SQLites **utvidede feilkode**, ikke på meldingsteksten
 | Slette en rad som andre refererer til, med `ON DELETE RESTRICT` | **1811** (`SQLITE_CONSTRAINT_TRIGGER`) |
 | Unique / primærnøkkel / not null | 2067 / 1555 / 1299 (ikke fremmednøkkel) |
 
-Nøkkelpunkt: RESTRICT rapporteres som 1811, ikke 787. Forventningen om bare 787 var grunnen til at M1F først måtte bruke meldingsteksten. Sjekken godtar nå 787 og 1811 (med feilkode 19) og er felles for `EfHousingUnitRepository` og `EfBoardCaseRepository`. Databasen har ingen andre triggere, så 1811 betyr her alltid en begrenset fremmednøkkel. Andre databasefeil oversettes ikke til fremmednøkkelfeil (enhetstestet). Dermed erstatter den M1F-sjekken som brukte meldingsteksten.
+Nøkkelpunkt: RESTRICT rapporteres som 1811, ikke 787. Forventningen om bare 787 var grunnen til at M1F først måtte bruke meldingsteksten. Sjekken godtar nå 787 og 1811 (med feilkode 19) og er felles for `EfHousingUnitRepository` og `EfBoardCaseRepository`. Databasen har ingen andre triggere, så 1811 betyr her alltid en begrenset fremmednøkkel. (Skjerpet i M3C: 1811 godtas nå bare når meldingen også nevner «FOREIGN KEY».) Andre databasefeil oversettes ikke til fremmednøkkelfeil (enhetstestet). Dermed erstatter den M1F-sjekken som brukte meldingsteksten.
 
 ### UTC for tidsstempler
 - Domenet garanterer UTC (`DateTimeKind.Utc`, kontrollert i konstruktøren og i endringsmetodene).
@@ -299,10 +301,10 @@ Nøkkelpunkt: RESTRICT rapporteres som 1811, ikke 787. Forventningen om bare 787
 ### Migreringer
 `AddBoardCases` oppretter bare tabellen og indeksen; eksisterende tabeller og rader røres ikke. Testet fra en tom database og fra en database på `AddHousingUnitDetails`-skjemaet (M1F) med boenheter og personopplysninger, som er uendrede etter migreringen (`BoardCaseMigrationTests`). Eksisterende migreringer er ikke endret, og `EnsureCreated()` brukes ikke.
 
-### Ikke implementert
-- **Endringshistorikk:** det finnes bare `CreatedAt` og `UpdatedAt`. Ingen logg over statusendringer, vedtak eller hvem som endret hva.
-- Blazor-sider for styresaker (M2D).
-- Fremmednøkkel fra `TaskItem` (M3).
+### Ikke implementert i M2C
+- **Endringshistorikk:** det finnes bare `CreatedAt` og `UpdatedAt`. Ingen logg over statusendringer, vedtak eller hvem som endret hva. Dette gjelder fortsatt.
+- Blazor-sider for styresaker (kom i M2D).
+- Fremmednøkkel fra `TaskItem` (kom i M3C).
 
 ## Brukergrensesnitt for styresaker (M2D)
 
@@ -314,7 +316,7 @@ Nøkkelpunkt: RESTRICT rapporteres som 1811, ikke 787. Forventningen om bare 787
 - **Feil ved feltet:** `ParamName` fra domenet/tjenesten (`Title`, `Description`, `Priority`, `MeetingDate`, `HousingUnitId`, `Notes`) slås opp i `BoardCaseFieldMessages` for en norsk melding ved riktig felt, som for boenheter. Bare tittel har `[Required]` i skjemamodellen.
 - **Norsk dato og tid:** `NorwegianDateFormat` viser UTC-tider i norsk tid (`Europe/Oslo`, reservevei `W. Europe Standard Time`) som `dd.MM.yyyy HH:mm`, og datoer som `dd.MM.yyyy`. Lagring er uendret (UTC).
 - **Boenhetens detaljside** henter alle saker og viser de som har `HousingUnitId` lik boenhetens Id (nyeste først). Beskyttelsen mot sletting av boenheter med styresaker er uendret (fremmednøkkel, M2C).
-- Ikke i M2D: endringshistorikk, oppgavekobling (M3). Vedtaksdato og snarvei fra boenhet kom i M2E.
+- Ikke i M2D: endringshistorikk, oppgavekobling (M3). Vedtaksdato og snarvei fra boenhet kom i M2E. Utseendet på liste og detaljside ble endret i M5D, se [REDESIGN_PLAN.md](REDESIGN_PLAN.md).
 
 ## Vedtaksdato og snarvei fra boenhet (M2E)
 
@@ -332,7 +334,7 @@ Nøkkelpunkt: RESTRICT rapporteres som 1811, ikke 787. Forventningen om bare 787
 - **UI:** vedtakskortet på styresakens detaljside viser vedtaksteksten og «Vedtaksdato: dd.MM.yyyy» (eller «Ikke registrert») i en tydelig boks, og har et datofelt ved siden av vedtaksteksten. Ugyldig dato gir «Vedtaksdatoen må være mellom 01.01.2000 og 31.12.2100.» uten å endre noe lagret.
 
 ### Snarvei «Registrer styresak» fra boenhet
-- Boenhetens detaljside har knappen «Registrer styresak» i seksjonen «Styresaker», som åpner `/styresaker/ny?boenhet={id}`. Knappen vises **ikke** for inaktive boenheter.
+- Boenhetens detaljside har knappen «Ny styresak» (het «Registrer styresak» i M2E) i seksjonen «Styresaker», som åpner `/styresaker/ny?boenhet={id}`. Knappen vises **ikke** for inaktive boenheter.
 - Registreringssiden stoler ikke på ID-en i adressen: den forhåndsvelger boenheten bare hvis den finnes i listen over **aktive** boenheter. Ellers vises «Boenheten fra lenken finnes ikke eller er inaktiv, så den er ikke valgt …» og skjemaet starter på «Hele sameiet».
 - Forhåndsvalget er bare et startforslag. Ved lagring gjelder tjenestens og domenets validering som før (ny kobling krever aktiv boenhet), så en manipulert adresse kan ikke omgå reglene.
 - Eksisterende saker knyttet til inaktive boenheter fungerer som før (kobling beholdes, vises som «(inaktiv)», kan redigeres).
@@ -342,8 +344,8 @@ Nøkkelpunkt: RESTRICT rapporteres som 1811, ikke 787. Forventningen om bare 787
 
 ### Gjenstår etter M2 (M2 er godkjent)
 1. ~~**Oppgavekobling (M3):**~~ gjort i M3C: fremmednøkkel fra `TaskItem` til `BoardCase` med `Restrict`, og `BoardCaseInUseException` testet mot ekte referanse.
-2. **Dashboard (M4):** åpne saker og kommende møter (data finnes).
-3. **Beslutning:** er `CreatedAt`/`UpdatedAt` nok til v1.0, eller skal historikk lages senere?
+2. ~~**Dashboard (M4):**~~ gjort.
+3. **Endringshistorikk** er fortsatt ikke laget. Møtene (se til slutt) har egne bevarte referatversjoner.
 
 ## Domenemodell: TaskItem (M3A)
 
@@ -381,7 +383,7 @@ Alle felt har `private set`. Tekst trimmes, og blank valgfri tekst blir `null`. 
 ### Forfalt
 `IsOverdue(DateOnly today)` er true når oppgaven **ikke er fullført**, **har en frist** og **fristen er tidligere enn `today`**. Frist i dag er ikke forfalt før neste dag. En fullført oppgave er aldri forfalt, og en gjenåpnet oppgave med passert frist er forfalt igjen. Dagens dato sendes inn (`DateOnly`), så metoden kan testes uten klokke og bruker ikke `DateTime.Today`. Forfalt er en **beregnet egenskap** som ikke lagres i SQLite.
 
-### Koblinger (planlagt)
+### Koblinger
 - En oppgave kan være uten kobling, knyttet til én boenhet, til én styresak, eller til begge. Koblingene er uavhengige: oppgavens boenhet trenger ikke være lik styresakens boenhet, og styresaken kan gjelde hele sameiet.
 - Domenet kjenner bare `int?` (positive Id-er), uten navigasjonsegenskaper, som `BoardCase.HousingUnitId`.
 - **M3B (tjenesten, gjort):** kontrollerer at refererte objekter finnes. En **ny** kobling til en boenhet krever en **aktiv** boenhet; en **uendret** eksisterende kobling til en senere deaktivert boenhet beholdes og kan fortsatt redigeres (samme regel som for styresaker). Ny kobling til en styresak krever at den finnes (alle statuser er tillatt).
@@ -439,7 +441,7 @@ Bare **endrede** koblinger kontrolleres (`details.HousingUnitId != task.HousingU
 - `NorwegianTime` ligger i Domain og brukes også av `NorwegianDateFormat` i Web (den hadde en egen kopi av tidssoneoppslaget; den er fjernet).
 
 ### Sletting
-`DeleteAsync` kaster `KeyNotFoundException` for ukjent Id og sletter ellers bare oppgaven. Boenheten og styresaken den peker på berøres aldri, og det er ingen cascade. Oppgaver blir ikke referert av andre tabeller, så ingen `InUse`-unntak trengs. Bekreftelse kommer i M3D.
+`DeleteAsync` kaster `KeyNotFoundException` for ukjent Id og sletter ellers bare oppgaven. Boenheten og styresaken den peker på berøres aldri, og det er ingen cascade. Oppgaver blir ikke referert av andre tabeller, så ingen `InUse`-unntak trengs. Bekreftelsen i brukergrensesnittet kom i M3D.
 
 ## Oppgaver i databasen (M3C)
 
@@ -450,11 +452,11 @@ Bare **endrede** koblinger kontrolleres (`details.HousingUnitId != task.HousingU
 - **Tid og dato:** `CreatedAt`, `UpdatedAt` og `CompletedAt` lagres som UTC-tekst og leses tilbake med `DateTimeKind.Utc` (`UtcDateTimeConverter`, også for `CompletedAt` som kan være `null`). `DueDate` lagres som ren dato (`yyyy-MM-dd`). Enumer lagres som lesbar tekst. `CompletedAt` er `null` for uferdige oppgaver, og gjenåpning nullstiller den også etter omstart.
 - **Forfalt lagres ikke.** Det beregnes i `TaskItemService` mot norsk dato (`NorwegianTime`), aldri i SQLite.
 - **Migrering:** kun ny tabell, to fremmednøkler og to indekser; eksisterende migreringer er uendret. Testet fra skjemaet etter M2E (`AddBoardCaseDecisionDate`) med data, og fra tom database (`TaskItemMigrationTests`).
-- **Gjenstår:** dashboard (M4), backup (M5).
+- Dashboard (M4) og sikkerhetskopi (M5) kom senere.
 
 ## Elbillading: domenemodell (M4E-A)
 
-Domenelaget og testene ble laget i M4E-A. Lagringen (database, migrering, repositories og atomiske transaksjoner) kom i M4E-B, beskrevet i neste avsnitt. Brukergrensesnittet (M4E-C) er beskrevet i avsnittet «Elbillading: brukergrensesnitt (M4E-C)». Demodata (M4E-D) er ikke laget, og demoen bruker fortsatt merknader for ladere.
+Domenelaget og testene ble laget i M4E-A. Lagringen (database, migrering, repositories og atomiske transaksjoner) kom i M4E-B, beskrevet i neste avsnitt. Brukergrensesnittet (M4E-C) er beskrevet i avsnittet «Elbillading: brukergrensesnitt (M4E-C)». Demodata for ladeanlegget kom i M4E-D (se «Demodata»); før det sto laderne bare som merknader på boenhetene.
 
 **Det fysiske anlegget:** én felles hovedmåler, to sikringsskap med fire undermålere («minusmålere») i hvert, altså åtte undermålere, én til hver boenhets elbillader. Undermålerne er ikke innebygd i ladeboksene. Alle målerstander registreres for hånd. Ingen fjernstyring, API-integrasjon eller automatisk avlesning.
 
@@ -504,7 +506,7 @@ graph TD
 
 ## Elbillading: lagring (M4E-B)
 
-Domenemodellen fra M4E-A er lagret med EF Core 10 og SQLite. Ingen brukergrensesnitt og ingen demodata er laget.
+Domenemodellen fra M4E-A er lagret med EF Core 10 og SQLite. M4E-B omfattet verken brukergrensesnitt eller demodata; de kom i M4E-C og M4E-D og er implementert.
 
 ### Tabellene
 
@@ -574,6 +576,8 @@ Unntak fra databasen oversettes i repositoryene: unik indeks på `EvChargers.Hou
 
 ## Dashboard (M4)
 
+> Slik siden ble laget i M4. Den er redesignet i M5D og heter nå «Oversikt»: tre tall (forfalte oppgaver, åpne oppgaver, åpne styresaker), «Må følges opp» (inntil 5), «Kommende saker med møtedato» (inntil 5), en seksjon for elbillading, menyen «+ Ny», og «Kom i gang» når ingenting er registrert. Den har ikke lenger listen «Kommende datoer» eller knappen «Oppdater oversikten», selv om `DashboardOverview` fortsatt beregner mer enn siden viser.
+
 `Pages/Dashboard.razor` (rute `/`) leser fra de eksisterende tjenestene `HousingUnitService`, `BoardCaseService` og `TaskItemService`, og gir dataene til den rene klassen `DashboardOverview` i Domain. Det finnes ingen `DashboardService`, ingen nytt repository og ingen lagrede tall. Dashboardet endrer aldri data.
 
 ```mermaid
@@ -603,6 +607,8 @@ graph LR
 | Manuell «Oppdater oversikten» | Timer eller sanntid | Enkelt og forutsigbart for ett lokalt program. |
 
 ## Oppgaver i brukergrensesnittet (M3D)
+
+> Listen og detaljsiden er redesignet i M5D (hurtigvalgene «Åpne», «Forfalte» og «Fullførte», «Angre» etter statusendring, og kort på smal skjerm i stedet for en skjult handlingskolonne).
 
 Filene ligger i `Web/Components/Pages/TaskItems/` etter samme mønster som styresaker: `TaskList` (`/oppgaver`), `TaskCreate`, `TaskEdit`, `TaskForm` (felles skjema) med `TaskFormModel`, `TaskDetail`, `TaskText` (norske navn og CSS-klasser), `TaskFieldMessages` (feilmeldinger per felt), `TaskStatusBadge`, `TaskPriorityBadge` og `TaskDueDate` (frist med «Forfalt»/«Frist i dag»). Den gamle plassholderen er fjernet.
 
@@ -646,6 +652,8 @@ graph LR
 
 ## Elbillading: brukergrensesnitt (M4E-C)
 
+> Sidene er redesignet i M5D med faner, statuslinjer og ladere gruppert etter sikringsskap.
+
 Sidene ligger i `Web/Components/Pages/Charging/`. Razor-sidene bruker bare `ChargingService`, `HousingUnitService` og `ChargingOverview`/`ChargingReconciler` fra Domain; ingen side kaller et repository direkte.
 
 **Domeneendring før UI:** en avstemming er bare **fullstendig** når hovedmåleren og nøyaktig åtte *ulike* undermålere (`ChargingFacility.ExpectedSubMeterCount`) er satt opp og har dokumentert forbruk. Med sju eller færre undermålere er avstemmingen ufullstendig, og differansen beregnes ikke. Regelen ligger i `ChargingReconciler` (testbar), ikke i Razor. `ChargingOverview` (tall og rader for oversikten) beregnes også i Domain.
@@ -664,7 +672,7 @@ Sidene ligger i `Web/Components/Pages/Charging/`. Razor-sidene bruker bare `Char
 
 ## Sikkerhetskopiering (M5A)
 
-M5A er bare **backupmotoren**: å lage en konsistent, kontrollert kopi av databasen. Gjenoppretting, skjerm for sikkerhetskopiering, automatisk tidsplan og Windows-pakking er ikke laget (M5B og M5C). Alt ligger i `Infrastructure/Backup/`.
+M5A er bare **backupmotoren**: å lage en konsistent, kontrollert kopi av databasen. Gjenoppretting (M5B), skjermen (M5C) og Windows-pakken (M8) kom senere. Automatisk tidsplan for sikkerhetskopi er ikke laget. Alt ligger i `Infrastructure/Backup/`.
 
 ### Arkitektur
 
@@ -693,7 +701,7 @@ En sikkerhetskopi finnes dermed under sitt endelige navn **bare** hvis den er fe
 `DatabaseBackupValidator.FindProblems(fil)` åpner filen skrivebeskyttet og returnerer en liste over problemer (tom liste = godkjent):
 - `PRAGMA integrity_check` må gi nøyaktig «ok».
 - `PRAGMA foreign_key_check` må ikke gi noen rader (ingen brutte relasjoner).
-- Alle tabellene i EF-modellen må finnes (boenheter, styresaker, oppgaver, ladeanlegg, ladere, målere og avlesninger).
+- Alle tabellene i EF-modellen må finnes (boenheter, styresaker, oppgaver, elbillading og møter).
 - Alle migreringer programmet kjenner må være anvendt i `__EFMigrationsHistory`, så skjemaversjonen er riktig.
 - En fil som ikke er en SQLite-database, mangler, eller er avkortet, gir et problem og ikke et unntak.
 
@@ -776,11 +784,11 @@ Det er ikke laget noen egen migreringsmotor: EF Core `Database.Migrate()` dekker
 - **Aldri nåværende database som kilde**, og aldri en fil inne i `restore`-mappen.
 - **Personopplysninger:** det logges bare resultattype og om en oppgradering ble gjort, aldri stier, filnavn eller innhold.
 - **Backupfilen røres ikke:** den leses skrivebeskyttet via SQLites backup-API (arbeidskopien lages ikke med `File.Copy`).
-- **Avgrensning:** ingen brukergrensesnitt, ingen automatisk sikkerhetskopiering.
+- **Avgrensning i M5B:** ingen brukergrensesnitt (kom i M5C) og ingen automatisk sikkerhetskopiering.
 
 ### Gjenoppretting: slik er den laget (M5B)
 
-Koden ligger i `Infrastructure/Restore/`: `IDatabaseRestore` (kontrakten), `SqliteDatabaseRestore` (motoren) og `BackupFileInspector` (avgjør hva slags fil en sikkerhetskopi er). Den er registrert som singleton i DI og kalt fra `Program.cs`. Det er ikke laget noe brukergrensesnitt og ingen automatisk sikkerhetskopiering.
+Koden ligger i `Infrastructure/Restore/`: `IDatabaseRestore` (kontrakten), `SqliteDatabaseRestore` (motoren) og `BackupFileInspector` (avgjør hva slags fil en sikkerhetskopi er). Den er registrert som singleton i DI og kalt fra `Program.cs`. Brukergrensesnittet kom i M5C. Automatisk sikkerhetskopiering er ikke laget.
 
 **Kontrakten:**
 
@@ -788,7 +796,7 @@ Koden ligger i `Infrastructure/Restore/`: `IDatabaseRestore` (kontrakten), `Sqli
 |---|---|---|
 | `PrepareAsync(backup)` | Mens programmet kjører | Kontrollerer sikkerhetskopien, lager en arbeidskopi i `restore\pending.db` (med SQLites backup-API fra en skrivebeskyttet forbindelse, aldri `File.Copy`), oppgraderer den om den er eldre, kontrollerer den med `DatabaseBackupValidator`, og skriver `pending.json` (med SHA-256) sist. Den aktive databasen og sikkerhetskopien røres ikke. |
 | `ApplyPendingRestore()` | Ved oppstart, før noen forbindelse | Verifiserer arbeidskopien på nytt, flytter den gamle databasen og sidefilene til `restore\before-restore-<tidspunkt>\`, og flytter arbeidskopien på plass. Fullfører eller angrer en avbrutt gjenoppretting. Kaster ikke: programmet skal alltid kunne starte. |
-| `GetPending()`, `CancelPending()`, `GetLastOutcome()` | Når som helst | Brukergrensesnittet senere kan vise hva som venter, avbryte det, og fortelle utfallet etter omstart (`restore\last-restore.json`). |
+| `GetPending()`, `CancelPending()`, `GetLastOutcome()` | Når som helst | Brukergrensesnittet (M5C) viser hva som venter, kan avbryte det, og forteller utfallet etter omstart (`restore\last-restore.json`). |
 
 **Utfall (`RestoreOutcomeKind`):** `NothingPending`, `Applied`, `AppliedAfterRecovery`, `RolledBack`, `Rejected`, `Unresolved` (programmet stopper, se under).
 
@@ -801,7 +809,7 @@ Koden ligger i `Infrastructure/Restore/`: `IDatabaseRestore` (kontrakten), `Sqli
 
 ### Begrensninger
 
-- **Programmet må startes på nytt** for at gjenopprettingen skal skje (valgt bevisst). Brukerskjermen må forklare det, og bør også vise utfallet etter omstart.
+- **Programmet må startes på nytt** for at gjenopprettingen skal skje (valgt bevisst). Siden (M5C) forklarer det og viser utfallet etter omstart.
 - **Plass:** arbeidskopien tar like mye plass som en database, og de gamle databasene i `restore` slettes aldri automatisk (ingen opprydding er laget).
 - **Samme disk:** arbeidsmappen ligger ved siden av databasen. Det gjør hvert flytt atomisk, men betyr at `restore` ikke kan ligge på en annen disk.
 - **Tillatelser og disk full** er ikke testet direkte (kan ikke simuleres trygt). Feilen oversettes til `WriteFailed`, og en halvferdig arbeidskopi fjernes eller ryddes ved neste oppstart.
@@ -861,7 +869,7 @@ Filen `restore\last-restore.json` forteller siste utfall.
 
 - **Sjekksummene bekrefter at filene er identiske med dem vi flyttet, ikke at innholdet er riktig** (det kontrolleres separat med integritets- og skjemakontrollen ved klargjøring). En original som allerede var skadet, blir tilbakeført skadet, men uendret.
 - **Sjekksum koster tid** i forhold til størrelsen på databasen (ett gjennomløp av hver fil ved bytte). For et lite sameie er det ubetydelig.
-- **Uavklart betyr stopp:** programmet gjør ingen forsøk på å gjette. Det er bevisst, men brukeren må følge fremgangsmåten over, og en senere skjerm bør vise den samme veiledningen.
+- **Uavklart betyr stopp:** programmet gjør ingen forsøk på å gjette. Det er bevisst, men brukeren må følge fremgangsmåten over.
 - **Lås fra virusskanner** kan gi en midlertidig `Unresolved`. Neste oppstart løser det normalt.
 - **Strømbrudd midt i en enkelt filflytting** er ikke testet (garantert atomisk av filsystemet), og tillatelse- og diskfeil er ikke testet direkte.
 
@@ -902,7 +910,7 @@ Filtypen `.db` er bare en hjelp for brukeren. Den virkelige kontrollen er inspek
 
 Gjenopprettingen forberedes først når brukeren bekrefter, så en forlatt side etterlater aldri en ventende gjenoppretting som ville blitt gjennomført ved neste omstart uten at noen ba om det. Siden kan ikke omgå M5B: motoren gjør alle kontrollene på nytt, og avviser demodatabasen (`DemoDatabaseNotAllowed`), den aktive databasen, nyere versjoner og feil databaser. En uavklart tilstand ved oppstart stopper programmet (M5B-S) og kommer aldri så langt som til siden.
 
-**Hva brukeren må gjøre ved omstart:** lukke SameieHub (programmet/vinduet det kjører i, ikke bare nettleseren) og starte det på nytt. Gjenopprettingen gjennomføres da automatisk, og resultatet vises på forsiden.
+**Hva brukeren må gjøre ved omstart:** i Windows-versjonen velge «Avslutt og start på nytt» (M8-5). Ellers lukke SameieHub (programmet/vinduet det kjører i, ikke bare nettleseren) og starte det på nytt. Gjenopprettingen gjennomføres da automatisk, og resultatet vises på forsiden.
 
 ### Små tillegg i motorene (M5C)
 - `IDatabaseRestore.ClearLastOutcome()` slik at en beskjed ikke vises om og om igjen.
@@ -913,17 +921,30 @@ Gjenopprettingen forberedes først når brukeren bekrefter, så en forlatt side 
 - **Opplasting går via forbindelsen mellom nettleseren og programmet** og er derfor tregere for store filer enn en vanlig nedlasting. For et lite sameie (databasen er et titalls MB) er det uproblematisk.
 - **Nettleseren bestemmer hvor filen lagres** (vanligvis nedlastingsmappen). Programmet kan ikke velge en annen disk eller mappe for brukeren.
 - **Ingen automatisk eller planlagt sikkerhetskopi**, og ingen skylagring.
-- **Omstart må gjøres for hånd.** Programmet kan ikke starte seg selv på nytt, og siden kan ikke vite hvordan det startes (i M5C-pakken kan teksten tilpasses).
+- **Omstart ved utviklingsstart og demo må gjøres for hånd.** Bare Windows-versjonen kan starte seg selv på nytt (M8-5).
 - Gamle databaser i `restore` slettes aldri automatisk.
 
 ## Windows-vertsmodus (M8-1)
-Programmet har to startmåter. Den vanlige er uendret. Den andre (`--windows-host`) er forberedelsen til en selvstendig Windows-versjon: loopback med tilfeldig port, instanssperre, kontroll av databaseversjon, sikkerhetskopi før migrering, loggfil og vertsnavnkontroll. Valget, rekkefølgen, funn og det som ikke er prøvd, står i [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg A. Backupmotoren og restoremotoren er ikke endret. `DatabaseUpgrader` lager en egen kopi fordi motoren bare godtar en komplett, ferdig migrert database.
+Programmet har to startmåter. Den vanlige er uendret. Den andre (`--windows-host`) brukes av den selvstendige Windows-versjonen: loopback med tilfeldig port, instanssperre, kontroll av databaseversjon, sikkerhetskopi før migrering, loggfil og vertsnavnkontroll. Valget, rekkefølgen, funn og det som ikke er prøvd, står i [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg A. Backupmotoren og restoremotoren er ikke endret. `DatabaseUpgrader` lager en egen kopi fordi motoren bare godtar en komplett, ferdig migrert database.
 
 ### Tilgangsbeskyttelse i Windows-modus (M8-3)
 I Windows-modus ligger en vakt (`AccessGuardMiddleware`) først i pipelinen. Alt unntatt `/start` krever en sesjonscookie, og `Origin` og `Sec-Fetch-Site` kontrolleres for alle forespørsler, også Blazor-WebSocket. Cookien fås ved å løse inn en engangskode som programmet gir til nettleseren det selv åpner. Sesjonen og kodene ligger bare i minnet. En andre start ber det kjørende programmet åpne en ny fane gjennom en navngitt pipe som bare den nåværende Windows-brukeren har tilgang til. Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg C, for forløpet, valgene (blant annet hvorfor ikke ASP.NET Cores cookie-autentisering) og gjenværende risiko. Utviklingsstarten og demoen har ingen vakt.
+
+### Utløpt sesjon og åpne sider
+Blazor holder forbindelsen åpen etter at siden er lastet, så vakten alene ser ikke at sesjonen utløper. Vakten legger derfor en sesjons-id (en hash, ikke cookien) på forespørselen, Blazor beholder den for forbindelsen, og `SessionCircuitHandler` kontrollerer den for hver melding. Er sesjonen utløpt, avvises meldingen og siden lastes på nytt.
 
 ### Installasjon og kjørende program (M8-4)
 Den publiserte `SameieHub.exe` bruker alltid beskyttet Windows-modus, og ingen innstilling kan slå vakten av. Programmet viser to navngitte mutexer til installasjonsprogrammet (`SameieHub.Running` mens det kjører, og det sjekker `SameieHubSetup` mens en installasjon pågår), og pipen har en kommando til: `STOP`, som får programmet til å avslutte som ved Ctrl+C. Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg D.
 
 ### Avslutning, omstart og Om (M8-5)
 `ShutdownService` (singleton, registrert i `WebAppSetup`) er den eneste veien til å stoppe programmet fra grensesnittet, og den gjør noe bare i Windows-modus. Knappen i sidemenyen (`ShutdownControl`) og pipekommandoen `STOP` bruker den begge. Den planlegger `StopApplication()` etter 1,5 sekunder og varsler alle åpne sider, som bytter innholdet med en melding (`ShutdownNotice` i `MainLayout`). Det finnes ingen HTTP-adresse for dette: forespørselen kommer over Blazor-forbindelsen som tilgangsvakten beskytter. Ved «Avslutt og start på nytt» merker tjenesten at programmet skal starte igjen. `Program.cs` starter da `SameieHub.exe` på nytt (`RestartLaunch`), men først etter at instanssperren og databasen er frigitt, og det nye programmet venter på prosessen og sperren (`--restarted-after=<nummer>`) før en ventende gjenoppretting gjennomføres i den vanlige oppstarten. `AppVersion` leser versjonen fra assemblyen, og `/om` viser den. Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg E.
+
+## Møteadministrasjon
+
+Krav og tabeller står i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md). Lagdelingen er den samme som for de andre modulene: `Meetings`-sidene kaller `MeetingService`, som bruker `IMeetingRepository` (implementert av `EfMeetingRepository`).
+
+- **Én tjeneste for hele møtet.** Agenda, deltakere og vedtak har ingen mening uten møtet, så de har ikke egne tjenester eller repositories. Alternativet, ett par per tabell, ville gitt flere klasser uten egne regler.
+- **Én vei til låsingen.** Alle endringer går gjennom `Meeting.MarkChanged`, som spør `MeetingStatusRules.EnsureCanEdit`. Statusendringer går gjennom `Meeting.ChangeStatus`, som spør `EnsureCanChange`. Dermed finnes reglene bare ett sted.
+- **Referatversjonen er en kopi, ikke en visning.** Ved godkjenning lagres hele møtet som JSON (`MeetingSnapshot`) i samme transaksjon som statusen. Alternativet, å versjonere hver tabell, er mye mer komplisert.
+- **Hver lagring er én transaksjon:** endringen og møtets `UpdatedAt` lagres med ett kall til `SaveChanges`.
+- **Fremmednøkler er `RESTRICT`**, unntatt koblingen mellom vedtak og oppfølgingsoppgave.

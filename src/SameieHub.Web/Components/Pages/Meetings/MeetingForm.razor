@@ -1,0 +1,120 @@
+@inject ILogger<MeetingForm> Logger
+
+<EditForm EditContext="_editContext" OnValidSubmit="SaveAsync" novalidate>
+    <DataAnnotationsValidator />
+
+    @if (_errorMessage != null)
+    {
+        <div class="alert alert-danger" role="alert">@_errorMessage</div>
+    }
+
+    <section class="surface-card form-section">
+        <p class="form-text mt-0">Felt merket med <span class="required-mark" aria-hidden="true">*</span> må fylles ut.</p>
+        <div class="row g-3">
+            <div class="col-12">
+                <label for="title" class="form-label">Tittel <span class="required-mark" aria-hidden="true">*</span></label>
+                <InputText id="title" class="form-control" @bind-Value="_model.Title" maxlength="@Meeting.MaxTitleLength" aria-required="true" autocomplete="off" />
+                <ValidationMessage For="() => _model.Title" role="alert" />
+            </div>
+            <div class="col-md-6">
+                <label for="type" class="form-label">Møtetype</label>
+                <InputSelect id="type" class="form-select" @bind-Value="_model.Type">
+                    @foreach (var type in Enum.GetValues<MeetingType>())
+                    {
+                        <option value="@type">@MeetingText.TypeText(type)</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => _model.Type" role="alert" />
+            </div>
+            <div class="col-md-3">
+                <label for="date" class="form-label">Dato <span class="required-mark" aria-hidden="true">*</span></label>
+                <InputDate id="date" class="form-control" @bind-Value="_model.Date" aria-required="true" ParsingErrorMessage="Datoen må være en gyldig dato." />
+                <ValidationMessage For="() => _model.Date" role="alert" />
+            </div>
+            <div class="col-md-3">
+                <label for="startTime" class="form-label">Klokkeslett</label>
+                <InputDate id="startTime" class="form-control" Type="InputDateType.Time" @bind-Value="_model.StartTime" ParsingErrorMessage="Klokkeslettet er ugyldig." />
+                <ValidationMessage For="() => _model.StartTime" role="alert" />
+            </div>
+            <div class="col-12">
+                <label for="location" class="form-label">Sted</label>
+                <InputText id="location" class="form-control" @bind-Value="_model.Location" maxlength="@Meeting.MaxLocationLength" />
+                <ValidationMessage For="() => _model.Location" role="alert" />
+            </div>
+        </div>
+    </section>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary" disabled="@_isSaving">@SubmitText</button>
+        <a class="btn btn-outline-secondary" href="@CancelHref">Avbryt</a>
+    </div>
+</EditForm>
+
+@code {
+    private MeetingFormModel _model = new();
+    private EditContext _editContext = default!;
+    private ValidationMessageStore _messageStore = default!;
+    private bool _isSaving;
+    private string? _errorMessage;
+
+    [Parameter]
+    public Meeting? Existing { get; set; }
+
+    [Parameter, EditorRequired]
+    public string SubmitText { get; set; } = string.Empty;
+
+    [Parameter]
+    public string CancelHref { get; set; } = "/moter";
+
+    [Parameter, EditorRequired]
+    public Func<MeetingDetails, Task> OnSave { get; set; } = _ => Task.CompletedTask;
+
+    protected override void OnInitialized()
+    {
+        _model = Existing == null ? new MeetingFormModel() : MeetingFormModel.From(Existing);
+        _editContext = new EditContext(_model);
+        _messageStore = new ValidationMessageStore(_editContext);
+        _editContext.OnValidationRequested += (_, _) => _messageStore.Clear();
+        _editContext.OnFieldChanged += (_, e) => _messageStore.Clear(e.FieldIdentifier);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            await OnSave(_model.ToDetails());
+        }
+        catch (ArgumentException exception) when (MeetingFieldMessages.TryGet(exception.ParamName, out _))
+        {
+            MeetingFieldMessages.TryGet(exception.ParamName, out var message);
+            _messageStore.Add(_editContext.Field(exception.ParamName!), message);
+            _editContext.NotifyValidationStateChanged();
+        }
+        catch (InvalidOperationException)
+        {
+            _errorMessage = "Møtet er låst og kan ikke endres. Gjenåpne det først.";
+        }
+        catch (KeyNotFoundException)
+        {
+            _errorMessage = "Møtet finnes ikke lenger. Gå tilbake til oversikten.";
+        }
+        catch (Exception exception)
+        {
+            // Only the type is logged: messages and values can contain personal data.
+            Logger.LogError("Could not save a meeting ({ExceptionType}).", exception.GetType().Name);
+            _errorMessage = "Kunne ikke lagre. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

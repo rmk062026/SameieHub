@@ -1,5 +1,7 @@
 # Plan for forenkling av brukeropplevelsen (M5D)
 
+> **Senere:** redesignet er gjennomført til og med sluttkontrollen R7 (avsnitt 9i). Møteadministrasjonen er laget etterpå. Teksten under beskriver planen og status underveis.
+
 Dette er en **analyse og designplan**. Planen er gjennomgått og godkjent med presiseringene i [avsnitt 0](#0-godkjente-designvalg-og-status). R0 (felles byggeklosser) er laget; ingen eksisterende side er endret, og domenet og databasen er urørt.
 
 Målet er at et vanlig styremedlem uten IT-bakgrunn skal kunne bruke SameieHub uten opplæring: se hva som må gjøres nå, vite hvor ting registreres, og finne informasjonen igjen. All viktig funksjonalitet beholdes. Møteadministrasjon er **ikke** en del av planen; den er reservert for eierens egen utvikling, og planen sier bare hvor den bør få plass.

@@ -21,6 +21,8 @@ public abstract class UiTestBase : BunitContext
         Services.AddSingleton<BoardCaseService>();
         Services.AddSingleton<ITaskItemRepository>(TaskRepository);
         Services.AddSingleton<TaskItemService>();
+        Services.AddSingleton<IMeetingRepository>(MeetingRepository);
+        Services.AddSingleton<MeetingService>();
         Services.AddSingleton<IChargingFacilityRepository>(new FakeChargingFacilityRepository(Meters));
         Services.AddSingleton<IEvChargerRepository>(ChargerRepository);
         Services.AddSingleton<IMeterRepository>(Meters);
@@ -58,6 +60,10 @@ public abstract class UiTestBase : BunitContext
     protected FakeBoardCaseRepository BoardCaseRepository { get; } = new();
 
     protected FakeTaskItemRepository TaskRepository { get; } = new();
+
+    protected FakeMeetingRepository MeetingRepository { get; } = new();
+
+    protected MeetingService Meetings => Services.GetRequiredService<MeetingService>();
 
     protected ManualTimeProvider Clock { get; } = new(new DateTime(2026, 11, 18, 10, 30, 0, DateTimeKind.Utc));
 

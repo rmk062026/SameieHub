@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using SameieHub.Domain;
 using SameieHub.Infrastructure;
 using SameieHub.Web.Components;
@@ -19,6 +20,7 @@ internal static class WebAppSetup
         builder.Services.AddScoped<HousingUnitService>();
         builder.Services.AddScoped<BoardCaseService>();
         builder.Services.AddScoped<TaskItemService>();
+        builder.Services.AddScoped<MeetingService>();
         builder.Services.AddScoped<ChargingService>();
         builder.Services.AddSingleton(TimeProvider.System);
 
@@ -34,6 +36,7 @@ internal static class WebAppSetup
         if (windowsHost)
         {
             builder.Services.AddSingleton<AccessSession>();
+            builder.Services.AddScoped<CircuitHandler, SessionCircuitHandler>();
         }
     }
 

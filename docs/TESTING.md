@@ -164,3 +164,28 @@ Se [ARCHITECTURE.md](ARCHITECTURE.md), «Sikkerhetskontroll av gjenopprettingen 
 - `scripts/Test-InterruptedUpdate.ps1` (15 kontroller, også i CI): en oppdatering som feiler midt i (en programfil holdes åpen) lar programmappen være ufullstendig, men dataene urørt, og samme installasjonsfil repareres. Se `WINDOWS_DISTRIBUTION_PLAN.md`, F.4.
 - `scripts/Build-Release.ps1` kontrollerer selv utgivelsesfilene (ingen database, logg, symbol eller nøkkel, ingen testkroker, riktig versjon, zip med `SameieHub.exe`), og arbeidsflyten `Release build` kontrollerer kontrollsummene og kjører installasjonstesten mot utgivelsesinstallasjonen.
 - Ikke testet (se [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)): ren maskin uten .NET, en annen Windows-bruker, Edge, Firefox, interaktiv veiviser, SmartScreen og skjermleser.
+
+## Møteadministrasjon
+
+| Fil | Tester |
+|---|---|
+| `Domain/MeetingStatusRulesTests` | statusoverganger og redigeringsvern (min del) |
+| `Domain/MeetingTests`, `MeetingPartsTests` | validering av møtet og delene |
+| `Domain/MeetingServiceTests` | tjenesten med fake repository: låsing, versjoner, rekkefølge, oppfølging |
+| `Infrastructure/MeetingPersistenceTests` | ekte SQLite: omstart, fremmednøkler, migrering uten datatap |
+| `Web/MeetingPagesTests` | sidene med bUnit |
+
+Kontrollert i nettleser 1. desember mot en egen, midlertidig database: registrere møte, agendapunkt, vedtak, gjennomføre, oppfølgingsoppgave, godkjenne, og bredde 375 px uten sideveis rulling. **Ikke** kontrollert for hånd: gjenåpning, avlysning, sletting og tastaturbruk (de tre første dekkes av tester), og installasjonspakken med møtedelen utover det CI gjør.
+
+## Sluttkontroll 1. desember 2026
+
+**Automatisk:** 1847 tester (domene, infrastruktur med ekte SQLite, web med bUnit, oppstart og arkitektur), 0 advarsler. `SessionCircuitHandlerTests` dekker utløpt sesjon. CI bygger og tester, røyktester Windows-pakken og tester installasjonsfilen.
+
+**Manuelt eller halvautomatisk, mot midlertidige databaser med fiktive data:**
+
+- Røyktesten av Windows-pakken lokalt (93 kontroller: tilgang, nettverk, annen oppstart, omstart og avslutning).
+- Oppgradering: programmet fra `main` laget databasen, den nye versjonen oppgraderte den. Data var uendret, kopien i `pre-migration` var intakt, og den gamle versjonen nektet å åpne den oppgraderte databasen.
+- Utløpt sesjon i beskyttet modus med 45 sekunders sesjonstid.
+- I nettleser: møteflyten (godkjenning, låsing, gjenåpning, to referatversjoner, oppfølging, avlysning, sletting, sletting som blokkeres), elbillading (anlegg, lader, avlesninger, avstemming, korrigering) og 18 sider i 375 px bredde uten sideveis rulling.
+
+**Ikke testet:** ren Windows-maskin, annen Windows-bruker, Edge og Firefox med møtedelen, installasjonstesten lokalt (den kjøres bare i CI), nedlasting og opplasting av sikkerhetskopi i nettleser denne runden, skjermleser og en fullstendig tastaturgjennomgang, og bruk i to faner samtidig.

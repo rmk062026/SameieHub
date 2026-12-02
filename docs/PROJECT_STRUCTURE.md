@@ -2,6 +2,8 @@
 
 Denne filen forklarer hva som ligger hvor i SameieHub, og hvorfor. Den er skrevet ut fra de faktiske filene i repoet (kontrollert mot `git ls-files`). For hvordan delene samarbeider, se [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md). For kode, se [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md).
 
+**Møtemodulen** (desember 2026, grenen `feature/meeting-management`) er ikke ført inn i tabellene under. Den ligger i `Meeting*`-, `Agenda*`- og `Decision*`-filene og `IMeetingRepository.cs` i Domain, `Persistence/EfMeetingRepository.cs` og migreringen `AddMeetings` i Infrastructure, og `Components/Pages/Meetings/` i Web.
+
 **Status for elbillading:** domenelaget (M4E-A) og lagringen (M4E-B: EF-mapping, migreringen `AddChargingFacility`, fire repositories og `ChargingService` i DI) finnes. Brukergrensesnittet (M4E-C) finnes i `Components/Pages/Charging/`. Demodata for elbillading (M4E-D) finnes: Fiktivdalen-demoen har et komplett ladeanlegg.
 
 ## Oversikt
@@ -126,9 +128,9 @@ Kobler Domain til en ekte database. Avhenger av Domain og av pakkene `Microsoft.
 | `Persistence/DatabaseLocation.cs` | Standardsti: `%LOCALAPPDATA%\SameieHub\sameiehub.db`. | `Program.cs` |
 | `Persistence/DesignTimeDbContextFactory.cs` | Brukes bare av `dotnet ef` når migreringer lages (`design-time.db`, åpnes aldri for ekte data). | Verktøyet `dotnet ef` |
 | `Demo/DemoDatabaseSeeder.cs` | Oppretter det fiktive Fiktivdalen Sameie, inkludert ladeanlegget, via de ekte tjenestene, og avgjør om en database er tom, komplett, eldre, delvis eller annet (`InspectAsync`). Inneholder også `DemoDatabaseLocation`, tilstanden og unntakene. | `Program.cs` (bare med `--seed-demo` og `--check-demo`), tester |
-| `Backup/IDatabaseBackup.cs`, `SqliteDatabaseBackup.cs`, `DatabaseBackupValidator.cs` | Sikkerhetskopiering (M5A): kontrakten, motoren som bruker SQLites innebygde backup, og kontrollene en backup må bestå. Gjenoppretting er ikke laget. | `AddSameieHubInfrastructure` (DI), tester |
+| `Backup/IDatabaseBackup.cs`, `SqliteDatabaseBackup.cs`, `DatabaseBackupValidator.cs` | Sikkerhetskopiering (M5A): kontrakten, motoren som bruker SQLites innebygde backup, og kontrollene en backup må bestå. Gjenoppretting kom i M5B. | `AddSameieHubInfrastructure` (DI), tester |
 | `Backup/BackupTransfer.cs`, `BackupContentSummary.cs` | Midlertidig håndtering for brukergrensesnittet (M5C): nedlasting uten offentlig adresse, opplasting under fast navn med størrelsesgrense og sletting, og antall i en backup. | `AddSameieHubInfrastructure` (DI), `BackupPage` |
-| `Restore/IDatabaseRestore.cs`, `SqliteDatabaseRestore.cs`, `BackupFileInspector.cs` | Gjenoppretting (M5B): kontrakt og utfall, motoren (klargjøring, bytte ved oppstart, journal og recovery) og klassifisering av sikkerhetskopier. Ingen skjerm. | `AddSameieHubInfrastructure` (DI), `Program.cs` (ett kall ved oppstart), tester |
+| `Restore/IDatabaseRestore.cs`, `SqliteDatabaseRestore.cs`, `BackupFileInspector.cs` | Gjenoppretting (M5B): kontrakt og utfall, motoren (klargjøring, bytte ved oppstart, journal og recovery) og klassifisering av sikkerhetskopier. Skjermen kom i M5C. | `AddSameieHubInfrastructure` (DI), `Program.cs` (ett kall ved oppstart), tester |
 | `Demo/DemoChargingPlan.cs` | Det faste ladeinnholdet i demoen (ladere, skap, status, målerstander, rundenes tidspunkt). Brukes både til å opprette og til å kontrollere. | `DemoDatabaseSeeder` |
 
 ### Migreringene (`Persistence/Migrations/`)

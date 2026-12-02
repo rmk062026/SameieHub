@@ -23,7 +23,7 @@ Feil vises i vinduet med en tydelig melding, og vinduet blir stående til du try
 | Programmet stopper under oppstart | «SameieHub stopped during startup (exit code …). See the message above.» |
 | Ingen svar innen 3 minutter | «SameieHub did not answer within 3 minutes …» |
 
-Dette er oppstarten for utviklingsdemoen og krever .NET SDK. Den ferdige selvstendige Windows-pakken kommer i M5C.
+Dette er oppstarten for utviklingsdemoen og krever .NET SDK. Den selvstendige Windows-versjonen (M8) trenger ikke .NET, men har ingen demo: den bruker den ordinære databasen og avviser demodatabasen. Det er ikke laget noen utgivelse av den.
 
 **Nullstille:** dobbeltklikk **`scripts\Nullstill-demo.cmd`**. Den spør først (J/N), sletter bare demodatabasen og lager den på nytt. Stopp demoen først.
 
@@ -73,7 +73,7 @@ Tidligere versjoner av demoen (før M4E-D) har åtte boenheter, tolv styresaker 
 | noe annet (egne data, andre antall) | Feilmelding. Ingenting endres. |
 
 - **Fullstendig betyr riktig innhold, ikke bare riktig antall rader.** Kontrollen sjekker adressene, den siste styresaken og oppgaven, ladeanleggets navn, laderne per boenhet, sikringsskap og de planlagte målerstandene for hver måler. Avlesninger du registrerer **etter** at demoen ble laget påvirker ikke kontrollen. Det er en bevisst avgjørelse at det ikke finnes en egen versjonsmarkør i databasen: en markør kan påstå at demoen er ferdig selv om data mangler, mens innholdskontrollen ikke kan det, og den krever ikke nytt skjema.
-- Rekkefølgen er boenheter, styresaker, oppgaver og til slutt ladeanlegget. Feiler opprettelsen i de tre første delene, fjernes alt som er opprettet, slik at databasen blir tom. Feiler den under opprettelsen av ladedata, står demoen igjen som delvis opprettet og meldingen sier at du skal kjøre `reset`. Ladere, målere og avlesninger har med vilje ingen sletting i programmet, så det finnes ingen slettelogikk for dem.
+- Rekkefølgen er boenheter, styresaker, oppgaver og til slutt ladeanlegget. Feiler opprettelsen i de tre første delene, fjernes alt som er opprettet, slik at databasen blir tom. Feiler den under opprettelsen av ladedata, står demoen igjen som delvis opprettet og meldingen sier at du skal kjøre `reset`. Ladere og målere har med vilje ingen sletting i programmet. Enkeltavlesninger kan korrigeres og slettes (siden M4E-C), men demokommandoen sletter dem ikke ved feil.
 - Dataene opprettes med de ekte tjenestene (`HousingUnitService`, `BoardCaseService`, `TaskItemService`, `ChargingService`) og EF Core-migreringene. Det brukes ingen direkte SQL, så alle valideringsregler gjelder, også kronologireglene for målerstander.
 - **`reset` sletter bare demodatabasen:** `sameiehub-demo.db` og de tilhørende `-shm`-, `-wal`- og `-journal`-filene i `SameieHubDemo`-mappen, aldri mappen selv og aldri noe annet. Siden hele filen slettes, er det ingen fremmednøkler eller tabeller å rydde i. Skriptet kontrollerer først at stien er demostien og ikke den ordinære. Kjører demoen fortsatt (porten 5100 er i bruk eller filen er åpen), avbryter `reset` med meldingen «The demo database is in use. Stop the demo …» uten å slette noe.
 
@@ -140,4 +140,4 @@ Etter at du har endret demoen kan du alltid nullstille den (se over).
 
 - Egne felter for carport (plassnummer, beskrivelse).
 - Integrasjon med et eksternt ladesystem, automatisk avlesning, fjernstyring av lader og fakturering av ladestrøm.
-- Sletting av ladere og målerhistorikk i programmet (krever en egen avgjørelse).
+- Sletting av ladere og målere med hele historikken i programmet (krever en egen avgjørelse). Enkeltavlesninger kan allerede slettes.

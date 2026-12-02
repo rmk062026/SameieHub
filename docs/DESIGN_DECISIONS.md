@@ -41,7 +41,7 @@ Se også [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) (hvordan det vir
 - **Dokumentert:** teknologistakken står i `CLAUDE.md` («C#, .NET 10, Blazor Web App (Interactive Server), SQLite + EF Core, xUnit, GitHub Actions. Windows lokalt») og i milepælsbeskrivelsen M0 som prosjekteieren ga. `CLAUDE.md` sier også at prosjektet er en Kodehode-innlevering og at eieren lærer C#/.NET.
 - **Problem:** Prosjektet skal være en innlevering i et C#/.NET-kurs og samtidig være et brukbart program.
 - **Fordeler:** Sterk typing og nullable-kontroll fanger mange feil ved bygging. Hele stakken (språk, web, database, test) er fra samme økosystem. .NET 10 er den versjonen prosjektet ble startet på.
-- **Ulemper:** Programmet trenger .NET-kjøretid for å kjøre. «Må kunne kjøres uten Visual Studio, .NET SDK og internett» (CLAUDE.md) krever selvstendig publisering, som er planlagt i M5 og **ikke** gjort ennå.
+- **Ulemper:** Programmet trenger .NET-kjøretid for å kjøre. «Må kunne kjøres uten Visual Studio, .NET SDK og internett» (CLAUDE.md) krever selvstendig publisering. Det ble gjort senere (M8).
 - **Alternativer:** Python/Flask, JavaScript/Node eller Java. **Ikke dokumentert** om disse ble vurdert.
 - **Må bekreftes av prosjekteier:** om C#/.NET var et krav i Kodehode-oppgaven eller et eget valg.
 
@@ -66,7 +66,7 @@ Se også [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) (hvordan det vir
 - **Valg:** SQLite som database og EF Core som O/R-mapper (pinnet til 10.0.15).
 - **Dokumentert** (`ARCHITECTURE.md`): alternativer «JSON-filer, SQL Server»; begrunnelse «Én fil å sikkerhetskopiere, ingen server, relasjoner og migreringer». EF Core 10.0.x fordi «pakkene må matche `net10.0`» (EF Core 11 krever net11).
 - **Problem:** Varig lagring av relaterte data (boenheter, saker, oppgaver) i et lokalt program uten at brukeren skal installere en databaseserver.
-- **Fordeler:** Én fil i `%LOCALAPPDATA%`, enkel backup (planlagt i M5), ekte fremmednøkler og migreringer, og SQL-kunnskap som kan gjenbrukes.
+- **Fordeler:** Én fil i `%LOCALAPPDATA%`, enkel backup, ekte fremmednøkler og migreringer, og SQL-kunnskap som kan gjenbrukes.
 - **Ulemper og begrensninger (målt eller dokumentert i repoet):**
   - SQLite håndhever ikke fremmednøkler uten `Foreign Keys=True` i tilkoblingsstrengen.
   - `DateTime` lagres som tekst uten tidssone og leses tilbake som `Unspecified`, så en konverter trengs (se punkt 10).
@@ -82,7 +82,7 @@ Se også [ARCHITECTURE_EXPLAINED.md](ARCHITECTURE_EXPLAINED.md) (hvordan det vir
 - **Dokumentert:** `CLAUDE.md` (avgrensninger) og `REQUIREMENTS.md` («Utenfor v1.0: … flere brukere/innlogging … ekstern tilgang … flere sameier …»). Personopplysninger (eiernavn, telefon, e-post) lagres bare i den lokale databasen.
 - **Problem:** Sameiet er lite, og dataene inneholder personopplysninger. Programmet skal være enkelt å drifte.
 - **Fordeler:** Færre sikkerhetsflater (ingen autentisering å lekke), ingen drift, data forlater ikke PC-en.
-- **Ulemper:** Ingen tilgang fra flere enheter eller flere styremedlemmer samtidig. Backup er brukerens ansvar (M5 skal gi en funksjon for det, ikke laget ennå). Ingen revisjonslogg for hvem som endret hva.
+- **Ulemper:** Ingen tilgang fra flere enheter eller flere styremedlemmer samtidig. Backup er brukerens ansvar; programmet har en funksjon for det (M5). Ingen revisjonslogg for hvem som endret hva.
 - **Alternativer:** En delt skytjeneste med innlogging, eller en server på lokalnettet. Begge krever autentisering og personvernarbeid som ligger utenfor v1.0.
 - **Ikke dokumentert:** den personlige begrunnelsen for «lokal». **Må bekreftes av prosjekteier.**
 
@@ -188,7 +188,7 @@ Domenelaget (M4E-A) og lagringen (M4E-B) er laget. Beslutningene under gjelder m
 
 | Funksjon | Status | Hvorfor (dokumentert) |
 |---|---|---|
-| Backup og gjenoppretting, pakking uten .NET SDK | M5, ikke laget | Obligatorisk før v1.0 (`REQUIREMENTS.md`), men planlagt som egen milepæl. |
+| Backup og gjenoppretting, pakking uten .NET SDK | Laget senere (M5 og M8) | Obligatorisk før v1.0 (`REQUIREMENTS.md`). |
 | Økonomi og felleskostnader, innlogging/flere brukere, dokumentarkiv, ekstern tilgang, flere sameier, eksterne integrasjoner | Utenfor v1.0 | `REQUIREMENTS.md`, «Utenfor v1.0». |
 | Endringshistorikk for styresaker | Ikke laget | `UpdatedAt` viser når, ikke hva (`ARCHITECTURE.md`). |
 | Elbillading: UI og demodata | UI er laget i M4E-C (beslutninger i ARCHITECTURE.md, «Elbillading: brukergrensesnitt»), demodata i M4E-D | Delt i kontrollerbare delmilepæler etter eierens ønske. |
@@ -204,6 +204,7 @@ Utsettelsene er gjort for å holde hver milepæl liten nok til å kontrollere og
 - **Fordeler:** Rask fremdrift, jevn kodekvalitet, mange tester, og forklaringer etter hver delleveranse.
 - **Ulemper:** Eieren har ikke skrevet koden selv, og må derfor aktivt lære den (dette dokumentsettet er laget for det). AI-generert kode må kontrolleres: ved at eieren godkjenner milepæler, av testene og CI, og av gjennomgang. Dokumentasjonen skal ikke påstå at eieren skrev koden.
 - **Alternativer:** Eieren skriver koden selv med agenten som veileder (tidlig i M1A prøvde arbeidsmåten med «studentoppgaver», men ble endret til dagens, se commit-historikken og `CLAUDE.md`).
+- **Senere unntak:** `MeetingStatusRules.cs` og `MeetingStatusRulesTests.cs` er eierens eget kodearbeid, med veiledning fra ChatGPT (commit `73240b1`).
 - **Må bekreftes av prosjekteier:** hvordan dette skal presenteres overfor lærerne i forhold til kursets regler for bruk av AI.
 
 ## 17. Eldre demoer og ladedata (M4E-D)

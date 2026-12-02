@@ -10,6 +10,7 @@
 @inject BoardCaseService BoardCaseService
 @inject TaskItemService TaskService
 @inject ChargingService ChargingService
+@inject MeetingService MeetingService
 @inject IJSRuntime JS
 @inject ILogger<BackupPage> Logger
 
@@ -74,7 +75,7 @@
 <section class="surface-card form-section" aria-labelledby="backup-title">
     <h2 id="backup-title">Lag sikkerhetskopi</h2>
     <p>
-        Sikkerhetskopien er én fil med alle boenheter, styresaker, oppgaver og avlesninger for elbillading. Den lastes ned til nettleseren
+        Sikkerhetskopien er én fil med alle boenheter, styresaker, møter, oppgaver og avlesninger for elbillading. Den lastes ned til nettleseren
         din, og du velger selv hvor den lagres.
     </p>
     <p class="text-muted">
@@ -160,6 +161,7 @@
                             <tr><th scope="row">Oppgaver</th><td>@Show(_current?.Tasks)</td><td>@Show(_upload.Content?.Tasks)</td></tr>
                             <tr><th scope="row">Ladere</th><td>@Show(_current?.Chargers)</td><td>@Show(_upload.Content?.Chargers)</td></tr>
                             <tr><th scope="row">Avlesninger</th><td>@Show(_current?.MeterReadings)</td><td>@Show(_upload.Content?.MeterReadings)</td></tr>
+                            <tr><th scope="row">Møter</th><td>@Show(_current?.Meetings)</td><td>@Show(_upload.Content?.Meetings)</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -201,7 +203,7 @@
 @code {
     private const string ModulePath = "./Components/Pages/Settings/BackupPage.razor.js";
 
-    private record CurrentContent(int HousingUnits, int BoardCases, int Tasks, int Chargers, int MeterReadings);
+    private record CurrentContent(int HousingUnits, int BoardCases, int Tasks, int Chargers, int MeterReadings, int Meetings);
 
     private bool _isBusy;
     private bool _isCreatingBackup;
@@ -351,8 +353,9 @@
             var tasks = await TaskService.GetAllAsync();
             var chargers = await ChargingService.GetChargersAsync();
             var readings = await ChargingService.GetAllReadingsAsync();
+            var meetings = await MeetingService.GetAllAsync();
 
-            return new CurrentContent(units.Count, cases.Count, tasks.Count, chargers.Count, readings.Count);
+            return new CurrentContent(units.Count, cases.Count, tasks.Count, chargers.Count, readings.Count, meetings.Count);
         }
         catch (Exception exception)
         {
