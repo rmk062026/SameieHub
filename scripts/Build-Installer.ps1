@@ -13,7 +13,9 @@ param(
     [Parameter(Mandatory)][string]$Version,
     [string]$SourceDir = '',
     [string]$OutputDir = '',
-    [string]$Iscc = ''
+    [string]$Iscc = '',
+    # Only Test-PreviewInstallerGuard.ps1 gives another file: a copy with a throwaway identity.
+    [string]$Script = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,7 +48,11 @@ $setupName = "SameieHub-$Version-win-x64-Setup.exe"
 $setup = Join-Path $OutputDir $setupName
 if (Test-Path $setup) { Remove-Item -LiteralPath $setup -Force }
 
-& $Iscc "/DVersion=$Version" "/DNumericVersion=$numeric" "/DSourceDir=$((Resolve-Path $SourceDir).Path)" "/DOutputDir=$((Resolve-Path $OutputDir).Path)" /Q (Join-Path $root 'installer\SameieHub.iss') | Out-Host
+if (-not $Script) { $Script = Join-Path $root 'installer\SameieHub.iss' }
+$defines = @("/DVersion=$Version", "/DNumericVersion=$numeric", "/DSourceDir=$((Resolve-Path $SourceDir).Path)", "/DOutputDir=$((Resolve-Path $OutputDir).Path)")
+# Only a finished version (the same rule as the program uses) may replace an installation that is not a preview.
+if ($Version -match '^\d+\.\d+\.\d+$') { $defines += '/DStableRelease' }
+& $Iscc @defines /Q $Script | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
 if (-not (Test-Path $setup)) { throw "The installer $setupName was not produced." }
 

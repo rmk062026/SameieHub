@@ -79,7 +79,9 @@ jobs:
       - name: Test install, update, uninstall and reinstall with the release installer
         shell: pwsh
         run: |
-          $old = ./scripts/Build-Installer.ps1 -Version 0.0.1 -OutputDir "${{ runner.temp }}\old-installer" | Select-Object -Last 1
+          # A preview installer only replaces a preview, so the older installer is of the same kind as the one being tested.
+          $oldVersion = if ("${{ steps.version.outputs.version }}" -match '^\d+\.\d+\.\d+$') { '0.0.1' } else { '0.0.1-ci.1' }
+          $old = ./scripts/Build-Installer.ps1 -Version $oldVersion -OutputDir "${{ runner.temp }}\old-installer" | Select-Object -Last 1
           $new = Join-Path "${{ steps.release.outputs.folder }}" "SameieHub-${{ steps.version.outputs.version }}-win-x64-Setup.exe"
           ./scripts/Test-Installer.ps1 -Setup $new -OldSetup $old -UseDefaultDirectory
 

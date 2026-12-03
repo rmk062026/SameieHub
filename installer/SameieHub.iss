@@ -19,10 +19,17 @@
 #ifndef OutputDir
   #define OutputDir "..\artifacts\installer"
 #endif
+; Build-Installer.ps1 gives /DStableRelease only for a finished version (three numbers). Anything else is a preview.
+#ifdef StableRelease
+  #define PreviewMark "no"
+#else
+  #define PreviewMark "yes"
+#endif
+#define AppGuid "8D3F6B2A-5C1E-4B7A-9E64-2F0A7C1D5E93"
 
 [Setup]
 ; The same AppId in every version makes a new installer an update of the old one. Never change it.
-AppId={{8D3F6B2A-5C1E-4B7A-9E64-2F0A7C1D5E93}
+AppId={{{#AppGuid}}
 AppName=SameieHub
 AppVersion={#Version}
 AppVerName=SameieHub {#Version}
@@ -60,6 +67,7 @@ norwegian.RunningStillRunning=SameieHub kjører fortsatt. Lukk vinduet «SameieH
 norwegian.UninstallRunningAsk=SameieHub kjører. Avinstallasjonen kan ikke fjerne programfilene mens det kjører.%n%nSkal avinstallasjonen be SameieHub avslutte på en trygg måte nå?
 norwegian.UninstallStillRunning=SameieHub kjører fortsatt. Lukk vinduet «SameieHub», vent til det er borte, og kjør avinstallasjonen på nytt. Ingenting er fjernet.
 norwegian.UninstallDataKept=SameieHub er fjernet.%n%nDataene dine (databasen, loggfilene og sikkerhetskopiene) er beholdt i mappen:%n%n%1%n%nSlett den mappen selv hvis du også vil fjerne dataene.
+norwegian.PreviewRefused=Dette er en testversjon av SameieHub. Den kan ikke installeres over den SameieHub-installasjonen du allerede har.%n%nIngenting er endret, og dataene dine er ikke berørt.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"; Flags: unchecked
@@ -90,6 +98,37 @@ Filename: "{app}\SameieHub.exe"; Description: "{cm:StartProgram}"; WorkingDir: "
 const
   RunningMutex = 'SameieHub.Running';
   WaitForStopMilliseconds = 20000;
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1';
+  PreviewKey = 'Preview';
+
+// A preview (alpha, beta, release candidate, CI build) must never take the place of an installation that may hold real use.
+// An installation counts as a preview only when a preview installer marked it. Version 1 wrote no mark, so it is protected.
+function IsPreviewSetup: Boolean;
+begin
+  Result := '{#PreviewMark}' = 'yes';
+end;
+
+function PreviousInstallIsPreview: Boolean;
+begin
+  Result := GetPreviousData(PreviewKey, '') = 'yes';
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, PreviewKey, '{#PreviewMark}');
+end;
+
+// Runs before the wizard is shown and before the running program is asked to stop.
+function InitializeSetup: Boolean;
+begin
+  Result := True;
+  if IsPreviewSetup and RegKeyExists(HKCU, UninstallKey) and not PreviousInstallIsPreview then
+  begin
+    Log('This preview version is refused: SameieHub is already installed, and not as a preview. Nothing is changed.');
+    SuppressibleMsgBox(CustomMessage('PreviewRefused'), mbError, MB_OK, IDOK);
+    Result := False;
+  end;
+end;
 
 function ProgramIsRunning: Boolean;
 begin
@@ -120,6 +159,14 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+  // A program folder without an entry under Installed apps, such as an unpacked zip package, is not replaced by a preview either.
+  if IsPreviewSetup and not PreviousInstallIsPreview and FileExists(ExpandConstant('{app}\SameieHub.exe')) then
+  begin
+    Log('This preview version is refused: the chosen folder already holds SameieHub. Nothing is changed.');
+    Result := CustomMessage('PreviewRefused');
+    exit;
+  end;
+
   if ProgramIsRunning then
   begin
     if WizardSilent or (MsgBox(CustomMessage('RunningAsk'), mbConfirmation, MB_YESNO) = IDYES) then
