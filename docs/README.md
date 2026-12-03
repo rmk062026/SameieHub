@@ -49,7 +49,7 @@ Anbefalt rekkefølge for å forstå programmet:
 |---|---|
 | [V2_PLAN.md](V2_PLAN.md) | utviklingsplan for SameieHub 2.0: kartlegging, strømavregning, datamodell, synkronisering, sikkerhet og milepælene M0–M7, med status |
 | [ROADMAP.md](ROADMAP.md) | veikartet kort |
-| [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md) | integrasjonsdesign mot appen Ladeavlesning: dataformat, mapping, import (M5), synkronisering (M7), trusselmodell og beslutninger til godkjenning |
+| [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md) | integrasjonsdesign mot appen Ladeavlesning: dataformat, mapping, import (M5), synkronisering (M7), trusselmodell, valgfritt antall undermålere (M2) og beslutninger |
 
 Milepæl M1 (trygt utviklingsgrunnlag) er flettet. M2–M7, med import og synkronisering, er ikke implementert.
 
