@@ -263,10 +263,7 @@ public sealed class StartupFixture : WebApplicationFactory<Program>, IAsyncLifet
 
         Environment.SetEnvironmentVariable("Database__Path", _previousDatabasePath);
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(_folder))
-        {
-            Directory.Delete(_folder, recursive: true);
-        }
+        TestLinks.DeleteFolder(_folder);
 
         AssertOrdinaryDatabaseIsUnchanged();
     }

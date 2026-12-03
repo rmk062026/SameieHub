@@ -7,6 +7,9 @@ namespace SameieHub.Tests.Startup;
 /// <summary>Makes other names for files and folders inside a temporary folder. None of them needs administrator rights.</summary>
 internal static class TestLinks
 {
+    private const int DeleteAttempts = 20;
+    private static readonly TimeSpan PauseBetweenAttempts = TimeSpan.FromMilliseconds(250);
+
     public static void CreateJunction(string link, string targetFolder)
     {
         RunMklink("/J", link, targetFolder);
@@ -26,8 +29,29 @@ internal static class TestLinks
         return buffer.ToString();
     }
 
-    /// <summary>Deletes a temporary folder. Junctions are removed first, as links, so nothing is deleted through them.</summary>
+    /// <summary>
+    /// Deletes a temporary folder. Junctions are removed first, as links, so nothing is deleted through them. A file that is
+    /// briefly in use is waited for; one that stays in use for about five seconds still fails the test.
+    /// </summary>
     public static void DeleteFolder(string folder)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                DeleteFolderOnce(folder);
+
+                return;
+            }
+            catch (Exception exception) when (attempt < DeleteAttempts && exception is IOException or UnauthorizedAccessException)
+            {
+                // Windows, or a virus scanner, can hold a file for a moment after the process that used it has ended.
+                Thread.Sleep(PauseBetweenAttempts);
+            }
+        }
+    }
+
+    private static void DeleteFolderOnce(string folder)
     {
         if (!Directory.Exists(folder))
         {
