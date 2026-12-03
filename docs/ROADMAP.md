@@ -10,7 +10,7 @@ Retning: Windows-PC for administrasjon og mobilappen Ladeavlesning for avlesning
 |---|---|
 | M0 | Kartlegging og plan (godkjent) |
 | M1 | Egen utviklingsdatabase, versjonering og oppgraderingstest fra versjon 1 (ferdig og flettet) |
-| M2 | Sporbare målerdata: korreksjonshistorikk, stabile ID-er, runder, målerbytte, tidsavgrensede målerkoblinger og valgfritt antall undermålere |
+| M2 | Sporbare målerdata: korreksjonshistorikk, stabile ID-er, runder, målerbytte, tidsavgrensede målerkoblinger og valgfritt antall undermålere; deles i M2a–M2d med egen godkjenning |
 | M3 | Strømfakturaer og prisgrunnlag |
 | M4 | Avregning per lader med godkjenning og korreksjon |
 | M5 | Import av mobilappens sikkerhetskopifil |

@@ -1,6 +1,6 @@
 # Integrasjon mellom SameieHub og Ladeavlesning – teknisk design
 
-**Status 3. desember 2026:** designet og anbefalingene I1–I14 er **prinsipielt godkjent**. Presiseringene av I3, I4, I8, I9 og I12 og kravet om valgfritt antall undermålere er arbeidet inn og **venter på endelig godkjenning** ([kapittel 10](#10-beslutninger-som-krever-godkjenning)). Ingenting her er implementert. Dokumentet bygger på [V2_PLAN.md](V2_PLAN.md) (særlig M2, M5, M7 og sikkerhetsplanen) og utdyper den.
+**Status 3. desember 2026:** designet og anbefalingene I1–I11, I13 og I14 er **prinsipielt godkjent**, og **I3, I9, I15–I19 og B8 er besluttet** med eierens presiseringer ([kapittel 10](#10-beslutninger-som-krever-godkjenning)). Oppbevaringstiden i I12 er ikke vedtatt. Ingenting her er implementert, og hver milepæl godkjennes for seg. Dokumentet bygger på [V2_PLAN.md](V2_PLAN.md) (særlig M2, M5, M7 og sikkerhetsplanen) og utdyper den.
 
 Kildekoden til Ladeavlesning ble **bare lest**. Ingenting ble bygget, kjørt eller endret der. Databaser, signeringsnøkler, passordfiler og sikkerhetskopier ble ikke åpnet. Startdataene i kildekoden inneholder ekte opplysninger og er ikke gjengitt. Alle eksempler her er oppdiktet.
 
@@ -191,7 +191,7 @@ Forventet resultat av importen: runden 31. januar tilbys med tidspunktene kl. 08
 
 | Utdrag (fiktivt) | Utfall |
 |---|---|
-| `"readingValueKwh": 183.4567` | godtas uendret etter M2 (anbefalingen i 4.3); med dagens grense på tre desimaler blokkeres den |
+| `"readingValueKwh": 183.4567` | godtas uendret etter M2a (I3); med dagens grense på tre desimaler blokkeres den |
 | `"readingValueKwh": 183.4567891` | mer enn seks desimaler: avlesningen blokkeres |
 | `"readingValueKwh": 183.45600000` | godtas: sluttnuller endrer ikke verdien |
 | `"readingValueKwh": 1.8E2` eller `"183.456"` | filen avvises: ikke formatet appen skriver |
@@ -255,7 +255,7 @@ Tidspunktet du velger lagres sammen med importraden, slik at du ikke spørres ig
 | Situasjon | Regel |
 |---|---|
 | inntil seks desimaler (utover sluttnuller) | lagres og vises **nøyaktig** (etter M2) |
-| mer enn seks desimaler | blokkert. Valg: utelat, eller før inn en verdi du selv har kontrollert på måleren, med begrunnelse. Originalteksten lagres i importloggen. **Aldri avrunding** |
+| mer enn seks desimaler | blokkert til du velger: utelat, eller før inn en verdi du selv har kontrollert på måleren, begge med begrunnelse. **Verdien endres eller forkastes aldri uten spor:** originalteksten, valget, begrunnelsen og tidspunktet lagres i importloggen, og importen kan ikke bekreftes uten et valg. Ved synkronisering forblir meldingen uavklart til da. **Aldri avrunding** |
 | negativ, eller 10 000 000 eller høyere | blokkert |
 | lavere enn forrige eller høyere enn neste | konflikt, også når `lowerValueConfirmed` er sann. Kontrolleres mot **alt som finnes og alt i samme import** |
 | lik forrige | gyldig (0 kWh) |
@@ -266,7 +266,7 @@ Ved konflikt på kronologi: **utelat**, **korriger den eksisterende** avlesninge
 
 **Hva appen faktisk bruker.** Typen er `decimal`, inntasting og fil har ingen øvre grense, og visningen har minst to desimaler. I startdataene har ingen verdi mer enn to desimaler (bare antall desimaler er gjengitt her). Hvor mange desimaler de fysiske målerne viser, er ikke kartlagt. Dagens grense på tre dekker altså det som er observert, men ikke det appen tillater.
 
-| | A: behold 3 | **B: utvid til 6 (anbefalt)** | C: ingen grense (inntil 28 sifre) |
+| | A: behold 3 | **B: utvid til 6 (valgt)** | C: ingen grense (inntil 28 sifre) |
 |---|---|---|---|
 | Validering | verdier fra appen kan blokkeres og må tastes på nytt | blokkerer bare usannsynlige verdier; fanger fortsatt innlimingsfeil | fanger ingen feil; fare for stille avrunding utover `decimal` |
 | Lagring | uendret | ingen kolonneendring: `Kwh` lagres som tekst. Må bekreftes med test gjennom sikkerhetskopi og gjenoppretting | som B |
@@ -276,7 +276,7 @@ Ved konflikt på kronologi: **utelat**, **korriger den eksisterende** avlesninge
 | Strømavregning (M4) | kWh med 3 × pris med 6 desimaler | kWh med 6 × pris med 6 desimaler; `decimal` holder. Bare **beløpet** rundes til øre (B6) | mulig tap i svært lange produkter |
 | Kostnad | ingen nå; manuelt arbeid ved import | liten før M4; større etter at avregninger er godkjent | liten, men uten nytte |
 
-**Anbefaling: B, i M2.** Endre `MeterReading.KwhDecimals` til 6 og `MaxKwh` til 9 999 999,999999, vis alle betydende desimaler, og behold dagens regel om å avvise framfor å avrunde. De eksisterende testene som krever avvisning ved fire desimaler, må da endres, og det rapporteres i M2. Endringen er billigst før det finnes avregninger. Vil du heller beholde tre, er det trygt: ingen verdi går tapt, fordi den blokkeres og originalen bevares.
+**Besluttet: B, i M2a.** Endre `MeterReading.KwhDecimals` til 6 og `MaxKwh` til 9 999 999,999999, vis alle betydende desimaler, og behold dagens regel om å avvise framfor å avrunde. De eksisterende testene som krever avvisning ved fire desimaler, må da endres, og det rapporteres i M2. Endringen er billigst før det finnes avregninger. Hvor mange desimaler de fysiske målerne viser, skal bekreftes før ekte data tas i bruk.
 
 ### 4.4 Måler som ikke er koblet
 
@@ -298,12 +298,25 @@ Idempotensnøkkel: (kilde `Ladeavlesning`, avlesnings-ID). **Innholdsavtrykket**
 | kjent ID, samme avtrykk | **allerede importert**: ingenting skjer, heller ikke om du har korrigert verdien i SameieHub siden |
 | kjent ID, avtrykk lik en **eldre** godtatt revisjon | **eldre versjon**: hoppes over |
 | kjent ID, ukjent avtrykk | **konflikt**: behold, korriger med begrunnelse (ny revisjon), eller avvis. Valget huskes for dette avtrykket |
-| kjent ID, avlesningen slettet i SameieHub | vises som «slettet i SameieHub»; gjenskapes bare etter uttrykkelig valg |
+| kjent ID, avlesningen logisk slettet i SameieHub | vises som «slettet i SameieHub»; gjenopprettes bare etter uttrykkelig valg med begrunnelse |
 | ukjent ID, samme måler og nøyaktig samme tidspunkt | konflikt |
 | ukjent ID, samme måler, samme norske dato og samme verdi, uten ekstern kobling | **trolig duplikat** (f.eks. ført for hånd, eller ny installasjon av appen): du velger «koble til den eksisterende» (ingen ny rad) eller «egen avlesning» (I7) |
 | ID som var importert før, mangler i en nyere fil | ingenting slettes; vises til orientering |
 
 Gjelder korreksjonen en avlesning som inngår i en **godkjent avregning**, lagres historikken, avregningen merkes «underlaget er endret», og beløpene står (V2_PLAN 4.5).
+
+#### Sletting (B8)
+
+| Regel | Innhold |
+|---|---|
+| sletting er **logisk** | raden blir liggende med slettetidspunkt og **obligatorisk begrunnelse**; revisjonshistorikken lagres i samme transaksjon |
+| virkning | slettede avlesninger teller ikke i kronologi, forbruk eller avstemming, og et nytt tidspunkt kan registreres på samme sted |
+| visning | historikken viser dem, merket slettet |
+| angre | gjenoppretting er en ny revisjon med begrunnelse, og kronologien kontrolleres på nytt |
+| permanent fjerning | SameieHub får ingen funksjon for det. Data som inngår i en avregning, **skal ikke kunne fjernes permanent**; lagringen håndhever det med fremmednøkler uten kaskade |
+| avregning | en godkjent avregning står uendret og merkes «underlaget er endret» (M4) |
+
+Dagens `DeleteReadingAsync` fjerner raden for godt. Det endres i M2a.
 
 ### 4.6 Ufullstendig runde og målerbytte
 
@@ -455,7 +468,7 @@ flowchart LR
 | Ved rotasjon | ny kopi må lages, og gamle nøkler beholdes så lenge de trengs | enkelt | gjenopprettingsnøkkelen står; oftere uendret |
 | Kompleksitet | lav | lavest | høyere |
 
-**Anbefaling:** A, med B som reserve og som **påbudt ved tyveri**.
+**Godkjent som målarkitektur:** A, med B som reserve og som **påbudt ved tyveri**. Detaljene, med dokumentert gjenoppretting, behandles i M7a.
 
 - Nøkkelkopien lages ved oppsett og ved hver rotasjon, krypteres med en passfrase brukeren velger, og oppbevares to steder utenfor PC-en, aldri sammen med passfrasen og ikke i databasekopien.
 - Gjenoppretting **øves** før synkronisering tas i bruk, og SameieHub minner om det hvis kopien ikke er bekreftet.
@@ -632,6 +645,7 @@ Bare oppdiktede data. Faste eksempelfiler ligger i testprosjektet og deles sener
 | D1 | samme fil to ganger; eldre fil etter nyere | ingen nye rader | I | M5 |
 | D2 | endret verdi under samme ID; deretter den gamle fila | konflikt; eldre hoppes over | D, I | M5 |
 | D3 | korrigert eller slettet i SameieHub, så ny import | aldri tilbakeført eller gjenskapt uten valg | I | M2, M5 |
+| H4 | logisk sletting uten og med begrunnelse; angring; slettet rad i kronologi og avstemming; forsøk på permanent fjerning av data i avregning | avvist uten begrunnelse; historikk bevart; teller ikke; angring kontrolleres; stoppet av lagringen | D, I, W | M2, M4 |
 | D4 | ført for hånd først; ny app-installasjon med nye ID-er | trolig duplikat | D | M5 |
 | R1 | utkast; runde uten alle SameieHub-målere; utelatt rad | hoppet over / ikke avlest / delvis | D, W | M5 |
 | A1 | feil midt i transaksjonen; avbrudd; endring mellom forhåndsvisning og bekreftelse | ingenting lagret | I | M5 |
@@ -668,7 +682,7 @@ M5 kan ikke bygges før disse er på plass:
 | anleggsoppsett med forventet antall undermålere ([kapittel 11](#11-anlegg-med-ulikt-antall-undermålere)) | forhåndsvisningen kan vise hva som mangler |
 | inntil seks desimaler (I3) | verdier fra appen bevares uten manuell omskriving |
 | `ReadingRounds` | runden fra appen må kunne lagres; avlesninger har egne tidspunkt |
-| revisjonshistorikk ved korreksjon **og sletting**, med begrunnelse | konfliktvalget «korriger» og «slettet i SameieHub» |
+| revisjonshistorikk ved korreksjon og **logisk sletting**, med obligatorisk begrunnelse (B8) | konfliktvalget «korriger» og «slettet i SameieHub» |
 | målerbytte (`RetiredAt`; unike indekser bare for målere i drift) og avstemming som ikke går på tvers | 4.6. I dag stopper de unike indeksene en ny undermåler for samme lader |
 | `SerialNumber` | kontroll ved koblingen; finnes ikke i appen |
 | `Source` på avlesningen | skille manuell, import og synkronisering |
@@ -680,40 +694,42 @@ Avvikene som ble funnet i [V2_PLAN.md](V2_PLAN.md) og [ROADMAP.md](ROADMAP.md) (
 
 ## 10. Beslutninger som krever godkjenning
 
-«Prinsipielt godkjent» er eierens godkjenning 3. desember 2026. Det gir ikke tillatelse til å implementere; hver milepæl godkjennes for seg.
+«Prinsipielt godkjent» og «besluttet» er eierens godkjenninger 3. desember 2026. Ingen av dem gir tillatelse til å implementere; hver milepæl og delleveranse godkjennes for seg.
 
-| Nr | Spørsmål | Anbefaling | Status | Trengs før |
+| Nr | Spørsmål | Beslutning eller anbefaling | Status | Trengs før |
 |---|---|---|---|---|
 | I1 | `createdAt` som forslag til lesetidspunkt? | forslag med bekreftelse per runde; annen dato bare med begrunnelse | prinsipielt godkjent | M5 |
 | I2 | Historisk startrunde (B13)? | utelates, med mindre du kan dokumentere dato | prinsipielt godkjent | M5 |
-| I3 | Presisjon | **endret:** utvid til seks desimaler i M2; aldri avrunding; originaler bevares ([4.3](#43-målerstand)) | presisert, venter | M2 |
-| I4 | Fysiske målere, koblinger med periode, bytte, ingen forbruk på tvers | krav i M2 ([4.6](#46-ufullstendig-runde-og-målerbytte)) | prinsipielt godkjent, ført i V2_PLAN | M2 |
+| I3 | Presisjon | seks desimaler; ingen stille avrunding; høyere presisjon endres eller forkastes aldri uten spor ([4.3](#43-målerstand)) | **besluttet** | M2a |
+| I4 | Fysiske målere, koblinger med periode, bytte, ingen forbruk på tvers | krav i M2 ([4.6](#46-ufullstendig-runde-og-målerbytte)) | prinsipielt godkjent, ført i V2_PLAN | M2b |
 | I5 | Alle uavklarte rader får valg; alt eller ingenting | ja | prinsipielt godkjent | M5 |
 | I6 | Ukjente felt i filen | advare | prinsipielt godkjent | M5 |
 | I7 | «Trolig duplikat» | alltid med valg | prinsipielt godkjent | M5 |
-| I8 | Korreksjon bevarer sekundene når tidspunktet ikke endres | krav i M2 | prinsipielt godkjent, ført i V2_PLAN | M2 |
-| I9 | Ende-til-ende-kryptering og nøkkelgjenoppretting | **presisert:** egen kryptert nøkkelkopi (A), ny paring som reserve og ved tyveri ([6.3](#63-kryptering-signatur-og-nøkler)); bibliotek vurderes i M7a | presisert, venter | M7a |
+| I8 | Korreksjon bevarer sekundene når tidspunktet ikke endres | krav i M2 | prinsipielt godkjent, ført i V2_PLAN | M2a |
+| I9 | Nøkkelgjenoppretting | separat kryptert nøkkelkopi og dokumentert gjenoppretting som målarkitektur ([6.3](#63-kryptering-signatur-og-nøkler)) | **besluttet**; detaljer i M7a | M7a |
 | I10 | PWA utenfor synkronisering | ja | prinsipielt godkjent | M7a |
 | I11 | Synkroniserte runder bekreftes før import | ja, i alle fall i piloten | prinsipielt godkjent | M7c |
 | I12 | Oppbevaring | regelsettet i [6.6](#66-oppbevaring-og-sletting-i12); **90 dager er bare et forslag** | **ikke vedtatt** | M7b |
 | I13 | Ladeavlesning i privat repo (B12) | ja, som eget prioritert oppdrag | prinsipielt godkjent; ikke utført | P0 |
 | I14 | Nye tabeller, grensesnitt og appendringer | godkjennes per milepæl | prinsipielt godkjent | M2, M5, M7 |
-| I15 | Forventet antall undermålere | erklæres av brukeren med gyldighetsdato og begrunnelse, og sammenlignes med registrerte målere ([11.3](#113-foreslått-modell)) | ny | M2 |
-| I16 | Overgang fra versjon 1 | erklæringen 8 opprettes bare når nøyaktig 8 er registrert; ellers må du bekrefte antallet | ny | M2 |
-| I17 | Skal en boenhet kunne ha flere ladere, og skal en lader kunne være uten boenhet (felles- eller gjestelader)? | behold dagens regel i M2 til et konkret behov finnes. Da kan det ikke være flere ladere enn boenheter | **ny, må avklares** | M2 |
-| I18 | Sikringsskap | valgfritt nummer uten fast antall skap eller målere per skap | ny | M2 |
-| I19 | M2 i fire delleveranser ([11.10](#1110-plassering-i-m2-og-tester)) | ja, hver med egen godkjenning | ny | M2 |
+| I15 | Antall installerte undermålere | bekreftet antall med gyldighetsdato og historikk ([11.3](#113-foreslått-modell)) | **besluttet** | M2c |
+| I16 | Overgang fra versjon 1 | åtte overføres automatisk bare når åtte er registrert; antallet bekreftes fysisk før reell avregning ([11.8](#118-overgang-fra-versjon-1)) | **besluttet** | M2c |
+| I17 | Flere ladere per boenhet, fellesladere og målere uten lader | utsatt som funksjonalitet; arkitekturen skal kunne utvides ([11.11](#1111-utsatt-funksjonalitet-og-utvidbarhet-i17)) | **besluttet: utsatt** | senere |
+| I18 | Sikringsskap | fleksibelt antall skap og undermålere per skap | **besluttet** | M2c |
+| I19 | Inndeling av M2 | M2a, M2b, M2c og M2d, med egen godkjenning per delleveranse ([11.10](#1110-plassering-i-m2-og-tester)) | **besluttet** | M2 |
+| B8 | Sletting av avlesninger | logisk, med obligatorisk begrunnelse og bevart historikk; data i avregning kan ikke fjernes permanent ([4.5](#sletting-b8)) | **besluttet** | M2a |
 
-Fortsatt åpne i V2_PLAN og relevante her: **B8** (sletting med historikk), **B13**, **B14**, **B15**.
+Fortsatt åpne i V2_PLAN og relevante her: **B13**, **B14** og **B15**.
 
-### Spørsmål som må besvares før M2
+### Før ekte data tas i bruk
 
-1. I3: godkjennes seks desimaler? Hvor mange desimaler viser de fysiske målerne?
-2. B8: skal avlesninger kunne slettes, med begrunnelse og historikk?
-3. I15 og I16: godkjennes erklært antall og overgangsregelen?
-4. I17: trengs flere ladere per boenhet eller ladere uten boenhet?
-5. I18 og I19: sikringsskap og inndelingen av M2?
-6. Finnes det en installert undermåler uten lader (for eksempel reserve)? Dagens modell kan ikke registrere den.
+Disse faktiske forholdene er **ikke** kartlagt og skal bekreftes ved anlegget. De hindrer ikke utvikling med oppdiktede data.
+
+| Nr | Skal bekreftes | Hvorfor |
+|---|---|---|
+| E1 | hvor mange undermålere som fysisk er installert, og i hvilke skap | det bekreftede antallet (I15, I16) |
+| E2 | hvor mange desimaler de fysiske målerne viser | at seks er nok (I3) |
+| E3 | om det finnes en installert måler uten lader, for eksempel en reserve | den kan ikke registreres i M2 (I17). Finnes den, må I17 tas opp igjen før reell avstemming |
 
 ## 11. Anlegg med ulikt antall undermålere
 
@@ -730,8 +746,8 @@ Fortsatt åpne i V2_PLAN og relevante her: **B8** (sletting med historikk), **B1
 | `ChargingIndex.razor` (oppsettsteksten) | «åtte undermålere, fire i hvert av to sikringsskap» | ja |
 | `ReadingSetCreate.razor`, `ExpectedPerCabinet = 4` | «n av 4 registrert i dette skapet» | ja |
 | `Meter.MinCabinetNumber` / `MaxCabinetNumber`, sjekkregelen i `SameieHubDbContext`, `ChargerForm`, `ChargerFieldMessages` | nøyaktig skap 1 eller 2 | ja (I18); migrering bygger tabellen på nytt |
-| unike indekser: én lader per boenhet, én undermåler per lader, én hovedmåler | hindrer målerbytte; antall ladere kan ikke overstige boenheter | indeksene for måler endres; laderen per boenhet er I17 |
-| sjekkregel: undermåler må ha lader | en installert måler uten lader kan ikke registreres | spørsmål 6 |
+| unike indekser: én lader per boenhet, én undermåler per lader, én hovedmåler | hindrer målerbytte; antall ladere kan ikke overstige boenheter | indeksene for måler endres; én lader per boenhet beholdes til I17 tas opp |
+| sjekkregel: undermåler må ha lader | en installert måler uten lader kan ikke registreres | utsatt (I17) |
 | sjekkregel: bare anlegg med `Id = 1` | ett anlegg per database | nei; ett sameie per database (V2_PLAN 12) |
 | `DemoDatabaseSeeder` (8 boenheter, 8 ladere, 4 + 4) | demoinnhold | beholdes; får erklæringen 8 |
 | tester: `ChargingExpectedSubMetersTests`, flere i `ChargingReconcilerTests`, `ChargingReadingSetTests`, `ChargingServiceTests`, `ChargingPersistenceTests`, `ChargingPagesTests` og demotestene | koder regelen eller demoen | regeltestene endres bevisst og rapporteres; demotestene står |
@@ -749,7 +765,7 @@ Tre begreper holdes atskilt:
 |---|---|---|
 | **målerplass** | stedet det måles, i dag laderen (eller hovedmåleren) | `EvCharger` |
 | **fysisk måler** | apparatet på plassen i en periode | `Meter` med `PublicId`, serienummer, `InstalledAt`, `RetiredAt` |
-| **erklært antall** | hvor mange undermålerplasser brukeren har bekreftet at er installert, fra en dato | ny tabell, f.eks. `FacilitySetups` (`ValidFrom`, `SubMeterCount`, `ConfirmedAt`, `Reason`); bare tillegg |
+| **erklært antall** | hvor mange undermålerplasser brukeren har bekreftet at er installert, fra en dato | ny tabell, f.eks. `FacilitySetups` (`ValidFrom`, `SubMeterCount`, `ConfirmedAt`, `PhysicallyVerifiedAt`, `Reason`); bare tillegg |
 
 Bare å telle registrerte målere er ikke nok: da ville en uregistrert måler forsvinne fra avstemmingen. Det erklærte antallet er den uavhengige kontrollen som erstatter tallet åtte. Antallet utledes **aldri** av antall boenheter, ladere eller avlesninger.
 
@@ -787,7 +803,7 @@ Fiktivt eksempel: «Forventet 5 · Avlest 3 · Manglende 2 (1 mangler sluttavles
 | endring av erklært antall krever dato og begrunnelse, og historikken vises | at antallet senkes ubemerket |
 | fjerning av en måler endrer ikke erklæringen automatisk | at en måler «forsvinner» ved deaktivering |
 | import: en aktiv lader i filen uten kobling gir varsel, og flere ladere i filen enn erklært gir stopp til det er avklart | at appen leser en måler SameieHub ikke kjenner |
-| godkjenning av avregning (M4) krever at antallet bekreftes, og viser når det sist ble kontrollert fysisk | at en gammel erklæring brukes uten kontroll |
+| godkjenning av en reell avregning (M4) krever at antallet for perioden er bekreftet fysisk, og viser når | at en overført eller gammel erklæring brukes uten kontroll |
 
 **Begrensning:** er en installert måler verken telt, registrert eller avlest i appen, kan ikke programmet oppdage den. Differansen mot hovedmåleren kan gi mistanke, men er ikke et bevis. En fysisk opptelling i skapene er den eneste sikre kontrollen.
 
@@ -804,7 +820,7 @@ Ingen av delene sletter noe. En feilregistrert dato rettes med begrunnelse.
 
 ### 11.8 Overgang fra versjon 1
 
-Ved oppgradering opprettes erklæringen 8, merket «overført fra versjon 1», **bare** når nøyaktig åtte undermålere er registrert. Da gir avstemmingen samme tall som før. Ellers opprettes ingen erklæring: avstemmingen er ufullstendig med meldingen «bekreft antall installerte undermålere», og du oppgir antall og fra hvilken dato. `InstalledAt` for eksisterende målere settes ikke til registreringstidspunktet som om det var kjent; de regnes som i drift fra før den første avlesningen inntil du oppgir noe annet.
+Ved oppgradering opprettes erklæringen 8, merket «overført fra versjon 1», **bare** når nøyaktig åtte undermålere er registrert. Da gir avstemmingen samme tall som før. Ellers opprettes ingen erklæring: avstemmingen er ufullstendig med meldingen «bekreft antall installerte undermålere», og du oppgir antall og fra hvilken dato. En overført erklæring er **ikke** fysisk bekreftet, og må bekreftes før en reell avregning kan godkjennes. `InstalledAt` for eksisterende målere settes ikke til registreringstidspunktet som om det var kjent; de regnes som i drift fra før den første avlesningen inntil du oppgir noe annet.
 
 ### 11.9 Ladeavlesning og andre anlegg
 
@@ -824,11 +840,11 @@ Konsekvenser:
 
 ### 11.10 Plassering i M2 og tester
 
-**Anbefaling:** M2 deles i fire leveranser, i denne rekkefølgen:
+**Besluttet (I19):** M2 deles i fire leveranser i denne rekkefølgen, hver med egen godkjenning:
 
 | Del | Innhold |
 |---|---|
-| M2a | `PublicId`, korreksjonshistorikk med begrunnelse, bevarte sekunder, presisjon (I3) |
+| M2a | `PublicId`, korreksjonshistorikk med begrunnelse, logisk sletting (B8), bevarte sekunder, presisjon (I3) |
 | M2b | fysiske målere, `InstalledAt` og `RetiredAt`, målerbytte, koblinger med periode |
 | **M2c** | **erklært antall, ny avstemmingsregel, tellingen i visningene, skap uten fast antall** (bygger på M2b) |
 | M2d | avlesningsrunder |
@@ -849,3 +865,16 @@ Testene i M2c kjøres for anlegg med **2, 5 og 8** undermålere (parameterisert)
 | N10 | visningen | forventet, avlest og manglende stemmer | W |
 
 I tillegg: oppgradering fra versjon 1 med 8 og med færre registrerte målere (I), flere boenheter enn ladere (D), og at demoen fortsatt gir de samme tallene (I).
+
+### 11.11 Utsatt funksjonalitet og utvidbarhet (I17)
+
+Flere ladere per boenhet, fellesladere uten boenhet og installerte målere uten lader bygges ikke nå. Til da kan det ikke være flere ladere enn boenheter, så kravet om uavhengige antall gjelder bare nedover.
+
+For at det skal kunne legges til senere uten omskriving, skal M2:
+
+- telle og avstemme **målerplasser og fysiske målere**, aldri boenheter;
+- holde avstemmingsregelen i `Domain` uten avhengighet til `HousingUnit`;
+- samle koblingen mellom målerplass og lader ett sted, så en plass senere kan finnes uten lader;
+- ikke legge inn nye regler eller indekser som forutsetter én lader per boenhet.
+
+En senere utvidelse blir da en egen, godkjent migrering som gjør boenhet eller lader valgfri. Ingen tabeller eller felt lages på forhånd.

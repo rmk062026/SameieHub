@@ -127,7 +127,7 @@ Fullførte runder kan ikke endres i appen. Det er høyst ett utkast. Import i ap
 | Hver avlesning i en runde har sitt eget tidspunkt | SameieHub behandler likt tidspunkt som en runde | runden lagres som egen post (M2) |
 | Den historiske startrunden har ingen dato | kan ikke importeres uten å dikte opp en dato | brukeren oppgir dato, eller runden utelates |
 | Lavere målerstand kan bekreftes i appen | SameieHub avviser den | vises som konflikt; mulig målerbytte |
-| Ubegrenset antall desimaler | SameieHub tillater tre | rundes aldri; foreslått utvidelse til seks i M2 (I3, ikke endelig godkjent), flere avvises med melding |
+| Ubegrenset antall desimaler | SameieHub tillater tre | rundes aldri; seks desimaler fra M2a (I3). Flere blokkeres til brukeren har valgt, og originalen bevares |
 | Fullførte runder kan ikke korrigeres | feil må rettes i SameieHub | korreksjon i appen krever endring der (M7) |
 | Android-appen har ingen nettverkstillatelse | ingen synkronisering i dag | legges til først i M7 |
 
@@ -142,7 +142,7 @@ Fullførte runder kan ikke endres i appen. Det er høyst ett utkast. Import i ap
 
 ### 4.1 Faste regler
 
-1. Penger, priser og kWh er `decimal`. Målerverdier rundes aldri.
+1. Penger, priser og kWh er `decimal`. Målerverdier rundes aldri; de støttes med inntil seks desimaler fra M2a.
 2. Manglende avlesninger estimeres aldri og regnes aldri som null. Uten start og slutt får laderen ikke noe beløp. Forbruk regnes aldri på tvers av to fysiske målere.
 3. Differansen mellom hovedmåler og undermålere fordeles aldri automatisk på laderne.
 4. Ladeforbruk og fellesforbruk behandles hver for seg.
@@ -234,13 +234,13 @@ erDiagram
 | Tabell | Nytt | Milepæl |
 |---|---|---|
 | `Meters` | én rad per fysisk måler: `PublicId` (GUID, unik), `SerialNumber` (valgfri), `InstalledAt`, `RetiredAt`; unike indekser gjelder bare målere i drift; sikringsskap uten fast antall | M2 |
-| `MeterReadings` | `PublicId` (GUID, unik), `ReadingRoundId` (valgfri), `Source` (`Manual`, `Import`, `Sync`) | M2 |
+| `MeterReadings` | `PublicId` (GUID, unik), `ReadingRoundId` (valgfri), `Source` (`Manual`, `Import`, `Sync`), `DeletedAt`; inntil seks desimaler; unik (måler, tidspunkt) gjelder bare avlesninger som ikke er slettet | M2 |
 
 ### 5.2 Nye tabeller
 
 | Tabell | Hovedfelt | Regler | Milepæl |
 |---|---|---|---|
-| `MeterReadingRevisions` (korreksjonshistorikk) | `ReadingPublicId`, `MeterId`, `RevisionNumber`, `ChangeKind` (`Corrected`, `Deleted`), gammel `ReadAt`, `Kwh`, `Notes`, `ChangedAt`, `Reason` | bare tillegg; ingen fremmednøkkel til avlesningen, som kan være slettet | M2 |
+| `MeterReadingRevisions` (korreksjonshistorikk) | `ReadingPublicId`, `MeterId`, `RevisionNumber`, `ChangeKind` (`Corrected`, `Deleted`), gammel `ReadAt`, `Kwh`, `Notes`, `ChangedAt`, `Reason` | bare tillegg; avlesningen slettes bare logisk og fjernes aldri permanent (B8) | M2 |
 | `ReadingRounds` | `PublicId`, `Date`, `Source`, `Notes`, `CreatedAt` | hver avlesning beholder sitt eget tidspunkt; migreringen samler gamle avlesninger med nøyaktig likt tidspunkt | M2 |
 | `PowerInvoices` (strømfakturaer) | `Supplier`, `InvoiceNumber`, `InvoiceDate`, `PeriodFrom`, `PeriodTo`, `Kwh`, `TotalAmount`, `CorrectsInvoiceId` | unik (leverandør, nummer); låst når brukt i godkjent avregning; rettes med korreksjonsfaktura | M3 |
 | `PowerInvoiceLines` | `Description`, `Category`, `Amount`, `Kwh` | linjesum lik totalen | M3 |
@@ -251,7 +251,7 @@ erDiagram
 | `SettlementCommonItems` (fellesforbruk) | `Kind` (`Difference`, `FixedCost`, `Rounding`, `Common`), `Kwh`, `Amount`, `Rule`, `DecisionReference` | `Rule` tom betyr ikke fordelt | M4 |
 | `SettlementEvents` (godkjenning) | `Action`, `PerformedBy` (tekst), `PerformedAt`, `Comment` | bare tillegg | M4 |
 | `MeterExternalIds` | `Source`, `ExternalId` (GUID), `MeterId`, `ValidFrom`, `ValidTo`, `LinkedAt` | unik (kilde, ekstern ID, `ValidFrom`); perioder overlapper ikke | M2 |
-| `FacilitySetups` (anleggsoppsett) | `ValidFrom`, `SubMeterCount`, `ConfirmedAt`, `Reason` | bare tillegg; antallet utledes aldri av boenheter, ladere eller avlesninger | M2 |
+| `FacilitySetups` (anleggsoppsett) | `ValidFrom`, `SubMeterCount`, `ConfirmedAt`, `PhysicallyVerifiedAt`, `Reason` | bare tillegg; antallet utledes aldri av boenheter, ladere eller avlesninger | M2 |
 | `ImportBatches` | `Source`, `SchemaVersion`, `ContentHash`, `ImportedAt`, antall nye, hoppet over, konflikter | | M5 |
 | `ImportedReadings` | `ExternalId`, `ExternalRevision`, `ExternalRoundId`, `ReadingPublicId`, `ContentHash` | unik (kilde, ekstern ID, revisjon) | M5 |
 
@@ -400,6 +400,7 @@ Prioritert etter hva som må være på plass før neste steg. Punktene er **åpn
 | Ren maskin | installasjon, bruk, backup, gjenoppretting, oppdatering og avinstallasjon prøvd på Windows uten .NET, med annen bruker, i Edge og Firefox |
 | Parallell drift | regneark eller papir til to avregninger er kontrollert for hånd |
 | Repo | ingen ekte navn, målernummer eller fakturaer i repo, tester, skjermbilder eller samtaler med AI-verktøy |
+| Faktiske forhold | antall installerte undermålere, målernes desimaler og eventuelle målere uten lader er bekreftet ved anlegget ([E1–E3](LADEAVLESNING_INTEGRATION.md#før-ekte-data-tas-i-bruk)) |
 
 ### P2 – før synkronisering over internett
 
@@ -472,9 +473,9 @@ flowchart LR
 |---|---|---|---|
 | **M0 Kartlegging og plan** | dette dokumentet | planen og beslutningene i kapittel 14 er behandlet | lenkekontroll |
 | **M1 Trygt grunnlag** | egen utviklingsdatabase, versjonering for 2.0, oppgraderingstest fra versjon 1 | `dotnet run` kan ikke endre `%LOCALAPPDATA%\SameieHub` uten uttrykkelig valg; Windows-versjonen bruker samme sted som før | databasevalg testet; oppgraderingstest grønn |
-| **M2 Sporbare målerdata** | korreksjonshistorikk med begrunnelse, `PublicId`, serienummer, runder, fysiske målere og målerbytte, tidsavgrensede koblinger, valgfritt antall undermålere; se [krav](#m2--krav) | ingen vei endrer en avlesning uten revisjon; GUID-er overlever backup; et komplett anlegg fra versjon 1 gir samme tall som før; bytte regner aldri på tvers av målere; kravene under | historikk og migrering mot SQLite; anlegg med 2, 5 og 8 undermålere |
+| **M2 Sporbare målerdata** | korreksjonshistorikk og logisk sletting med begrunnelse, seks desimaler, `PublicId`, serienummer, runder, fysiske målere og målerbytte, tidsavgrensede koblinger, valgfritt antall undermålere; se [krav](#m2--krav) | ingen vei endrer en avlesning uten revisjon; GUID-er overlever backup; et komplett anlegg fra versjon 1 gir samme tall som før; bytte regner aldri på tvers av målere; kravene under | historikk og migrering mot SQLite; anlegg med 2, 5 og 8 undermålere |
 | **M3 Fakturaer og prisgrunnlag** | registrere, vise og korrigere fakturaer | linjesum lik total; duplikat avvises; beløp uendret etter omstart | domene, lagring og sider |
-| **M4 Avregning** | beregning per lader, fellesposter, godkjenning, revisjon, utskrift og eksport | håndregnede eksempler stemmer til øret; manglende avlesning gir ingen beløp; differanse fordeles aldri; godkjent kan ikke endres; dobbel avregning stoppes | beregning, overganger, uforanderlighet |
+| **M4 Avregning** | beregning per lader, fellesposter, godkjenning, revisjon, utskrift og eksport | håndregnede eksempler stemmer til øret; manglende avlesning gir ingen beløp; differanse fordeles aldri; godkjent kan ikke endres; dobbel avregning stoppes; reell avregning krever fysisk bekreftet antall undermålere; data i avregning kan ikke fjernes permanent | beregning, overganger, uforanderlighet |
 | **M5 Mobilimport** | importere appens JSON-sikkerhetskopi, bruke målerkoblingene fra M2, forhåndsvisning og konflikter; **appen endres ikke** | samme fil to ganger gir ingen nye rader; konflikter overskriver aldri; alt eller ingenting; navn fra filen lagres ikke | hver rad i 6.3, faste fiktive filer |
 | **M6 Pilot med ekte data** | gjennomføre P1, pilotrutiner, første runder og avregninger | alle P1-punkter utført eller uttrykkelig akseptert som risiko med dato; gjenoppretting øvd; to avregninger kontrollert for hånd | manuell sjekkliste, ren maskin |
 | **M7 Synkronisering** | a) kontrakt og trusselvurdering, b) mottakstjeneste, c) henting i SameieHub, d) utboks og paring i appen | P2 oppfylt; levering uten samme Wi-Fi; ingen innkommende porter på PC-en; gjentatt og forsinket levering gir ingen dubletter; token kan tilbakekalles | API-, offline- og ende-til-ende-tester |
@@ -494,19 +495,23 @@ Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNI
 3. Målerbytte lagres som historikk, med sluttverdi, startverdi, tidspunkt og begrunnelse.
 4. En korreksjon bevarer sekundene (og brøkdeler) når tidspunktet ikke endres.
 5. Forbruk regnes aldri på tvers av to fysiske målere.
+6. Målerverdier støttes med inntil seks desimaler uten stille avrunding. Høyere presisjon endres eller forkastes aldri uten sporbar håndtering (I3).
+7. Avlesninger slettes bare logisk, med obligatorisk begrunnelse og bevart historikk. Data som inngår i avregning, kan ikke fjernes permanent (B8).
 
 **Valgfritt antall undermålere:**
 
 1. Åtte ladere eller undermålere er ikke et generelt krav og hardkodes ikke.
-2. Antall boenheter er uavhengig av antall ladere. Dagens regel om høyst én lader per boenhet begrenser dette oppover (I17, må avklares).
+2. Antall boenheter er uavhengig av antall ladere. Flere ladere per boenhet, fellesladere og målere uten lader er utsatt (I17), så det kan foreløpig ikke være flere ladere enn boenheter. Arkitekturen skal kunne utvides.
 3. Avstemmingen bruker undermålerne som var i drift i anlegget i den aktuelle perioden.
 4. Alle forventede målere må ha gyldig start- og sluttavlesning.
-5. En installert, men ikke registrert måler skal oppdages: forventet antall erklæres av brukeren og sammenlignes med registrerte målere ([med begrensningen](LADEAVLESNING_INTEGRATION.md#116-en-installert-måler-som-ikke-er-registrert)).
+5. En installert, men ikke registrert måler skal oppdages: antall installerte undermålere bekreftes med gyldighetsdato og historikk (I15) og sammenlignes med registrerte målere ([med begrensningen](LADEAVLESNING_INTEGRATION.md#116-en-installert-måler-som-ikke-er-registrert)).
 6. Målere opprettes, deaktiveres og skiftes uten tap av historikk.
 7. Antall forventede, avleste og manglende målere vises tydelig.
 8. Manglende målinger estimeres aldri og regnes aldri som null.
+9. Fra versjon 1 overføres åtte automatisk bare når åtte er registrert. Antallet bekreftes fysisk før reell avregning (I16).
+10. Antall sikringsskap og undermålere per skap er fleksibelt (I18).
 
-Foreslått inndeling (I19), hver med egen godkjenning: **M2a** historikk, sekunder og presisjon · **M2b** fysiske målere, bytte og koblinger · **M2c** valgfritt antall og ny avstemming · **M2d** runder. Dagens tester for regelen om åtte endres da bevisst, og det rapporteres. Forslagene I3 og I15–I19 er ikke endelig godkjent.
+Inndeling (I19), hver med egen godkjenning: **M2a** historikk, logisk sletting, sekunder og presisjon · **M2b** fysiske målere, bytte og koblinger · **M2c** valgfritt antall og ny avstemming · **M2d** runder. Dagens tester for regelen om åtte og for avvisning ved fire desimaler endres da bevisst, og det rapporteres. I3, I9, I15–I19 og B8 ble besluttet 3. desember 2026.
 
 ### M1-status
 
@@ -563,7 +568,7 @@ Regler allerede nå: forretningsregler i `Domain`, GUID på data som utveksles, 
 
 ## 14. Beslutninger som krever godkjenning
 
-Besluttet 2. desember 2026: **B0** (planen og rekkefølgen M1–M7), **B1** (Claude Code implementerer godkjente milepæler og forklarer), **B10** for utvikling (egen utviklingsdatabase som standard; kryptering og sikkerhetsrutiner behandles i pilotklargjøringen) og **B16** for forberedelsen (`2.0.0-alpha.N`, ingen tag eller Release; installerens `AppId` og oppdatering endres ikke uten ny godkjenning). 3. desember 2026 ba eieren om vernet mot at en testversjon installeres over versjon 1; `AppId` er fortsatt uendret. Resten av B-beslutningene er åpne. 3. desember 2026 ble integrasjonsdesignets anbefalinger I1–I14 prinsipielt godkjent med presiseringer; status for dem og de nye I15–I19 står i [kapittel 10 der](LADEAVLESNING_INTEGRATION.md#10-beslutninger-som-krever-godkjenning).
+Besluttet 2. desember 2026: **B0** (planen og rekkefølgen M1–M7), **B1** (Claude Code implementerer godkjente milepæler og forklarer), **B10** for utvikling (egen utviklingsdatabase som standard; kryptering og sikkerhetsrutiner behandles i pilotklargjøringen) og **B16** for forberedelsen (`2.0.0-alpha.N`, ingen tag eller Release; installerens `AppId` og oppdatering endres ikke uten ny godkjenning). 3. desember 2026 ba eieren om vernet mot at en testversjon installeres over versjon 1; `AppId` er fortsatt uendret. Resten av B-beslutningene er åpne. 3. desember 2026 ble også **B8** besluttet, integrasjonsdesignets I1–I11, I13 og I14 prinsipielt godkjent og **I3, I9 og I15–I19** besluttet med presiseringer. I12 (oppbevaringstid) er ikke vedtatt. Status står i [kapittel 10 der](LADEAVLESNING_INTEGRATION.md#10-beslutninger-som-krever-godkjenning).
 
 | Nr. | Område | Spørsmål | Anbefaling | Trengs før |
 |---|---|---|---|---|
@@ -575,7 +580,7 @@ Besluttet 2. desember 2026: **B0** (planen og rekkefølgen M1–M7), **B1** (Cla
 | B5 | beregning | Metode ved avvik mellom periodene? | alternativ A | M4 |
 | B6 | beregning | Avrunding til øre per lader, rest som ikke fordelt? | ja | M4 |
 | B7 | beregning | Hvem godkjenner en avregning, og kreves styrevedtak? | én kontrollerer og godkjenner, henvisning til vedtak er valgfri | M4 |
-| B8 | datalagring | Skal avlesninger kunne slettes? | ja, med begrunnelse og historikk | M2 |
+| B8 | datalagring | Skal avlesninger kunne slettes? | **besluttet 3. desember:** logisk, med begrunnelse og historikk; data i avregning fjernes aldri permanent | M2 |
 | B9 | datalagring | Godtas regelen for tilbakegang, med begrensningen? | ja | M6 |
 | B10 | datalagring | Egen utviklingsdatabase som standard? Kryptering i pilot? | ja; BitLocker og krypterte kopier | M1, M6 |
 | B11 | datalagring | Skal SameieHub-repoet fortsatt være offentlig, og med hvilken lisens? | vurder privat før piloten | M6 |
