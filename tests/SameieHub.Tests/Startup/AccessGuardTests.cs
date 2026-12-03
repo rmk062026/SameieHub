@@ -55,10 +55,7 @@ public sealed class GuardedAppFixture : IAsyncLifetime
         await App.StopAsync();
         await App.DisposeAsync();
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(_folder))
-        {
-            Directory.Delete(_folder, recursive: true);
-        }
+        TestLinks.DeleteFolder(_folder);
     }
 
     public string CookieName => $"SameieHub-{Port}";
@@ -482,7 +479,7 @@ public class AccessGuardTests : IClassFixture<GuardedAppFixture>
         }
         finally
         {
-            Directory.Delete(folder, recursive: true);
+            TestLinks.DeleteFolder(folder);
         }
     }
 }

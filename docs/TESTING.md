@@ -53,6 +53,7 @@ Så lenge versjon 2 ikke har nye migreringer, endrer oppgraderingen ingenting. T
 - `Startup/DatabaseStartTests` starter i tillegg programmet med en utviklingsmappe som er en junction til den ordinære i en oppdiktet brukermappe.
 - Symbolske lenker, `subst` og nettverksstasjoner har ingen automatisk test (symbolske lenker krever utviklermodus eller administrator). `subst` er prøvd for hånd 3. desember 2026.
 - `scripts/Test-PreviewInstallerGuard.ps1` kontrollerer at en testversjon ikke installeres over versjon 1 eller en ferdig versjon.
+- Oppstartstestene sletter de midlertidige mappene sine med `TestLinks.DeleteFolder`. Den fjerner junctions som lenker og prøver på nytt i omtrent fem sekunder når en fil er kortvarig i bruk; en vedvarende lås gir fortsatt feil. `Startup/TestLinksTests` kontrollerer dette.
 
 ## Møtedelen
 

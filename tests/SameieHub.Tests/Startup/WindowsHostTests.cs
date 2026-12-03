@@ -38,10 +38,7 @@ public class WindowsHostTests : IDisposable
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(_folder))
-        {
-            Directory.Delete(_folder, recursive: true);
-        }
+        TestLinks.DeleteFolder(_folder);
     }
 
     [Fact]
