@@ -11,7 +11,7 @@ namespace SameieHub.Web.Hosting;
 
 /// <summary>
 /// The settings that make SameieHub behave as a program a person starts on Windows, as opposed to the development start
-/// (<c>dotnet run</c>, the demo scripts), which is left exactly as it was. The Windows mode is only used when it is asked
+/// (<c>dotnet run</c>, the demo scripts). The Windows mode is only used when it is asked
 /// for with <c>--windows-host</c> or the environment variable <c>SAMEIEHUB_WINDOWS_HOST=1</c>.
 /// </summary>
 internal static class WindowsHost
@@ -100,7 +100,7 @@ internal static class WindowsHost
 
         builder.Configuration["AllowedHosts"] = AllowedHosts;
         builder.WebHost.ConfigureKestrel(server => server.Listen(IPAddress.Loopback, 0));
-        ConfigureLogging(builder);
+        ConfigureLogging(builder, DatabaseSelection.ForThisProgram(builder.Configuration, args));
 
         // An open browser tab keeps its connection to the program, and the default is to wait 30 seconds for it. Windows only
         // gives a closed console window a few seconds, so the wait must be shorter than that.
@@ -148,15 +148,18 @@ internal static class WindowsHost
         return DemoDatabaseSeeder.IsDemoDatabasePath(databasePath, DemoDatabaseLocation.GetPath());
     }
 
-    private static void ConfigureLogging(WebApplicationBuilder builder)
+    private static void ConfigureLogging(WebApplicationBuilder builder, DatabaseSelection database)
     {
-        var databasePath = builder.Configuration["Database:Path"] ?? DatabaseLocation.GetDefaultPath();
-        var logFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "logs");
-        var fileSink = new FileLogSink(logFolder, TimeProvider.System);
-
         builder.Logging.ClearProviders();
         builder.Logging.AddProvider(new SafeLoggerProvider(Console.WriteLine, TimeProvider.System));
-        builder.Logging.AddProvider(new SafeLoggerProvider(fileSink.Write, TimeProvider.System));
+
+        // The log lies next to the database. A start that is refused its database writes nothing in that folder either.
+        if (database.IsAllowed)
+        {
+            var logFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(database.Path))!, "logs");
+            var fileSink = new FileLogSink(logFolder, TimeProvider.System);
+            builder.Logging.AddProvider(new SafeLoggerProvider(fileSink.Write, TimeProvider.System));
+        }
 
         // The framework's own messages are limited to warnings and errors: its startup messages contain full folder names
         // (which include the Windows user name), and the database commands contain SQL. SameieHub logs its own start and stop.

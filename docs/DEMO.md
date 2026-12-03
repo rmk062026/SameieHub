@@ -25,7 +25,7 @@ Feil vises i vinduet med en tydelig melding, og vinduet blir stående til du try
 | Programmet stopper under oppstart | «SameieHub stopped during startup (exit code …). See the message above.» |
 | Ingen svar innen 3 minutter | «SameieHub did not answer within 3 minutes …» |
 
-Dette er oppstarten for utviklingsdemoen og krever .NET SDK. Den selvstendige Windows-versjonen trenger ikke .NET, men har ingen demo: den bruker den ordinære databasen og avviser demodatabasen. Det er ikke laget noen utgivelse av den.
+Dette er oppstarten for utviklingsdemoen og krever .NET SDK. Den selvstendige Windows-versjonen trenger ikke .NET, men har ingen demo: den avviser demodatabasen (se [DEVELOPMENT.md](DEVELOPMENT.md#database) om hvilken database den bruker). Det er ikke laget noen utgivelse av den.
 
 **Nullstille:** dobbeltklikk **`scripts\Nullstill-demo.cmd`**. Den spør først (J/N), sletter bare demodatabasen og lager den på nytt. Stopp demoen først.
 
@@ -40,15 +40,16 @@ Kjør fra prosjektmappen. Hvis PowerShell nekter å kjøre skript, bruk `powersh
 | Opprette ved behov, starte og åpne nettleseren | `.\scripts\demo.ps1 launch` (det samme som dobbeltklikk) |
 | Se hvilke databaser som finnes | `.\scripts\demo.ps1 info` |
 | Nullstille og lage demoen på nytt | `.\scripts\demo.ps1 reset` |
-| Gå tilbake til den ordinære databasen | Start programmet som vanlig (`dotnet run --project src/SameieHub.Web`, eller Visual Studio). Skriptet setter bare miljøvariabler for sin egen kjøring og rydder opp etterpå. |
+| Gå ut av demoen | Start programmet som vanlig (`dotnet run --project src/SameieHub.Web`, eller Visual Studio); da brukes utviklingsdatabasen. Skriptet setter bare miljøvariabler for sin egen kjøring og rydder opp etterpå. |
 
 `create` kan kjøres flere ganger: er demoen komplett, skjer ingenting. Dagens dato styrer fristene, møtedatoene og avlesningstidspunktene, så kjør `reset` for å få en demo som passer til datoen du viser den.
 
 ## Hvilken database bruker programmet?
 
 - **Demo:** `%LOCALAPPDATA%\SameieHubDemo\sameiehub-demo.db`, port 5100.
-- **Ordinær:** `%LOCALAPPDATA%\SameieHub\sameiehub.db` (eller stien i `Database__Path`/`Database:Path`).
-- Ved oppstart skriver programmet en linje i konsollen, for eksempel `Using database SameieHubDemo/sameiehub-demo.db`. Bare mappe- og filnavn skrives, siden hele stien kan inneholde Windows-brukernavnet.
+- **Utvikling (`dotnet run`):** `%LOCALAPPDATA%\SameieHubDev\sameiehub-dev.db` (eller stien i `Database__Path`/`Database:Path`).
+- **Ordinær** (ferdige Windows-versjoner): `%LOCALAPPDATA%\SameieHub\sameiehub.db`.
+- Ved oppstart skriver programmet i konsollen hvilken database som brukes, for eksempel `Database: demodatabasen (...)`. Loggfilen får bare mappe- og filnavn, siden hele stien kan inneholde Windows-brukernavnet.
 - `.\scripts\demo.ps1 info` viser begge stiene.
 
 ## Eldre demoer

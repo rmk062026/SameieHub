@@ -9,10 +9,23 @@ Versjonen kommer fra tagger som `v1.2.3` eller `v1.2.3-rc.1` (`scripts/Get-Versi
 | Situasjon | Versjon |
 |---|---|
 | På en tagget commit | `1.2.3` |
-| N commits etter siste tag `v1.2.3` | `1.2.4-dev.N` |
+| Planlagt versjon i `Directory.Build.props` uten ferdig tag (nå 2.0.0, `alpha`) | `2.0.0-alpha.N`, N = commits siden siste tag fra en tidligere versjon |
+| Ellers: N commits etter siste tag `v1.2.3` | `1.2.4-dev.N` |
 | Ingen tag finnes | `0.0.0-dev.<antall commits>` |
 
 Versjonen gis til byggingen (`-p:Version=`), så den står i `SameieHub.exe`, i installasjonsfilen og i «Om SameieHub». En tagg som ikke er på formen `vX.Y.Z[-forhåndsutgave]` avvises. **Taggen lages av eieren, etter godkjenning** (se under).
+
+## Versjon 2 under utvikling
+
+- `Directory.Build.props` sier hva som utvikles. En bygging uten `-p:Version` får `2.0.0-alpha.0`.
+- `2.0.0-alpha.N` er et arbeidsnummer, ikke en utgivelse. N øker med commits på grenen det bygges fra; to grener kan få samme tall, så bare bygginger fra `main` bør deles.
+- **Programmet beskytter dataene:** en versjon med tillegg (`-alpha`, `-rc`, `-dev`, `-test`) nekter den ordinære databasen.
+- **Installasjonsfilen beskytter installasjonen:** en testversjon har samme `AppId` som versjon 1, men nekter å installere over en installasjon som ikke er merket som testversjon, og over en mappe som allerede har `SameieHub.exe` uten et slikt merke. Ingenting endres, og et program som kjører, blir ikke bedt om å avslutte. Ferdige versjoner oppdaterer som før.
+- **Vernet gjelder ikke** installasjonsfiler som er bygget før det kom (CI-artefakter til og med 3. desember 2026), en gammel installasjonsfil for versjon 1 som kjøres over en nyere versjon, eller en zip-pakke som pakkes ut oppå en programmappe for hånd. Det er ingen automatisk oppdatering. Prøv helst alpha-versjoner som zip med `Database__Path`.
+- En **utgivelseskandidat** (`2.0.0-rc.1`) er også en testversjon og kan ikke installeres over versjon 1.
+- **Før en kandidat prøves mot en kopi av ekte data (M6):** kopier databasen til en egen mappe og pek `Database__Path` dit.
+- **Ferdig 2.0.0** er den første versjonen som får bruke den ordinære databasen. Den tar kopi i `pre-migration` før oppgradering. Før taggen: oppgraderingstesten grønn, prøve på en kopi, manuell sikkerhetskopi, og eierens godkjenning. Etter utgivelsen settes `Directory.Build.props` til neste planlagte versjon.
+- En eventuell tag for en alpha (`v2.0.0-alpha.1`) starter `Release build` og lages bare etter godkjenning.
 
 ## Hva som bygges
 

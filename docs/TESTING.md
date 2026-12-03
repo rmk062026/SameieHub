@@ -16,14 +16,14 @@ Testene trenger bare .NET 10 SDK (og internett første gang, for NuGet-pakkene).
 
 ## Testtypene
 
-1847 automatiske tester i ett prosjekt, `tests/SameieHub.Tests` (xUnit 2.9.3 og bUnit 2.15.2).
+1926 automatiske tester i ett prosjekt, `tests/SameieHub.Tests` (xUnit 2.9.3 og bUnit 2.15.2).
 
 | Mappe | Antall | Hva som er ekte | Eksempler |
 |---|---|---|---|
 | `Domain/` | 721 | entiteter og tjenester, med fake repositories | `TaskItemTests`, `ChargingReconcilerTests`, `MeetingStatusRulesTests` |
-| `Infrastructure/` | 372 | SQLite-filer, ekte migreringer, filsystem | `TaskItemRelationTests`, `MeetingPersistenceTests`, `DatabaseRestoreTests` |
+| `Infrastructure/` | 378 | SQLite-filer, ekte migreringer, filsystem | `TaskItemRelationTests`, `MeetingPersistenceTests`, `DatabaseRestoreTests` |
 | `Web/` | 513 | Razor-komponenter rendret uten nettleser (bUnit) | `TaskListTests`, `MeetingPagesTests`, `BackupPageTests` |
-| `Startup/` | 239 | oppstart, Windows-modus og tilgangsvern, delvis mot en ekte lokal server | `AccessGuardTests`, `WindowsStartupTests`, `SessionCircuitHandlerTests` |
+| `Startup/` | 312 | oppstart, Windows-modus og tilgangsvern, delvis mot en ekte lokal server | `AccessGuardTests`, `WindowsStartupTests`, `SessionCircuitHandlerTests` |
 | `Architecture/` | 2 | prosjektreferansene | `DependencyDirectionTests` |
 
 Antallet viser ikke hvor godt testene dekker virkelig bruk.
@@ -35,6 +35,24 @@ Antallet viser ikke hvor godt testene dekker virkelig bruk.
 - **Fakes i stedet for mock-bibliotek.** Fakes kan simulere feil, men beviser ikke SQL, transaksjoner eller fremmednøkler. Det gjør bare testene mot SQLite. Tilbakerulling testes ved at en trigger i testdatabasen får SQLite til å avbryte midt i en operasjon.
 - **Styrt tid** med `ManualTimeProvider`, blant annet rundt midnatt og sommertid.
 - **Navn:** `Metode_Scenario_ForventetResultat`.
+
+## Databasevalg og oppgradering fra versjon 1
+
+| Fil | Dekker |
+|---|---|
+| `Startup/DatabaseSelectionTests` | reglene for hvilken database en start får, med oppdiktede baner |
+| `Startup/DatabaseStartTests` | det bygde programmet startet som egen prosess med en oppdiktet Windows-brukermappe (`USERPROFILE`), slik at «den ordinære databasen» ligger i en midlertidig mappe. Hver test kontrollerer det med `--show-database` før noe startes |
+| `Infrastructure/V1UpgradeTests` | oppgradering av en database fra versjon 1 |
+
+`Fixtures/v1.0.0-kodehode.sql` er en database laget av **koden i taggen `v1.0.0-kodehode`**: de egne migreringene, demodataene og møtetjenesten, skrevet ut som SQL-tekst. Alt innhold er oppdiktet. Filen redigeres ikke og lages ikke på nytt av nyere kode, siden den er beviset på hva versjon 1 lagret. Testene kontrollerer migreringshistorikken, at migreringene fra versjon 1 fortsatt gir nøyaktig samme skjema, at hver rad og kolonne er uendret etter oppgradering med samme klasse som Windows-versjonen bruker (`DatabaseUpgrader`), integritet og fremmednøkler, og at boenheter, saker, oppgaver, møter og elbillading leses med koblingene.
+
+Så lenge versjon 2 ikke har nye migreringer, endrer oppgraderingen ingenting. Testen får sin fulle verdi fra M2.
+
+### Lenker, andre navn og installasjonsfiler
+- `Startup/DatabaseLinkTests` lager junctions, harde lenker, brutte lenker, korte 8.3-navn og spesielle skrivemåter i en midlertidig mappe, der «den ordinære databasen» er en oppdiktet fil. Testen for korte navn krever at stasjonen med den midlertidige mappen har 8.3-navn, og feiler ellers.
+- `Startup/DatabaseStartTests` starter i tillegg programmet med en utviklingsmappe som er en junction til den ordinære i en oppdiktet brukermappe.
+- Symbolske lenker, `subst` og nettverksstasjoner har ingen automatisk test (symbolske lenker krever utviklermodus eller administrator). `subst` er prøvd for hånd 3. desember 2026.
+- `scripts/Test-PreviewInstallerGuard.ps1` kontrollerer at en testversjon ikke installeres over versjon 1 eller en ferdig versjon.
 
 ## Møtedelen
 
@@ -54,7 +72,7 @@ Antallet viser ikke hvor godt testene dekker virkelig bruk.
 |---|---|
 | `build-and-test` | bygg og alle testene i Release |
 | `windows-package` | publiserer programmet og kjører `Test-WindowsPackage.ps1` (93 kontroller) |
-| `windows-installer` | bygger installasjonsfiler og kjører `Test-Installer.ps1` (63 kontroller) og `Test-InterruptedUpdate.ps1` (15 kontroller) |
+| `windows-installer` | bygger installasjonsfiler og kjører `Test-PreviewInstallerGuard.ps1` (36 kontroller), `Test-Installer.ps1` (63 kontroller) og `Test-InterruptedUpdate.ps1` (15 kontroller) |
 
 Windows-skriptene er beskrevet i [DEVELOPMENT.md](DEVELOPMENT.md). `Test-Installer.ps1` installerer og avinstallerer på ekte og nekter å kjøre hvis SameieHub allerede er installert.
 

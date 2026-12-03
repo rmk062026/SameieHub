@@ -12,8 +12,8 @@ Prosjektet er min innlevering i C#/.NET hos Kodehode, og jeg ønsker å bygge vi
 |---|---|---|---|
 | se programmet med eksempeldata | [Demoversjonen](#demoversjonen) | Ja | Egen demodatabase |
 | prøve med tomme eller egne testdata | [Egen testdatabase](#egen-testdatabase-anbefalt-for-sensor) | Ja | Filen du velger |
-| bruke programmet uten utviklingsverktøy | [Windows-versjonen](#windows-versjonen) | Nei | Den ordinære |
-| utvikle videre | [`dotnet run`](#vanlig-utviklingsstart) | Ja | Den ordinære |
+| prøve Windows-utgaven uten utviklingsverktøy | [Windows-versjonen](#windows-versjonen) | Nei | Filen du velger |
+| utvikle videre | [`dotnet run`](#vanlig-utviklingsstart) | Ja | Egen utviklingsdatabase |
 
 **Sensor:** klon repoet og start demoen eller en egen testdatabase. Da berøres ikke den ordinære databasen. Hvor du finner resten, står under [Dokumentasjon](#dokumentasjon).
 
@@ -88,7 +88,7 @@ dotnet run --project src/SameieHub.Web
 Åpne <http://localhost:5254> hvis nettleseren ikke åpnes selv. Avslutt med Ctrl+C.
 
 - Filen opprettes automatisk og er tom første gang.
-- Kontroller i vinduet at det står `Using database` etterfulgt av mappen og filnavnet du valgte.
+- Kontroller i vinduet at det står `Database: en egen databasefil` etterfulgt av filen du valgte.
 - Variabelen gjelder bare dette PowerShell-vinduet. Fjern den slik, eller lukk vinduet:
 
 ```powershell
@@ -101,43 +101,54 @@ Remove-Item Env:Database__Path
 dotnet run --project src/SameieHub.Web
 ```
 
-> **Obs:** Uten `Database__Path` brukes den **ordinære databasen**, `%LOCALAPPDATA%\SameieHub\sameiehub.db`. Er den laget av en eldre versjon, oppgraderes den ved oppstart, og denne startmåten tar ingen automatisk kopi først. En oppgradert database kan ikke åpnes av den eldre versjonen. `dotnet run` har heller **ingen tilgangsbeskyttelse** og er ment for utvikling.
+Uten `Database__Path` brukes **utviklingsdatabasen**, `%LOCALAPPDATA%\SameieHubDev\sameiehub-dev.db`. Den ordinære databasen berøres ikke. Vinduet viser hvilken database som brukes, og du kan spørre uten å starte eller opprette noe:
+
+```powershell
+dotnet run --project src/SameieHub.Web -- --show-database
+```
+
+Peker `Database__Path` på den ordinære databasen (eller en annen fil i mappen dens), nekter programmet å starte. Se [utviklingsveiledningen](docs/DEVELOPMENT.md#database) før du overstyrer det.
+
+`dotnet run` har **ingen tilgangsbeskyttelse** og er ment for utvikling.
 
 ## Windows-versjonen
 
-Windows-versjonen er en selvstendig utgave som kjører uten .NET og Visual Studio. Den er en **intern testversjon**: det er ikke laget noen utgivelse, installasjonsfilen er **ikke signert**, og den bør bare brukes med fiktive data.
+Windows-versjonen er en selvstendig utgave som kjører uten .NET og Visual Studio. Installasjonsfilen er **ikke signert**, og det finnes ingen nedlastbar utgivelse.
+
+> **Versjon 2 er under utvikling.** Bygginger fra denne koden heter `2.0.0-alpha.N`. De er testversjoner som **aldri åpner den ordinære databasen**, og starter bare når du velger en egen databasefil. Installasjonsfilen for en testversjon **nekter å installere over versjon 1** eller en annen ferdig versjon. Innleveringsversjonen bygges fra taggen `v1.0.0-kodehode`.
 
 ### Skaffe filene
 
 Det finnes ingen nedlastingsside. Du har to muligheter:
 
-1. **Fra GitHub Actions:** åpne en grønn kjøring av [CI-arbeidsflyten](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) på `main`, og last ned artefakten `SameieHub-windows-installer`. Du må være innlogget på GitHub, og artefakten slettes etter 7 dager.
+1. **Fra GitHub Actions:** åpne en grønn kjøring av [CI-arbeidsflyten](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) på `main`, og last ned artefakten `SameieHub-windows-installer`. Du må være innlogget på GitHub, og artefakten slettes etter 7 dager. Dette er en testversjon: den kan bare installeres der SameieHub ikke finnes fra før, eller over en annen testversjon.
 2. **Bygge selv** (krever .NET 10 SDK). Installasjonsfilen krever også Inno Setup og havner i `artifacts\installer\`:
 
 ```powershell
-.\scripts\Build-Installer.ps1 -Version 1.0.0-test.1
+.\scripts\Build-Installer.ps1 -Version 2.0.0-alpha.1
 ```
 
 En zip-fil uten installasjon (havner i `artifacts\windows\`) lages slik:
 
 ```powershell
-.\scripts\Publish-Windows.ps1 -Version 1.0.0-test.1
+.\scripts\Publish-Windows.ps1 -Version 2.0.0-alpha.1
 ```
 
 ### Starte uten utviklingsverktøy
 
-- **Installasjonsfil:** kontroller SHA-256 mot `.sha256`-filen, kjør `SameieHub-<versjon>-win-x64-Setup.exe`, og start **SameieHub** fra Start-menyen. Installasjonen krever ikke administratorrettigheter.
-- **Zip-fil:** pakk ut hele filen til en vanlig mappe og dobbeltklikk `SameieHub.exe`.
+- **Zip-fil (anbefalt for testversjoner):** pakk ut hele filen til en vanlig mappe, og start fra PowerShell i den mappen med en egen databasefil (demodatabasen kan ikke brukes her):
+
+```powershell
+$env:Database__Path = "$env:TEMP\sameiehub-windows-test.db"; .\SameieHub.exe
+```
+
+- **Installasjonsfil (ferdige versjoner):** kontroller SHA-256 mot `.sha256`-filen, kjør `SameieHub-<versjon>-win-x64-Setup.exe`, og start **SameieHub** fra Start-menyen. Installasjonen krever ikke administratorrettigheter.
 
 Windows kan vise «Windows beskyttet PC», fordi filen ikke er signert. Les [brukerveiledningen](docs/BRUKERVEILEDNING.md) om hvordan du kontrollerer filen før du velger å kjøre den.
 
 Nettleseren åpnes automatisk, og bare den får tilgang (i 8 timer). Programmet lytter kun på `127.0.0.1`. Avslutt med **Avslutt SameieHub** nederst i menyen. Å lukke nettleseren avslutter ikke programmet.
 
-Windows-versjonen bruker den ordinære databasen. Vil du teste en utpakket zip-versjon mot en egen fil, start den fra PowerShell i programmappen (demodatabasen kan ikke brukes her):
-
-```powershell
-$env:Database__Path = "$env:TEMP\sameiehub-windows-test.db"; .\SameieHub.exe
-```
+En ferdig versjon (versjonsnummer uten tillegg, for eksempel `2.0.0`) bruker den ordinære databasen.
 
 ## Funksjoner
 
@@ -211,6 +222,7 @@ Alt lagres lokalt i én SQLite-fil. Ingenting sendes til internett.
 | Hva | Hvor |
 |---|---|
 | Ordinær database | `%LOCALAPPDATA%\SameieHub\sameiehub.db` (med eventuelle `-wal`- og `-shm`-filer) |
+| Utviklingsdatabase (`dotnet run`) | `%LOCALAPPDATA%\SameieHubDev\sameiehub-dev.db` |
 | Demodatabase | `%LOCALAPPDATA%\SameieHubDemo\sameiehub-demo.db` |
 | Egen database | Stien i `Database__Path` |
 | Data fra før en gjenoppretting | `restore\` ved siden av databasen |
@@ -266,7 +278,7 @@ Bare testene for møtestatusreglene:
 dotnet test SameieHub.slnx --filter "FullyQualifiedName~MeetingStatusRules"
 ```
 
-Testene bruker midlertidige databaser og fiktive data. Per 2. desember 2026 er det 1847 automatiske tester.
+Testene bruker midlertidige databaser og fiktive data. Per 3. desember 2026 er det 1926 automatiske tester.
 
 [GitHub Actions](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) kjører på pull requests og ved push til `main`:
 

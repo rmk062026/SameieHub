@@ -26,6 +26,15 @@ public class AppVersionTests
     }
 
     [Fact]
+    public void ABuildWithoutAGivenVersion_IsAPreviewOfVersionTwo()
+    {
+        var version = AppVersion.Describe(typeof(AppVersion).Assembly);
+
+        Assert.StartsWith("2.0.0-alpha.", version);
+        Assert.Equal(ProgramBuild.PreviewWindows, DatabaseSelection.BuildOf(isPublishedWindowsBuild: true, version));
+    }
+
+    [Fact]
     public void TheVersionComesFromTheProgramsOwnVersionInformation_NotFromATextInTheCode()
     {
         var assembly = typeof(AppVersion).Assembly;

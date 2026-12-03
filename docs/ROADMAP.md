@@ -1,6 +1,6 @@
 # Videreutvikling
 
-Veikart etter Kodehode-innleveringen (`v1.0.0-kodehode`). Ingenting av dette er implementert. Detaljer, datamodell, akseptansekriterier og åpne beslutninger står i [V2_PLAN.md](V2_PLAN.md), som er et **forslag til godkjenning**.
+Veikart etter Kodehode-innleveringen (`v1.0.0-kodehode`). M1 er implementert og venter på godkjenning; resten er ikke påbegynt. Detaljer, datamodell, akseptansekriterier og åpne beslutninger står i [V2_PLAN.md](V2_PLAN.md), godkjent med M0; senere beslutninger tas før hver milepæl.
 
 ## SameieHub 2.0, milepæler
 
@@ -8,8 +8,8 @@ Retning: Windows-PC for administrasjon og mobilappen Ladeavlesning for avlesning
 
 | Milepæl | Hva |
 |---|---|
-| M0 | Kartlegging og plan (til godkjenning) |
-| M1 | Egen utviklingsdatabase, versjonering og oppgraderingstest fra versjon 1 |
+| M0 | Kartlegging og plan (godkjent) |
+| M1 | Egen utviklingsdatabase, versjonering og oppgraderingstest fra versjon 1 (til godkjenning) |
 | M2 | Sporbare målerdata: korreksjonshistorikk, stabile ID-er, runder og målerbytte |
 | M3 | Strømfakturaer og prisgrunnlag |
 | M4 | Avregning per lader med godkjenning og korreksjon |

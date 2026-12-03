@@ -24,8 +24,20 @@ if ((seedDemo || checkDemo) && !DemoDatabaseSeeder.IsDemoDatabasePath(builder.Co
     return 1;
 }
 
-var databasePath = builder.Configuration["Database:Path"] ?? DatabaseLocation.GetDefaultPath();
-WebAppSetup.AddServices(builder, databasePath, windowsHost);
+// Which database this start may use is decided before any folder or database file is created.
+var database = DatabaseSelection.ForThisProgram(builder.Configuration, args);
+var databasePath = database.Path;
+
+if (args.Contains(DatabaseSelection.ShowSwitchName))
+{
+    Console.WriteLine(database.Describe());
+    if (!database.IsAllowed)
+    {
+        Console.Error.WriteLine(StartupMessages.For(database.Refusal).Message);
+    }
+
+    return database.IsAllowed ? 0 : 1;
+}
 
 // The installer asks a running program to stop in the orderly way (the same shutdown as Ctrl+C) through the pipe, instead of ending the process.
 if (windowsHost && args.Contains("--stop"))
@@ -51,6 +63,25 @@ if (windowsHost && args.Contains("--restart"))
 
     return accepted ? 0 : 3;
 }
+
+// Nothing below this point may run for a start that was refused its database. (Stop and restart above only talk to a running program.)
+if (!database.IsAllowed)
+{
+    var refusal = StartupMessages.For(database.Refusal);
+    if (windowsHost)
+    {
+        WindowsConsole.ShowFailure(refusal, unattended);
+    }
+    else
+    {
+        Console.Error.WriteLine(database.Describe());
+        Console.Error.WriteLine(refusal.Message);
+    }
+
+    return 1;
+}
+
+WebAppSetup.AddServices(builder, databasePath, windowsHost);
 
 // Told to the installer from the very start, so an update never replaces files under a program that is still starting up.
 using var runningMarker = windowsHost ? RunningMarker.Create() : null;
@@ -134,9 +165,15 @@ if (checkDemo)
     return await RunDemoCheckAsync(app.Services);
 }
 
+if (!windowsHost)
+{
+    Console.WriteLine(database.Describe());
+}
+
 // Only the folder and file name are logged, because the full path can contain the Windows user name.
 app.Logger.LogInformation(
-    "Using database {FolderName}/{FileName}",
+    "Using database ({DatabaseKind}) {FolderName}/{FileName}",
+    database.Kind,
     Path.GetFileName(Path.GetDirectoryName(databasePath)),
     Path.GetFileName(databasePath));
 
@@ -150,7 +187,7 @@ if (!windowsHost)
 }
 
 var shutdown = app.Services.GetRequiredService<ShutdownService>();
-var exitCode = await RunWindowsHostAsync(app, instanceLock!, unattended, shutdown);
+var exitCode = await RunWindowsHostAsync(app, databasePath, instanceLock!, unattended, shutdown);
 
 // The instance lock and the database were released when the program stopped, so a restart can only begin now.
 if (exitCode == 0 && shutdown.RestartRequested)
@@ -176,12 +213,11 @@ static int RestartProgram(string[] args, ILogger logger, bool unattended)
     return 4;
 }
 
-static async Task<int> RunWindowsHostAsync(WebApplication app, InstanceLock instanceLock, bool unattended, ShutdownService shutdown)
+static async Task<int> RunWindowsHostAsync(WebApplication app, string databasePath, InstanceLock instanceLock, bool unattended, ShutdownService shutdown)
 {
     using (instanceLock)
     {
         var launcher = new BrowserLauncher(app, unattended);
-        var databasePath = app.Configuration["Database:Path"] ?? DatabaseLocation.GetDefaultPath();
         ActivationListener? activation = null;
         var unsafeBinding = false;
         WindowsHost.RegisterShutdown(app.Lifetime, app.Logger);

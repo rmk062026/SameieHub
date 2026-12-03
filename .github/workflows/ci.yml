@@ -66,6 +66,13 @@ jobs:
           $known = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
           if (-not ($known | Where-Object { Test-Path $_ })) { choco install innosetup --no-progress -y }
 
+      - name: Test that a preview installer never replaces version 1 or a finished version
+        shell: pwsh
+        run: |
+          git fetch --depth=1 --no-tags origin refs/tags/v1.0.0-kodehode:refs/tags/v1.0.0-kodehode
+          if ($LASTEXITCODE -ne 0) { throw 'The tag of version 1 could not be fetched.' }
+          ./scripts/Test-PreviewInstallerGuard.ps1
+
       - name: Build an older and a newer installer
         id: build
         shell: pwsh

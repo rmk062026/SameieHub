@@ -213,11 +213,12 @@ Testene følger lagene (se tabellen i [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.m
 
 ## 15. Demo kontra ordinær database
 
-Appen bruker alltid den databasefilen `Database:Path` peker på, ellers `%LOCALAPPDATA%\SameieHub\sameiehub.db`. Demoen er en **egen fil** (`%LOCALAPPDATA%\SameieHubDemo\sameiehub-demo.db`).
+Appen bruker databasefilen `Database:Path` peker på. Uten den bruker `dotnet run` utviklingsdatabasen (`%LOCALAPPDATA%\SameieHubDev`), og en ferdig Windows-versjon den ordinære (`%LOCALAPPDATA%\SameieHub`). Utvikling og testversjoner nektes den ordinære. Demoen er en **egen fil** (`%LOCALAPPDATA%\SameieHubDemo\sameiehub-demo.db`).
 
 ```mermaid
 graph LR
-    Ordinary["Vanlig start<br/>dotnet run"] --> O[("SameieHub/sameiehub.db<br/>dine data")]
+    Release["Ferdig Windows-versjon"] --> O[("SameieHub/sameiehub.db<br/>dine data")]
+    Develop["Vanlig utviklingsstart<br/>dotnet run"] --> U[("SameieHubDev/sameiehub-dev.db<br/>utvikling")]
     Script["scripts/demo.ps1 start<br/>Database__Path = demofil"] --> D[("SameieHubDemo/sameiehub-demo.db<br/>fiktive data")]
     Seed["--seed-demo"] -->|"bare mot demostien"| D
     Seed -.avvises mot.-> O

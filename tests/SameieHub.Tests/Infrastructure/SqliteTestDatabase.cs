@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using SameieHub.Domain;
 using SameieHub.Infrastructure;
 using SameieHub.Infrastructure.Persistence;
@@ -68,7 +69,10 @@ public sealed class SqliteTestDatabase : IAsyncDisposable
     /// </summary>
     public static Task<SqliteTestDatabase> CreateUnmigratedAsync()
     {
-        return Task.FromResult(new SqliteTestDatabase());
+        var database = new SqliteTestDatabase();
+        Directory.CreateDirectory(database._folder);
+
+        return Task.FromResult(database);
     }
 
     public async Task MigrateToFirstMigrationAsync()
@@ -91,6 +95,31 @@ public sealed class SqliteTestDatabase : IAsyncDisposable
 
         var targetMigration = chooseMigration(context.Database.GetMigrations());
         await context.GetService<IMigrator>().MigrateAsync(targetMigration);
+    }
+
+    /// <summary>Upgrades the database in the same way as the Windows program does when it starts.</summary>
+    public async Task UpgradeAsync()
+    {
+        var factory = _provider.GetRequiredService<IDbContextFactory<SameieHubDbContext>>();
+        await new DatabaseUpgrader(DatabasePath, factory, Clock, NullLogger<DatabaseUpgrader>.Instance).UpgradeAsync();
+    }
+
+    /// <summary>The migrations this program contains, oldest first.</summary>
+    public IReadOnlyList<string> GetKnownMigrations()
+    {
+        var factory = _provider.GetRequiredService<IDbContextFactory<SameieHubDbContext>>();
+        using var context = factory.CreateDbContext();
+
+        return context.Database.GetMigrations().ToList();
+    }
+
+    /// <summary>The migrations recorded in the database file, oldest first.</summary>
+    public async Task<IReadOnlyList<string>> GetAppliedMigrationsAsync()
+    {
+        var factory = _provider.GetRequiredService<IDbContextFactory<SameieHubDbContext>>();
+        await using var context = await factory.CreateDbContextAsync();
+
+        return (await context.Database.GetAppliedMigrationsAsync()).ToList();
     }
 
     public Task MigrateToLatestAsync()
