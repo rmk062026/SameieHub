@@ -264,7 +264,7 @@ Ved konflikt på kronologi: **utelat**, **korriger den eksisterende** avlesninge
 
 #### Presisjon (I3)
 
-**Hva appen faktisk bruker.** Typen er `decimal`, inntasting og fil har ingen øvre grense, og visningen har minst to desimaler. I startdataene har ingen verdi mer enn to desimaler (bare antallet er sett på). Hvor mange desimaler de fysiske målerne viser, er ikke kartlagt. Dagens grense på tre dekker altså det som er observert, men ikke det appen tillater.
+**Hva appen faktisk bruker.** Typen er `decimal`, inntasting og fil har ingen øvre grense, og visningen har minst to desimaler. I startdataene har ingen verdi mer enn to desimaler (bare antall desimaler er gjengitt her). Hvor mange desimaler de fysiske målerne viser, er ikke kartlagt. Dagens grense på tre dekker altså det som er observert, men ikke det appen tillater.
 
 | | A: behold 3 | **B: utvid til 6 (anbefalt)** | C: ingen grense (inntil 28 sifre) |
 |---|---|---|---|
