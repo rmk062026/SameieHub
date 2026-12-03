@@ -474,7 +474,7 @@ M7 deles i egne godkjenninger for a–d, og ingen tjeneste opprettes før a er g
 
 ### M1-status
 
-Status 2. desember 2026: implementert, ikke godkjent og ikke flettet.
+Status 3. desember 2026: implementert med sikkerhetskontroll, ikke godkjent og ikke flettet.
 
 | Del | Resultat |
 |---|---|
@@ -482,12 +482,14 @@ Status 2. desember 2026: implementert, ikke godkjent og ikke flettet.
 | Windows og demo | ferdige versjoner bruker samme sted som før; demoen er uendret |
 | Testversjoner | publiserte bygginger med versjonstillegg nekter den ordinære databasen |
 | Oppgradering fra versjon 1 | fast integrasjonstest mot en database laget av koden i `v1.0.0-kodehode` |
-| Versjonering | `2.0.0-alpha.N` forberedt; ingen tag, Release eller publisering; installerens `AppId` og oppdatering er uendret |
+| Versjonering | `2.0.0-alpha.N` forberedt; ingen tag, Release eller publisering; installerens `AppId` er uendret |
+| Vern av installasjonen | installasjonsfilen for en testversjon nekter å erstatte versjon 1 og ferdige versjoner (lagt til etter egen forespørsel 3. desember) |
+| Lenker og andre stinavn | junctions, symbolske lenker, korte navn og `subst` løses opp før sammenligning; harde lenker, brutte lenker og skjulte datastrømmer nektes |
 
 Gjenstår eller er kjent:
 
-- Installasjonsfilen for en alpha kan fortsatt kjøres over versjon 1. Dataene åpnes ikke, men programmet må installeres på nytt fra en vanlig versjon. En sperre i installeren krever egen godkjenning.
-- Sperren sammenligner baner og oppdager ikke lenker eller 8.3-navn.
+- Installasjonsfiler bygget før vernet kom, har det ikke. Det samme gjelder installasjonsfilen for versjon 1 hvis den kjøres over en nyere versjon, og en zip-pakke som pakkes ut oppå programmappen for hånd.
+- Banekontrollen gjøres ved oppstart. Lenker i undermappene ved siden av en egen databasefil kontrolleres ikke.
 - Oppgraderingstesten endrer ingenting før M2 gir nye migreringer.
 - Ladeavlesning er ikke endret. Versjonskontroll, sikring av kildekoden og signeringsnøkkelen (P0) tas som eget, prioritert oppdrag før appen endres.
 
@@ -524,7 +526,7 @@ Regler allerede nå: forretningsregler i `Domain`, GUID på data som utveksles, 
 
 ## 14. Beslutninger som krever godkjenning
 
-Besluttet 2. desember 2026: **B0** (planen og rekkefølgen M1–M7), **B1** (Claude Code implementerer godkjente milepæler og forklarer), **B10** for utvikling (egen utviklingsdatabase som standard; kryptering og sikkerhetsrutiner behandles i pilotklargjøringen) og **B16** for forberedelsen (`2.0.0-alpha.N`, ingen tag eller Release; installerens `AppId` og oppdatering endres ikke uten ny godkjenning). Resten er åpne.
+Besluttet 2. desember 2026: **B0** (planen og rekkefølgen M1–M7), **B1** (Claude Code implementerer godkjente milepæler og forklarer), **B10** for utvikling (egen utviklingsdatabase som standard; kryptering og sikkerhetsrutiner behandles i pilotklargjøringen) og **B16** for forberedelsen (`2.0.0-alpha.N`, ingen tag eller Release; installerens `AppId` og oppdatering endres ikke uten ny godkjenning). 3. desember 2026 ba eieren om vernet mot at en testversjon installeres over versjon 1; `AppId` er fortsatt uendret. Resten er åpne.
 
 | Nr. | Område | Spørsmål | Anbefaling | Trengs før |
 |---|---|---|---|---|

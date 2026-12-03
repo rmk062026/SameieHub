@@ -115,13 +115,13 @@ Peker `Database__Path` på den ordinære databasen (eller en annen fil i mappen 
 
 Windows-versjonen er en selvstendig utgave som kjører uten .NET og Visual Studio. Installasjonsfilen er **ikke signert**, og det finnes ingen nedlastbar utgivelse.
 
-> **Versjon 2 er under utvikling.** Bygginger fra denne koden heter `2.0.0-alpha.N`. De er testversjoner som **aldri åpner den ordinære databasen**, og starter bare når du velger en egen databasefil. **Ikke installer dem over versjon 1:** installasjonen erstatter programfilene, og snarveien i Start-menyen virker da ikke før en vanlig versjon er installert igjen. Dataene blir ikke endret. Innleveringsversjonen bygges fra taggen `v1.0.0-kodehode`.
+> **Versjon 2 er under utvikling.** Bygginger fra denne koden heter `2.0.0-alpha.N`. De er testversjoner som **aldri åpner den ordinære databasen**, og starter bare når du velger en egen databasefil. Installasjonsfilen for en testversjon **nekter å installere over versjon 1** eller en annen ferdig versjon. Innleveringsversjonen bygges fra taggen `v1.0.0-kodehode`.
 
 ### Skaffe filene
 
 Det finnes ingen nedlastingsside. Du har to muligheter:
 
-1. **Fra GitHub Actions:** åpne en grønn kjøring av [CI-arbeidsflyten](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) på `main`, og last ned artefakten `SameieHub-windows-installer`. Du må være innlogget på GitHub, og artefakten slettes etter 7 dager.
+1. **Fra GitHub Actions:** åpne en grønn kjøring av [CI-arbeidsflyten](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) på `main`, og last ned artefakten `SameieHub-windows-installer`. Du må være innlogget på GitHub, og artefakten slettes etter 7 dager. Dette er en testversjon: den kan bare installeres der SameieHub ikke finnes fra før, eller over en annen testversjon.
 2. **Bygge selv** (krever .NET 10 SDK). Installasjonsfilen krever også Inno Setup og havner i `artifacts\installer\`:
 
 ```powershell
@@ -278,7 +278,7 @@ Bare testene for møtestatusreglene:
 dotnet test SameieHub.slnx --filter "FullyQualifiedName~MeetingStatusRules"
 ```
 
-Testene bruker midlertidige databaser og fiktive data. Per 2. desember 2026 er det 1893 automatiske tester.
+Testene bruker midlertidige databaser og fiktive data. Per 3. desember 2026 er det 1926 automatiske tester.
 
 [GitHub Actions](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) kjører på pull requests og ved push til `main`:
 

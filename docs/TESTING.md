@@ -16,14 +16,14 @@ Testene trenger bare .NET 10 SDK (og internett første gang, for NuGet-pakkene).
 
 ## Testtypene
 
-1893 automatiske tester i ett prosjekt, `tests/SameieHub.Tests` (xUnit 2.9.3 og bUnit 2.15.2).
+1926 automatiske tester i ett prosjekt, `tests/SameieHub.Tests` (xUnit 2.9.3 og bUnit 2.15.2).
 
 | Mappe | Antall | Hva som er ekte | Eksempler |
 |---|---|---|---|
 | `Domain/` | 721 | entiteter og tjenester, med fake repositories | `TaskItemTests`, `ChargingReconcilerTests`, `MeetingStatusRulesTests` |
 | `Infrastructure/` | 378 | SQLite-filer, ekte migreringer, filsystem | `TaskItemRelationTests`, `MeetingPersistenceTests`, `DatabaseRestoreTests` |
 | `Web/` | 513 | Razor-komponenter rendret uten nettleser (bUnit) | `TaskListTests`, `MeetingPagesTests`, `BackupPageTests` |
-| `Startup/` | 279 | oppstart, Windows-modus og tilgangsvern, delvis mot en ekte lokal server | `AccessGuardTests`, `WindowsStartupTests`, `SessionCircuitHandlerTests` |
+| `Startup/` | 312 | oppstart, Windows-modus og tilgangsvern, delvis mot en ekte lokal server | `AccessGuardTests`, `WindowsStartupTests`, `SessionCircuitHandlerTests` |
 | `Architecture/` | 2 | prosjektreferansene | `DependencyDirectionTests` |
 
 Antallet viser ikke hvor godt testene dekker virkelig bruk.
@@ -48,6 +48,12 @@ Antallet viser ikke hvor godt testene dekker virkelig bruk.
 
 Så lenge versjon 2 ikke har nye migreringer, endrer oppgraderingen ingenting. Testen får sin fulle verdi fra M2.
 
+### Lenker, andre navn og installasjonsfiler
+- `Startup/DatabaseLinkTests` lager junctions, harde lenker, brutte lenker, korte 8.3-navn og spesielle skrivemåter i en midlertidig mappe, der «den ordinære databasen» er en oppdiktet fil. Testen for korte navn krever at stasjonen med den midlertidige mappen har 8.3-navn, og feiler ellers.
+- `Startup/DatabaseStartTests` starter i tillegg programmet med en utviklingsmappe som er en junction til den ordinære i en oppdiktet brukermappe.
+- Symbolske lenker, `subst` og nettverksstasjoner har ingen automatisk test (symbolske lenker krever utviklermodus eller administrator). `subst` er prøvd for hånd 3. desember 2026.
+- `scripts/Test-PreviewInstallerGuard.ps1` kontrollerer at en testversjon ikke installeres over versjon 1 eller en ferdig versjon.
+
 ## Møtedelen
 
 | Fil | Dekker |
@@ -66,7 +72,7 @@ Så lenge versjon 2 ikke har nye migreringer, endrer oppgraderingen ingenting. T
 |---|---|
 | `build-and-test` | bygg og alle testene i Release |
 | `windows-package` | publiserer programmet og kjører `Test-WindowsPackage.ps1` (93 kontroller) |
-| `windows-installer` | bygger installasjonsfiler og kjører `Test-Installer.ps1` (63 kontroller) og `Test-InterruptedUpdate.ps1` (15 kontroller) |
+| `windows-installer` | bygger installasjonsfiler og kjører `Test-PreviewInstallerGuard.ps1` (36 kontroller), `Test-Installer.ps1` (63 kontroller) og `Test-InterruptedUpdate.ps1` (15 kontroller) |
 
 Windows-skriptene er beskrevet i [DEVELOPMENT.md](DEVELOPMENT.md). `Test-Installer.ps1` installerer og avinstallerer på ekte og nekter å kjøre hvis SameieHub allerede er installert.
 

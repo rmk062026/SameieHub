@@ -64,14 +64,14 @@ Ulempen er flere filer og litt mer «pynt» (grensesnitt, mapping mellom lagene)
 | `scripts/` | Se under. | Påvirker demo og pakking, ikke selve programmet. |
 
 ### `.github/workflows/`
-`ci.yml` kjører ved push til `main` og på pull requests, på `windows-latest`, med tre jobber: `build-and-test` (restore, bygg og alle tester i Release), `windows-package` (publiserer programmet og røyktester det) og `windows-installer` (bygger installasjonsfilen og tester installasjon, oppdatering, avbrutt oppdatering og avinstallasjon). `release-build.yml` startes for hånd eller av en versjonstag, bygger utgivelsesfiler og publiserer ingenting.
+`ci.yml` kjører ved push til `main` og på pull requests, på `windows-latest`, med tre jobber: `build-and-test` (restore, bygg og alle tester i Release), `windows-package` (publiserer programmet og røyktester det) og `windows-installer` (kontrollerer vernet mot testversjoner, bygger installasjonsfilen og tester installasjon, oppdatering, avbrutt oppdatering og avinstallasjon). `release-build.yml` startes for hånd eller av en versjonstag, bygger utgivelsesfiler og publiserer ingenting.
 
 ### `scripts/`
 | Skript | Hva |
 |---|---|
 | `demo.ps1`, `Start-demo.cmd`, `Nullstill-demo.cmd` | demoen: `create`, `start`, `launch`, `reset`, `info`. Se [DEMO.md](DEMO.md). |
 | `Publish-Windows.ps1`, `Build-Installer.ps1`, `Build-Release.ps1`, `Get-Version.ps1` | zip-pakke, installasjonsfil og utgivelsesfiler |
-| `Test-WindowsPackage.ps1`, `Test-Installer.ps1`, `Test-InterruptedUpdate.ps1`, `Send-ConsoleSignal.ps1` | kontroller av Windows-versjonen |
+| `Test-WindowsPackage.ps1`, `Test-Installer.ps1`, `Test-InterruptedUpdate.ps1`, `Test-PreviewInstallerGuard.ps1`, `Send-ConsoleSignal.ps1` | kontroller av Windows-versjonen |
 
 ## `src/SameieHub.Domain`
 
@@ -169,6 +169,7 @@ Blazor Web App med Interactive Server. Avhenger av Domain og Infrastructure.
 |---|---|
 | `Program.cs` | Appens inngang: velger databasesti, håndterer demokommandoene og Windows-modus, gjennomfører ventende gjenoppretting og migrerer. |
 | `Hosting/DatabaseSelection.cs` | Avgjør hvilken database en start får, og nekter utvikling og testversjoner den ordinære. | `Program.cs`, `WindowsHost` |
+| `Hosting/RealFilePath.cs` | Spør Windows hvor en bane egentlig fører (lenker, korte navn), uten å åpne innholdet. | `DatabaseSelection.cs` |
 | `appsettings.json`, `appsettings.Development.json` | Loggnivåer og `AllowedHosts`. Databasesti settes ikke her, men med `Database:Path`/`Database__Path`. |
 | `Properties/launchSettings.json` | Visual Studio/`dotnet run`-profiler: `http://localhost:5254` og `https://localhost:7113`. |
 | `Components/App.razor` | HTML-skallet: stiler, `Routes`, Blazor-skriptet. Slår av prerendering (`InteractiveServerRenderMode(prerender: false)`). |

@@ -28,7 +28,9 @@ Programmet velger database før noe opprettes eller åpnes (`Hosting/DatabaseSel
 
 - `dotnet run -- --show-database` skriver hvilken database en start ville brukt, uten å opprette eller åpne noe. Ved vanlig start står den samme linjen i konsollen. Den fulle banen skrives bare i konsollen, ikke i loggfilen.
 - Isolert database for manuell testing: `$env:Database__Path = "$env:TEMP\sameiehub-test.db"; dotnet run --project src/SameieHub.Web`.
-- I utvikling og testversjoner må `Database__Path` være en vanlig filbane på maskinen. Nettverksbaner og `file:`-adresser nektes, fordi de ikke kan sammenlignes sikkert. Sperren oppdager ikke en lenke (junction) eller et kort 8.3-navn som fører til den ordinære mappen.
+- I utvikling og testversjoner må `Database__Path` være en vanlig filbane på maskinen. Nettverksbaner (også en stasjonsbokstav som står for en nettverksmappe), `file:`-adresser og skjulte datastrømmer (`fil.db:navn`) nektes, fordi de ikke kan sammenlignes sikkert.
+- Sperren sammenligner både banen slik den er skrevet, og stedet Windows sier den fører til (`Hosting/RealFilePath.cs`). En junction, en symbolsk lenke, et kort 8.3-navn eller en `subst`-stasjon som fører til den ordinære mappen, regnes derfor som den ordinære. En databasefil med flere navn (hard lenke), en brutt lenke og et sted som ikke kan undersøkes, nektes.
+- **Begrensninger:** kontrollen gjøres én gang, ved oppstart, og skal fange feil, ikke noen som bytter lenker mens programmet kjører. Lenker lagt inn **ved siden av** en egen databasefil (mappene `logs`, `restore` og `pre-migration`) kontrolleres ikke. En kopi av den ordinære databasen er en vanlig fil og godtas. Ferdige versjoner bruker banen slik den er skrevet, som før.
 - **Ordinær database med vilje:** ta først en sikkerhetskopi fra programmet. `dotnet run` oppgraderer uten å ta kopi, og en oppgradert database kan ikke åpnes av den eldre versjonen. Valget finnes bare på kommandolinjen, slik at det ikke blir hengende igjen i et miljø:
 
 ```powershell
@@ -88,7 +90,10 @@ $env:Database__Path = "$env:TEMP\sameiehub-windows-test.db"; dotnet run --projec
 winget install JRSoftware.InnoSetup
 .\scripts\Build-Installer.ps1 -Version 2.0.0-alpha.1
 .\scripts\Test-Installer.ps1 -Setup <ny Setup.exe> -OldSetup <eldre Setup.exe>
+.\scripts\Test-PreviewInstallerGuard.ps1
 ```
+- **Testversjoner og vanlige versjoner:** bare en versjon med tre tall (`2.0.0`) bygges som ferdig. Alt annet bygges som testversjon, og den installeres bare der SameieHub ikke finnes fra før, eller over en installasjon en testversjon har merket. Versjon 1 har ikke noe merke og er derfor vernet. Skal en testversjon installeres på en maskin med en eldre installasjon uten merke, må den avinstalleres først (dataene beholdes).
+- `Test-PreviewInstallerGuard.ps1` kontrollerer vernet, også mot installasjonsoppsettet fra taggen `v1.0.0-kodehode`. Den kompilerer kopier med en **engangsidentitet** (egen `AppId`, navn og snarvei) og en oppdiktet programfil, installerer i en midlertidig mappe og rører derfor ikke en ekte installasjon. Den trenger Inno Setup og taggen lokalt.
 - `Build-Installer.ps1` publiserer programmet (uten testkrokene), kompilerer `installer\SameieHub.iss` med Inno Setup og lager `artifacts\installer\SameieHub-<versjon>-win-x64-Setup.exe` med en `.sha256`-fil. Versjonen må være som `1.2.3` eller `1.2.3-test.1`.
 - Installasjonen er per bruker (ingen administrator) til `%LOCALAPPDATA%\Programs\SameieHub`, med Start-meny-snarvei og valgfri skrivebordssnarvei. Oppdatering er en ny installasjonsfil med høyere versjon (samme `AppId`). Avinstallasjon beholder alltid dataene i `%LOCALAPPDATA%\SameieHub`.
 - `Test-Installer.ps1` installerer og avinstallerer på ekte (stille). Den nekter å kjøre hvis SameieHub allerede er installert for brukeren, bruker aldri den ordinære databasen og trenger `python`.

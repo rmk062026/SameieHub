@@ -101,6 +101,8 @@ Planlagte møter kan avlyses. Bare planlagte og avlyste møter som aldri har væ
 
 Dataene røres ikke av selve installasjonen. Programmet har ingen automatisk oppdatering.
 
+En **testversjon** (versjonsnummer med tillegg, for eksempel `2.0.0-alpha.3`) nekter å installere over en vanlig versjon, og sier at ingenting er endret. Bruk den vanlige versjonen til dine egne data.
+
 **Gikk oppdateringen i stykker** (strømbrudd, avbrutt, en feilmelding)? Programmappen kan da være ufullstendig, men **dataene dine er uberørt**. Kjør **samme installasjonsfil en gang til**. Det reparerer programmet.
 
 ## 7. Avinstallere og data
