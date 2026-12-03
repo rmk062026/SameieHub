@@ -30,7 +30,8 @@ internal enum DatabaseRefusal
     None,
     OrdinaryDatabaseInDevelopment,
     OrdinaryDatabaseInPreviewVersion,
-    NotALocalFilePath
+    NotALocalFilePath,
+    PathCannotBeVerified
 }
 
 /// <summary>The fixed database locations of this Windows user. Tests give their own, so they never point at real data.</summary>
@@ -48,7 +49,8 @@ internal sealed record DatabasePaths(string Ordinary, string Development, string
 /// or at another file in its folder (which would share the restore and log folders), is refused.
 /// </summary>
 /// <remarks>
-/// The comparison is on the normalized path. A link, a junction or a short (8.3) name that leads to the same folder is not detected.
+/// Both the path as written and the place Windows says it leads to are compared (<see cref="RealFilePath"/>). The check is made
+/// once, at start-up: it guards against mistakes, not against someone who changes links while the program runs.
 /// </remarks>
 internal sealed record DatabaseSelection(string Path, DatabaseKind Kind, DatabaseRefusal Refusal)
 {
@@ -103,10 +105,49 @@ internal sealed record DatabaseSelection(string Path, DatabaseKind Kind, Databas
             return new DatabaseSelection(path, DatabaseKind.Other, DatabaseRefusal.NotALocalFilePath);
         }
 
-        var fullPath = System.IO.Path.GetFullPath(path);
-        var kind = KindOf(fullPath, paths);
+        return CheckWhereItLeads(System.IO.Path.GetFullPath(path), build, allowOrdinary, paths);
+    }
 
-        return new DatabaseSelection(fullPath, kind, RefusalFor(kind, build, allowOrdinary));
+    private static DatabaseSelection CheckWhereItLeads(string fullPath, ProgramBuild build, bool allowOrdinary, DatabasePaths paths)
+    {
+        // Checked again, because some written forms only show what they are after being made full. A colon after the drive
+        // letter names a hidden stream of a file or folder, which would not compare as the folder it belongs to.
+        if (!IsPlainLocalFilePath(fullPath) || fullPath.IndexOf(':', 2) >= 0)
+        {
+            return new DatabaseSelection(fullPath, DatabaseKind.Other, DatabaseRefusal.NotALocalFilePath);
+        }
+
+        var kind = KindOf(fullPath, paths);
+        var realPath = RealFilePath.TryResolve(fullPath);
+        var leadsToOrdinary = LeadsToOrdinary(realPath, paths);
+        if (kind == DatabaseKind.Ordinary || leadsToOrdinary == true)
+        {
+            return new DatabaseSelection(fullPath, DatabaseKind.Ordinary, RefusalForOrdinary(build, allowOrdinary));
+        }
+
+        if (realPath == null || leadsToOrdinary == null || RealFilePath.HasSeveralNames(realPath))
+        {
+            return new DatabaseSelection(fullPath, kind, DatabaseRefusal.PathCannotBeVerified);
+        }
+
+        // A drive letter can stand for a network folder, which cannot be compared with a local one.
+        var refusal = IsPlainLocalFilePath(realPath) ? DatabaseRefusal.None : DatabaseRefusal.NotALocalFilePath;
+
+        return new DatabaseSelection(fullPath, kind, refusal);
+    }
+
+    /// <summary>Null when Windows cannot tell where the path or the ordinary database really is.</summary>
+    private static bool? LeadsToOrdinary(string? realPath, DatabasePaths paths)
+    {
+        var ordinary = System.IO.Path.GetFullPath(paths.Ordinary);
+        var realFolder = RealFilePath.TryResolve(System.IO.Path.GetDirectoryName(ordinary)!);
+        var realDatabase = RealFilePath.TryResolve(ordinary);
+        if (realPath == null || realFolder == null || realDatabase == null)
+        {
+            return null;
+        }
+
+        return IsInFolder(realPath, realFolder) || IsSamePath(realPath, realDatabase);
     }
 
     /// <summary>One line for the console. It contains the full path, so it is not written to the log file.</summary>
@@ -123,13 +164,8 @@ internal sealed record DatabaseSelection(string Path, DatabaseKind Kind, Databas
         return $"Database: {name} ({Path})";
     }
 
-    private static DatabaseRefusal RefusalFor(DatabaseKind kind, ProgramBuild build, bool allowOrdinary)
+    private static DatabaseRefusal RefusalForOrdinary(ProgramBuild build, bool allowOrdinary)
     {
-        if (kind != DatabaseKind.Ordinary)
-        {
-            return DatabaseRefusal.None;
-        }
-
         if (build == ProgramBuild.PreviewWindows)
         {
             return DatabaseRefusal.OrdinaryDatabaseInPreviewVersion;
@@ -164,8 +200,11 @@ internal sealed record DatabaseSelection(string Path, DatabaseKind Kind, Databas
 
     private static bool IsInFolderOf(string fullPath, string databasePath)
     {
-        var folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(databasePath))!;
+        return IsInFolder(fullPath, System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(databasePath))!);
+    }
 
+    private static bool IsInFolder(string fullPath, string folder)
+    {
         return IsSamePath(fullPath, folder)
             || fullPath.StartsWith(folder + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }

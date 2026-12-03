@@ -23,7 +23,8 @@ internal enum StartupFailureReason
     RestartFailed,
     OrdinaryDatabaseInDevelopment,
     OrdinaryDatabaseInPreviewVersion,
-    DatabasePathNotAFile
+    DatabasePathNotAFile,
+    DatabasePathCannotBeVerified
 }
 
 /// <param name="Reason">What stopped the start. Only this is logged, never the message, which can contain a path.</param>
@@ -228,6 +229,9 @@ internal static class StartupMessages
                 + "Skal testversjonen prøves, må den startes med en egen databasefil (innstillingen Database__Path).",
             StartupFailureReason.DatabasePathNotAFile =>
                 "SameieHub startet ikke: Database__Path må være banen til en vanlig fil på denne maskinen. Ingenting er åpnet eller endret.",
+            StartupFailureReason.DatabasePathCannotBeVerified =>
+                "SameieHub startet ikke: det kan ikke kontrolleres hvor databasebanen fører, for eksempel på grunn av en brutt lenke, en stasjon som ikke er tilgjengelig "
+                + "eller en databasefil som har flere navn (hard lenke). Ingenting er åpnet eller endret. Velg en vanlig databasefil i en vanlig mappe.",
             _ => "SameieHub kunne ikke starte."
         });
     }
@@ -238,6 +242,7 @@ internal static class StartupMessages
         {
             DatabaseRefusal.OrdinaryDatabaseInDevelopment => For(StartupFailureReason.OrdinaryDatabaseInDevelopment),
             DatabaseRefusal.OrdinaryDatabaseInPreviewVersion => For(StartupFailureReason.OrdinaryDatabaseInPreviewVersion),
+            DatabaseRefusal.PathCannotBeVerified => For(StartupFailureReason.DatabasePathCannotBeVerified),
             _ => For(StartupFailureReason.DatabasePathNotAFile)
         };
     }

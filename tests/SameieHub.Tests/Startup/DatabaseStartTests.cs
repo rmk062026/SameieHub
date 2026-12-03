@@ -32,10 +32,7 @@ public class DatabaseStartTests : IDisposable
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(_profile))
-        {
-            Directory.Delete(_profile, recursive: true);
-        }
+        TestLinks.DeleteFolder(_profile);
     }
 
     [Fact]
@@ -64,6 +61,19 @@ public class DatabaseStartTests : IDisposable
         Assert.Equal(1, exitCode);
         Assert.Contains("utviklingsstarten peker", output);
         Assert.False(File.Exists(DevelopmentDatabase));
+        AssertTheOrdinaryFolderIsUntouched();
+    }
+
+    [Fact]
+    public async Task ADevelopmentStartWhoseOwnFolderLeadsToTheOrdinaryOne_EndsWithoutOpeningIt()
+    {
+        await AssertTheProgramSeesTheMadeUpUserFolderAsync();
+        TestLinks.CreateJunction(Path.GetDirectoryName(DevelopmentDatabase)!, OrdinaryFolder);
+
+        var (exitCode, output) = await RunAsync(null, "--urls", "http://127.0.0.1:0");
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("utviklingsstarten peker", output);
         AssertTheOrdinaryFolderIsUntouched();
     }
 
