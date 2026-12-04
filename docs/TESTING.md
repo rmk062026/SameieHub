@@ -72,11 +72,11 @@ Den første nye migreringen i versjon 2 (`AddMeterReadingHistory`, M2a) kontroll
 
 | Fil | Dekker |
 |---|---|
-| `Infrastructure/AbandonedMigrationLockTests` | etterlatt lås fjernes uten tap av rader; gjentatte og samtidige starter; start nektes når en annen holder fillåsen, bruker databasen eller endrer raden; tidsgrensen; feil under migreringen; gjenoppretting av en kopi med lås |
-| `Startup/InterruptedMigrationTests` | det bygde programmet drepes mens det oppgraderer en midlertidig database fra versjon 1 (med 100 000 oppdiktede avlesninger) og startes på nytt; to programmer startes samtidig |
+| `Infrastructure/AbandonedMigrationLockTests` | egen etterlatt lås fjernes uten tap av rader; lås av ukjent opphav beholdes, også til en levende EF-migrering uten vernet (WAL og rollback-journal); kontrollert fjerning med sikkerhetskopi; gjentatte og samtidige starter; tidsgrensen og innstillingen; fillåsens navn; feil under migreringen; gjenoppretting av en kopi med lås |
+| `Startup/InterruptedMigrationTests` | det bygde programmet drepes mens det oppgraderer en midlertidig database fra versjon 1 (med 100 000 oppdiktede avlesninger) og startes på nytt; ukjent lås og `--remove-migration-lock`; ugyldig tidsgrense; to programmer startes samtidig |
 | `Startup/WindowsStartupTests` | de norske meldingene |
 
-Testen som holder programmet fast midt i migreringen, må ta skrivelåsen i det korte rommet etter at EF Core har satt låseraden. Den venter derfor uten pause. Klarer den det ikke, feiler den tydelig i stedet for å bestå uten å ha testet avbruddet.
+Testen som holder programmet fast midt i migreringen, må ta skrivelåsen i det korte rommet etter at EF Core har satt låseraden. Den venter derfor uten pause. Klarer den det ikke, feiler den tydelig i stedet for å bestå uten å ha testet avbruddet. Før databasen leses rett etter et tvangsavsluttet program, venter testene ut en forbigående I/O-feil fra SQLite.
 
 ## Møtedelen
 

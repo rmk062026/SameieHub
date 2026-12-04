@@ -975,7 +975,18 @@ EF Core markerer en pågående migrering med én rad (`Id = 1`) i tabellen `__EF
 
 Raden inneholder bare et tidspunkt. Den sier ikke hvilken prosess som laget den, så alder alene kan ikke skille en pågående migrering fra en etterlatt lås.
 
+### Hvorfor observasjonstid og enerett ikke er nok
+Den første utgaven slettet en rad som var uendret i 5 sekunder når SQLite ga enerett. En kontroll 4. desember 2026 med en **ekte EF-migrering uten SameieHubs vern**, satt på pause rett etter at den hadde tatt låsen, viste:
+
+| Journalmodus | Resultat med den gamle regelen |
+|---|---|
+| WAL | nektet: den åpne forbindelsen hindret enerett |
+| Rollback (`DELETE`) | **låsen til den levende migreringen ble slettet** |
+
+SQLite ser bare transaksjoner og (i WAL) forbindelser som har lest databasen. EF Cores lås holdes utenfor begge. WAL-resultatet bygger dessuten på at det andre programmet holder forbindelsen åpen, noe SameieHub ikke kan stole på. En eldre SameieHub eller `dotnet ef` kan altså arbeide uten at databasen ser opptatt ut. Observasjonstiden er derfor fjernet.
+
 ### Strategien (`Persistence/MigrationSafety.cs`)
+En låserad fjernes automatisk **bare når SameieHub kan bevise at den er sin egen**.
 
 ```mermaid
 flowchart TD
@@ -983,40 +994,48 @@ flowchart TD
     B -- nei --> X[Stopp: en annen SameieHub oppgraderer]
     B -- ja --> C[Kontroller databasen og ta sikkerhetskopi ved behov]
     C --> D{Rad i __EFMigrationsLock?}
-    D -- nei --> M[Migrer, høyst 5 minutter]
-    D -- ja --> E{Samme rad etter 5 s, og SQLite gir enerett?}
-    E -- nei --> Y[Stopp: databasen er i bruk, raden beholdes]
-    E -- ja --> F[Slett raden i den samme transaksjonen] --> M
+    D -- nei --> M[Migrer innenfor tidsgrensen, og noter låseraden]
+    D -- ja --> E{Er raden den som er notert i fillåsen?}
+    E -- nei --> Y[Stopp: ukjent opphav, raden beholdes]
+    E -- ja --> F{Gir SQLite enerett?}
+    F -- nei --> Z[Stopp: databasen er i bruk]
+    F -- ja --> G[Slett raden] --> M
 ```
 
-| Vern | Hva det utelukker |
+**Beviset:** `<databasefil>.migration-lock` åpnes med `FileShare.None` og holdes gjennom kontrollen og migreringen. I det øyeblikket EF Core har satt inn låseraden, skriver `LockRowRecorder` radens tidspunkt gjennom til disken i den filen. Finner en senere start den samme raden mens den selv holder fillåsen, har programmet som noterte den avsluttet. Ingen andre kan ha tatt låsen imens, for tabellen har plass til bare én rad.
+
+| Vern | Hva det gjør |
 |---|---|
-| **Fillås** (`<database>.migration-lock`, `FileShare.None`) holdt gjennom hele kontrollen og migreringen | en annen SameieHub med dette vernet. Windows slipper låsen når prosessen dør, så den kan ikke bli etterlatt. Selve filen blir liggende og slettes aldri |
-| **Observasjonstid** (5 s): raden må være uendret | et program uten fillåsen (eldre SameieHub, `dotnet ef`) som slipper eller tar låsen imens |
-| **Enerett i SQLite** (`locking_mode = EXCLUSIVE` + `BEGIN EXCLUSIVE`), raden leses på nytt og slettes i samme transaksjon | at noen leser eller skriver databasen; i WAL-modus også at andre har den åpen |
-| **Tidsgrense** (5 min) på migreringen | evig venting, også hvis en ny lås dukker opp etter kontrollen |
+| **Fillås** med hele databasenavnet (`a.db` og `a.sqlite` får hver sin) | to utgaver av SameieHub kontrollerer aldri samtidig. Windows slipper låsen når prosessen dør |
+| **Notert låserad** | skiller egen etterlatt lås fra alle andre |
+| **Enerett i SQLite** ved sletting | sletter ikke mens noen leser eller skriver. Det er et tillegg, ikke beviset |
+| **Tidsgrense** (5 minutter, kan settes til 1–240 med `Database:MigrationTimeoutMinutes`) | ingen evig venting. Ugyldig verdi stopper starten med en melding |
+| **Kontrollert fjerning** (`--remove-migration-lock`) | for rader av ukjent opphav: en person velger den, programmet tar sikkerhetskopi først, krever enerett, fjerner raden og avslutter |
 
-Rekkefølgen er bevisst: sikkerhetskopien tas **før** låseraden røres. Windows-starten (`DatabaseUpgrader`) og utviklingsstarten (`MigrateSameieHubDatabaseAsync`) bruker det samme vernet. Ved gjenoppretting fjernes tabellen `__EFMigrationsLock` fra **arbeidskopien**, som bare gjenopprettingen bruker, slik at en kopi tatt etter et avbrudd ikke gir en låst database. Selve kopifilen endres ikke.
+Sikkerhetskopien før en oppgradering tas **før** låseraden røres. Windows-starten (`DatabaseUpgrader`) og utviklingsstarten (`MigrateSameieHubDatabaseAsync`) bruker det samme vernet. Ved gjenoppretting fjernes tabellen `__EFMigrationsLock` fra **arbeidskopien**, som bare gjenopprettingen bruker. Selve kopifilen endres ikke.
 
-Hver stopp gir en norsk melding (`StartupMessages`), og loggen får bare årsaken.
+Tidsgrensen er vurdert mot målinger med oppdiktede data på utviklingsmaskinen: oppgradering fra versjon 1 tok omtrent 1 s med 10 000 avlesninger og 8 s med 1 000 000. Fem minutter har derfor god margin, og kan økes for senere, tyngre migreringer.
 
 ### Alternativer som ble vurdert
 
 | Alternativ | Hvorfor ikke |
 |---|---|
 | Slette raden ved hver oppstart | kan slette låsen til en migrering som pågår |
-| Slette når raden er gammel nok | alderen viser ikke om prosessen lever, og PC-klokken kan endres |
-| Lagre prosess-ID ved siden av raden | prosess-ID-er gjenbrukes, og EF Core eier tabellen |
-| Bare tidsgrense og melding | brukeren måtte redigere databasen selv |
-| Bare `InstanceLock` | den finnes bare i Windows-modus, ikke i utviklingsstarten |
+| Slette når raden er gammel nok, eller uendret en stund med enerett | viser ikke om prosessen lever (se målingen over) |
+| Aldri slette automatisk | trygt, men hvert avbrudd ville krevd at brukeren kjørte en kommando |
+| Lagre prosess-ID ved siden av raden | prosess-ID-er gjenbrukes |
+| Egen `IHistoryRepository` | bygger på interne typer i EF Core |
+| Bare `InstanceLock` | den finnes bare i Windows-modus |
 
 ### Gjenstående risiko
 
-- Et program **uten** fillåsen som står stille i mer enn 5 sekunder mellom å ha tatt EF-låsen og å ha begynt transaksjonen, og ikke leser eller skriver imens, kan miste låsen sin.
-- I rollback-journalmodus (ikke WAL) kan SQLite ikke se en annen prosess som bare har databasen åpen uten å bruke den.
-- En reell migrering som trenger mer enn 5 minutter, avbrytes ved hver start. Dagens migreringer tar under et sekund på testdatabasene.
-- Tidsgrensen avbryter ikke en SQL-setning som alt kjører; den virker før neste. Venting på en opptatt database stoppes av SQLite-klientens egen grense (30 s).
-- Versjon 1.0 har ikke dette vernet. En database som den har låst, repareres først når den startes med en versjon som har det.
+- `LockRowRecorder` kjenner igjen teksten i EF Cores kommando. Endres den i en ny versjon, fjernes ingen rader automatisk; testen `AMigration_RecordsTheLockRowItTook` feiler da.
+- Drepes programmet i øyeblikket mellom at låsen tas og noteres, regnes raden som ukjent, og må fjernes med kommandoen.
+- Versjon 1.0 noterer ingenting. En lås den etterlater, må fjernes med kommandoen.
+- Den kontrollerte fjerningen kan ikke selv bevise at ingen arbeider med databasen. Derfor ber veiledningen om omstart av PC-en først.
+- Samme databasefil nådd gjennom ulike skrivemåter (for eksempel et kort 8.3-navn) kan få ulike fillåser. Automatisk sletting er likevel trygg, siden den krever at nettopp den raden er notert.
+- Tidsgrensen virker mellom SQL-setninger. En migrering som ikke kjører i én transaksjon (for eksempel en framtidig ombygging av en tabell), kan etter et avbrudd være halvveis; sikkerhetskopien i `pre-migration` er da veien tilbake.
+- En start rett etter at et program er tvangsavsluttet, kan få en forbigående I/O-feil fra SQLite (sett i testkontrollen på byggeserveren, ikke i selve oppstarten). Prøv igjen.
 
 ## Møteadministrasjon
 
