@@ -76,10 +76,7 @@ else
         {
             _units = await HousingUnitService.GetAllAsync();
 
-            var main = await ChargingService.GetMainMeterAsync();
-            _periods = main == null
-                ? []
-                : ChargingReconciler.MainMeterPeriods(await ChargingService.GetReadingsAsync(main.Id));
+            _periods = await ChargingService.GetMainMeterPeriodsAsync();
 
             _selectedIndex = _periods.Count - 1;
             await ReconcileSelectedAsync();

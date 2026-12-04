@@ -27,6 +27,10 @@ public class SameieHubDbContext : DbContext
 
     public DbSet<MeterReadingRevision> MeterReadingRevisions => Set<MeterReadingRevision>();
 
+    public DbSet<MeterReplacement> MeterReplacements => Set<MeterReplacement>();
+
+    public DbSet<MeterExternalId> MeterExternalIds => Set<MeterExternalId>();
+
     public DbSet<Meeting> Meetings => Set<Meeting>();
 
     public DbSet<AgendaItem> AgendaItems => Set<AgendaItem>();
@@ -64,8 +68,9 @@ public class SameieHubDbContext : DbContext
 
     /// <summary>
     /// The charging tables. The rules the database enforces itself: one facility, one charger per housing unit,
-    /// one main meter per facility, one sub meter per charger, cabinet 1 or 2, no duplicate reading times for a
-    /// meter, and restricted foreign keys everywhere (nothing is ever deleted by cascade).
+    /// one main meter in service per facility, one sub meter in service per charger, one serial number among the meters
+    /// in service, cabinet 1 or 2, no duplicate reading times for a meter, and restricted foreign keys everywhere
+    /// (nothing is ever deleted by cascade).
     /// </summary>
     private static void ConfigureCharging(ModelBuilder modelBuilder)
     {
@@ -97,6 +102,9 @@ public class SameieHubDbContext : DbContext
         meter.Property(entity => entity.Name).IsRequired();
         meter.Property(entity => entity.Kind).HasConversion<string>();
         meter.Property(entity => entity.CreatedAt).HasConversion(UtcDateTimeConverter);
+        meter.Property(entity => entity.InstalledAt).HasConversion(UtcDateTimeConverter);
+        meter.Property(entity => entity.RetiredAt).HasConversion(UtcDateTimeConverter);
+        meter.Property(entity => entity.SerialNumber).UseCollation("NOCASE");
         meter.HasOne<ChargingFacility>()
             .WithMany()
             .HasForeignKey(entity => entity.ChargingFacilityId)
@@ -106,10 +114,12 @@ public class SameieHubDbContext : DbContext
             .HasForeignKey(entity => entity.EvChargerId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Replaced meters keep their rows, so these rules apply to the meters in service.
         // SQLite allows many NULLs in a unique index, so the main meter (no charger) is not affected.
         meter.HasIndex(entity => entity.PublicId).IsUnique();
-        meter.HasIndex(entity => entity.EvChargerId).IsUnique();
-        meter.HasIndex(entity => entity.ChargingFacilityId).IsUnique().HasFilter("\"Kind\" = 'Main'");
+        meter.HasIndex(entity => entity.EvChargerId).IsUnique().HasFilter("\"RetiredAt\" IS NULL");
+        meter.HasIndex(entity => entity.ChargingFacilityId).IsUnique().HasFilter("\"Kind\" = 'Main' AND \"RetiredAt\" IS NULL");
+        meter.HasIndex(entity => entity.SerialNumber).IsUnique().HasFilter("\"RetiredAt\" IS NULL AND \"SerialNumber\" IS NOT NULL");
         meter.ToTable(table => table.HasCheckConstraint(
             MeterKindConstraint,
             "(\"Kind\" = 'Main' AND \"EvChargerId\" IS NULL AND \"CabinetNumber\" IS NULL) "
@@ -149,6 +159,33 @@ public class SameieHubDbContext : DbContext
             .HasForeignKey(entity => entity.MeterId)
             .OnDelete(DeleteBehavior.Restrict);
         revision.HasIndex(entity => new { entity.ReadingId, entity.RevisionNumber }).IsUnique();
+
+        var replacement = modelBuilder.Entity<MeterReplacement>();
+        replacement.HasKey(entity => entity.Id);
+        replacement.Property(entity => entity.Reason).IsRequired();
+        replacement.Property(entity => entity.ReplacedAt).HasConversion(UtcDateTimeConverter);
+        replacement.Property(entity => entity.RegisteredAt).HasConversion(UtcDateTimeConverter);
+        replacement.Property(entity => entity.AnnulledAt).HasConversion(UtcDateTimeConverter);
+        replacement.HasOne<Meter>().WithMany().HasForeignKey(entity => entity.OldMeterId).OnDelete(DeleteBehavior.Restrict);
+        replacement.HasOne<Meter>().WithMany().HasForeignKey(entity => entity.NewMeterId).OnDelete(DeleteBehavior.Restrict);
+        replacement.HasOne<MeterReading>().WithMany().HasForeignKey(entity => entity.EndReadingId).OnDelete(DeleteBehavior.Restrict);
+        replacement.HasOne<MeterReading>().WithMany().HasForeignKey(entity => entity.StartReadingId).OnDelete(DeleteBehavior.Restrict);
+
+        // A meter is replaced once, unless that replacement is annulled, and is the new meter of one replacement only.
+        replacement.HasIndex(entity => entity.OldMeterId).IsUnique().HasFilter("\"AnnulledAt\" IS NULL");
+        replacement.HasIndex(entity => entity.NewMeterId).IsUnique();
+
+        var link = modelBuilder.Entity<MeterExternalId>();
+        link.HasKey(entity => entity.Id);
+        link.Property(entity => entity.Source).IsRequired().UseCollation("NOCASE");
+        link.Property(entity => entity.ValidFrom).HasConversion(UtcDateTimeConverter);
+        link.Property(entity => entity.ValidTo).HasConversion(UtcDateTimeConverter);
+        link.Property(entity => entity.LinkedAt).HasConversion(UtcDateTimeConverter);
+        link.Property(entity => entity.RemovedAt).HasConversion(UtcDateTimeConverter);
+        link.HasOne<Meter>().WithMany().HasForeignKey(entity => entity.MeterId).OnDelete(DeleteBehavior.Restrict);
+
+        // Overlapping periods are refused by MeterRegisterRules; the index stops the plainest case in the database too.
+        link.HasIndex(entity => new { entity.Source, entity.ExternalId, entity.ValidFrom }).IsUnique().HasFilter("\"RemovedAt\" IS NULL");
     }
 
     /// <summary>

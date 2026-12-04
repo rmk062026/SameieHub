@@ -97,7 +97,13 @@
                 }
                 @foreach (var line in Reconciliation.MissingMeters)
                 {
-                    <li><strong>@Label(line)</strong>: @ChargingText.StateText(line.Consumption.State).ToLowerInvariant().</li>
+                    @foreach (var segment in line.Consumption.Segments.Where(segment => segment.Consumption.State != MeterConsumptionState.Documented))
+                    {
+                        <li>
+                            <strong>@Label(line)</strong>@(line.Consumption.Segments.Count > 1 ? $", {SegmentName(line, segment)}" : ""):
+                            @ChargingText.StateText(segment.Consumption.State).ToLowerInvariant().
+                        </li>
+                    }
                 }
             </ul>
         </div>
@@ -142,7 +148,23 @@
                             <td>@(line.Consumption.Kwh is { } kwh ? ChargingText.Kwh(kwh) : "Mangler")</td>
                             <td>
                                 @ChargingText.StateText(line.Consumption.State)
-                                @if (line.Consumption.State == MeterConsumptionState.Documented)
+                                @if (line.Consumption.Segments.Count > 1)
+                                {
+                                    <div class="unit-sub">Måleren er byttet i perioden. Hver måler regnes for seg:</div>
+                                    @foreach (var segment in line.Consumption.Segments)
+                                    {
+                                        <div class="unit-sub" data-testid="meter-segment">
+                                            <a href="/elbillading/maler/@segment.Meter.Id">@SegmentName(line, segment)</a>
+                                            (@ChargingText.Period(segment.From, segment.To)):
+                                            @(segment.Consumption.Kwh is { } part ? ChargingText.Kwh(part) : ChargingText.StateText(segment.Consumption.State))
+                                        </div>
+                                    }
+                                    @if (line.Consumption.State == MeterConsumptionState.Documented && line.Consumption.IsApproximate)
+                                    {
+                                        <span class="status-badge status-new">Tilnærmet</span>
+                                    }
+                                }
+                                else if (line.Consumption.State == MeterConsumptionState.Documented)
                                 {
                                     <div class="unit-sub">
                                         Avlest @ChargingText.Time(line.Consumption.StartReading!.ReadAt) og @ChargingText.Time(line.Consumption.EndReading!.ReadAt)
@@ -188,6 +210,13 @@
         return difference < 0
             ? "En negativ differanse betyr at undermålerne til sammen viser mer forbruk enn hovedmåleren."
             : "Hovedmåleren og summen av undermålerne viser like mye forbruk.";
+    }
+
+    private static string SegmentName(ReconciliationLine line, MeterSegment segment)
+    {
+        var serial = segment.Meter.SerialNumber == null ? string.Empty : $" {segment.Meter.SerialNumber}";
+
+        return $"måler {line.Consumption.Segments.TakeWhile(other => other != segment).Count() + 1}{serial}";
     }
 
     private IEnumerable<ReconciliationLine> AllLines()

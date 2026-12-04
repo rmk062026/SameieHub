@@ -32,7 +32,9 @@ internal static class DatabaseTestFiles
             ["EvChargers"] = JsonSerializer.Serialize(await context.EvChargers.AsNoTracking().OrderBy(row => row.Id).ToListAsync()),
             ["Meters"] = JsonSerializer.Serialize(await context.Meters.AsNoTracking().OrderBy(row => row.Id).ToListAsync()),
             ["MeterReadings"] = JsonSerializer.Serialize(await context.MeterReadings.AsNoTracking().OrderBy(row => row.Id).ToListAsync()),
-            ["MeterReadingRevisions"] = JsonSerializer.Serialize(await context.MeterReadingRevisions.AsNoTracking().OrderBy(row => row.Id).ToListAsync())
+            ["MeterReadingRevisions"] = JsonSerializer.Serialize(await context.MeterReadingRevisions.AsNoTracking().OrderBy(row => row.Id).ToListAsync()),
+            ["MeterReplacements"] = JsonSerializer.Serialize(await context.MeterReplacements.AsNoTracking().OrderBy(row => row.Id).ToListAsync()),
+            ["MeterExternalIds"] = JsonSerializer.Serialize(await context.MeterExternalIds.AsNoTracking().OrderBy(row => row.Id).ToListAsync())
         };
     }
 

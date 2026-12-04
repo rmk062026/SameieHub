@@ -396,6 +396,9 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                     b.Property<int?>("EvChargerId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("InstalledAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -410,22 +413,77 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("RetiredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SerialNumber")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ChargingFacilityId")
                         .IsUnique()
-                        .HasFilter("\"Kind\" = 'Main'");
+                        .HasFilter("\"Kind\" = 'Main' AND \"RetiredAt\" IS NULL");
 
                     b.HasIndex("EvChargerId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"RetiredAt\" IS NULL");
 
                     b.HasIndex("PublicId")
                         .IsUnique();
+
+                    b.HasIndex("SerialNumber")
+                        .IsUnique()
+                        .HasFilter("\"RetiredAt\" IS NULL AND \"SerialNumber\" IS NOT NULL");
 
                     b.ToTable("Meters", t =>
                         {
                             t.HasCheckConstraint("CK_Meters_KindFields", "(\"Kind\" = 'Main' AND \"EvChargerId\" IS NULL AND \"CabinetNumber\" IS NULL) OR (\"Kind\" = 'Sub' AND \"EvChargerId\" IS NOT NULL AND \"CabinetNumber\" IS NOT NULL AND \"CabinetNumber\" IN (1, 2))");
                         });
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.MeterExternalId", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ExternalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LinkedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MeterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RemovalReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ValidTo")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MeterId");
+
+                    b.HasIndex("Source", "ExternalId", "ValidFrom")
+                        .IsUnique()
+                        .HasFilter("\"RemovedAt\" IS NULL");
+
+                    b.ToTable("MeterExternalIds");
                 });
 
             modelBuilder.Entity("SameieHub.Domain.MeterReading", b =>
@@ -519,6 +577,56 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("MeterReadingRevisions");
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.MeterReplacement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AnnulReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("AnnulledAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EndReadingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("NewMeterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OldMeterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ReplacedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("StartReadingId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndReadingId");
+
+                    b.HasIndex("NewMeterId")
+                        .IsUnique();
+
+                    b.HasIndex("OldMeterId")
+                        .IsUnique()
+                        .HasFilter("\"AnnulledAt\" IS NULL");
+
+                    b.HasIndex("StartReadingId");
+
+                    b.ToTable("MeterReplacements");
                 });
 
             modelBuilder.Entity("SameieHub.Domain.TaskItem", b =>
@@ -677,6 +785,15 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SameieHub.Domain.MeterExternalId", b =>
+                {
+                    b.HasOne("SameieHub.Domain.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SameieHub.Domain.MeterReading", b =>
                 {
                     b.HasOne("SameieHub.Domain.Meter", null)
@@ -699,6 +816,31 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ReadingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.MeterReplacement", b =>
+                {
+                    b.HasOne("SameieHub.Domain.MeterReading", null)
+                        .WithMany()
+                        .HasForeignKey("EndReadingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SameieHub.Domain.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("NewMeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SameieHub.Domain.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("OldMeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SameieHub.Domain.MeterReading", null)
+                        .WithMany()
+                        .HasForeignKey("StartReadingId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SameieHub.Domain.TaskItem", b =>

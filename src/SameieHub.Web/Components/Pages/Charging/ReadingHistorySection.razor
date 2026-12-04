@@ -131,6 +131,10 @@
         {
             _error = ChargingErrorText.Sequence(exception);
         }
+        catch (MeterNotInServiceException exception)
+        {
+            _error = ChargingErrorText.NotInService(exception);
+        }
         catch (ArgumentException exception) when (exception.ParamName == nameof(MeterReadingDetails.ReadAt))
         {
             _error = "Måleren har en annen avlesning på nøyaktig samme tidspunkt.";
