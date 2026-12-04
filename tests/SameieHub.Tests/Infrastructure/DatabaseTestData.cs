@@ -40,5 +40,11 @@ internal static class DatabaseTestData
         await database.Charging.RegisterReadingSetAsync(setup.Set(60, 0m, ChargingSetup.Same(0m)));
         await database.Charging.RegisterReadingSetAsync(setup.Set(30, 0.001m, ChargingSetup.Same(0.001m)));
         await database.Charging.RegisterReadingSetAsync(setup.Set(1, 12345.678m, ChargingSetup.Same(1234.5m)));
+
+        // One corrected and one deleted reading, so the history is part of every comparison.
+        var main = await database.Charging.GetReadingsAsync(setup.MainMeter.Id);
+        await database.Charging.CorrectReadingAsync(main[^1].Id, new MeterReadingDetails { ReadAt = main[^1].ReadAt, Kwh = 12345.678901m }, "Fiktiv retting");
+        var sub = await database.Charging.GetReadingsAsync(setup.SubMeters[0].Id);
+        await database.Charging.DeleteReadingAsync(sub[^1].Id, "Fiktiv sletting");
     }
 }

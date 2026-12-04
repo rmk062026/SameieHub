@@ -274,6 +274,30 @@ public class DatabaseRestoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Restore_ABackupFromBeforeReadingHistory_KeepsTheReadingsAndGivesThemPublicIds()
+    {
+        var olderFile = Path.Combine(_folder, "uten-historikk.db");
+        await using (var older = await SqliteTestDatabase.CreateUnmigratedAsync())
+        {
+            var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "v1.0.0-kodehode.sql"));
+            await older.ExecuteSqlAsync(script.Replace("\r\n", "\n"));
+            await older.StopForResetAsync();
+            await CopyAsync(older.DatabasePath, olderFile);
+        }
+
+        Assert.Equal(44, BackupContentSummary.Read(olderFile).MeterReadings);
+        var restore = NewRestore();
+        var preparation = await restore.PrepareAsync(olderFile);
+        await StopProgramAsync();
+        var outcome = restore.ApplyPendingRestore();
+
+        Assert.True(preparation.WasUpgraded);
+        Assert.Equal(RestoreOutcomeKind.Applied, outcome.Kind);
+        Assert.Empty(DatabaseBackupValidator.FindProblems(LivePath));
+        Assert.Equal("44", await ScalarAsync(LivePath, "SELECT COUNT(DISTINCT PublicId) FROM MeterReadings"));
+    }
+
+    [Fact]
     public async Task Restore_ABackupFromBeforeMeetings_GivesEmptyMeetingTables()
     {
         var olderFile = Path.Combine(_folder, "uten-moter.db");

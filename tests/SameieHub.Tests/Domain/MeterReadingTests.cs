@@ -29,7 +29,7 @@ public class MeterReadingTests
     [InlineData(0)]
     [InlineData(0.001)]
     [InlineData(1500.25)]
-    [InlineData(9999999.999)]
+    [InlineData(9999999.999999)]
     public void Create_ValidKwh_IsAccepted(double value)
     {
         Assert.Equal((decimal)value, NewReading((decimal)value).Kwh);
@@ -45,13 +45,13 @@ public class MeterReadingTests
     }
 
     [Fact]
-    public void Create_MoreThanThreeDecimals_IsRejectedNotRounded()
+    public void Create_MoreThanSixDecimals_IsRejectedNotRounded()
     {
-        Assert.Equal("Kwh", Assert.Throws<ArgumentException>(() => NewReading(10.1234m)).ParamName);
+        Assert.Equal("Kwh", Assert.Throws<ArgumentException>(() => NewReading(10.1234567m)).ParamName);
     }
 
     [Fact]
-    public void Create_ThreeDecimalsKeepAllPrecision()
+    public void Create_DecimalsKeepAllPrecision()
     {
         Assert.Equal(0.125m, NewReading(0.125m).Kwh);
         Assert.Equal(1234567.891m, NewReading(1234567.891m).Kwh);

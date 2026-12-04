@@ -449,7 +449,7 @@ public class ChargingServiceTests
         Assert.Equal([118m, 182m], MeterHistory.BuildIntervals(await _service.GetReadingsAsync(meter.Id)).Select(interval => interval.Kwh));
         _time.Advance(TimeSpan.FromDays(1));
 
-        await _service.CorrectReadingAsync(wrong.Id, Reading(1181m, 30, notes: "Rettet fra 1118"));
+        await _service.CorrectReadingAsync(wrong.Id, Reading(1181m, 30, notes: "Rettet fra 1118"), "Rettet");
 
         var readings = await _service.GetReadingsAsync(meter.Id);
         Assert.Equal([181m, 119m], MeterHistory.BuildIntervals(readings).Select(interval => interval.Kwh));
@@ -468,10 +468,10 @@ public class ChargingServiceTests
         var reading = await _service.RegisterReadingAsync(meter.Id, Reading(1100m, 30));
         await _service.RegisterReadingAsync(meter.Id, Reading(1200m, 0));
 
-        await _service.CorrectReadingAsync(reading.Id, Reading(1100m, 40));
+        await _service.CorrectReadingAsync(reading.Id, Reading(1100m, 40), "Rettet");
 
         Assert.Equal(Now.Date.AddDays(-40).AddHours(8), (await _service.GetReadingsAsync(meter.Id))[1].ReadAt);
-        await Assert.ThrowsAsync<MeterReadingSequenceException>(() => _service.CorrectReadingAsync(reading.Id, Reading(1100m, 70)));
+        await Assert.ThrowsAsync<MeterReadingSequenceException>(() => _service.CorrectReadingAsync(reading.Id, Reading(1100m, 70), "Rettet"));
     }
 
     [Fact]
@@ -483,8 +483,8 @@ public class ChargingServiceTests
         var middle = await _service.RegisterReadingAsync(meter.Id, Reading(1100m, 30));
         await _service.RegisterReadingAsync(meter.Id, Reading(1200m, 0));
 
-        await Assert.ThrowsAsync<MeterReadingSequenceException>(() => _service.CorrectReadingAsync(middle.Id, Reading(1250m, 30)));
-        await Assert.ThrowsAsync<MeterReadingSequenceException>(() => _service.CorrectReadingAsync(middle.Id, Reading(900m, 30)));
+        await Assert.ThrowsAsync<MeterReadingSequenceException>(() => _service.CorrectReadingAsync(middle.Id, Reading(1250m, 30), "Rettet"));
+        await Assert.ThrowsAsync<MeterReadingSequenceException>(() => _service.CorrectReadingAsync(middle.Id, Reading(900m, 30), "Rettet"));
 
         Assert.Equal(1100m, (await _service.GetReadingsAsync(meter.Id))[1].Kwh);
     }
@@ -496,7 +496,7 @@ public class ChargingServiceTests
         var (_, meter) = await NewChargerAsync();
         var reading = await _service.RegisterReadingAsync(meter.Id, Reading(1000m, 30));
 
-        await _service.CorrectReadingAsync(reading.Id, Reading(1005m, 30));
+        await _service.CorrectReadingAsync(reading.Id, Reading(1005m, 30), "Rettet");
 
         Assert.Equal(1005m, Assert.Single(await _service.GetReadingsAsync(meter.Id)).Kwh);
     }
@@ -509,7 +509,7 @@ public class ChargingServiceTests
         await _service.RegisterReadingAsync(meter.Id, Reading(1000m, 60));
         var second = await _service.RegisterReadingAsync(meter.Id, Reading(1100m, 30));
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _service.CorrectReadingAsync(second.Id, Reading(1100m, 60)));
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CorrectReadingAsync(second.Id, Reading(1100m, 60), "Rettet"));
     }
 
     [Fact]
@@ -519,7 +519,7 @@ public class ChargingServiceTests
         var (_, meter) = await NewChargerAsync();
         var reading = await _service.RegisterReadingAsync(meter.Id, Reading(1000m, 30));
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _service.CorrectReadingAsync(reading.Id, Reading(-5m, 30)));
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CorrectReadingAsync(reading.Id, Reading(-5m, 30), "Rettet"));
 
         Assert.Equal(1000m, (await _service.GetReadingsAsync(meter.Id)).Single().Kwh);
     }
@@ -527,11 +527,11 @@ public class ChargingServiceTests
     [Fact]
     public async Task CorrectReading_UnknownReading_ThrowsKeyNotFound()
     {
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.CorrectReadingAsync(999, Reading(1m, 1)));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.CorrectReadingAsync(999, Reading(1m, 1), "Rettet"));
     }
 
     [Fact]
-    public async Task DeleteReading_RemovesItAndTheOthersStillFollowTheChronology()
+    public async Task DeleteReading_LeavesItOutAndTheOthersStillFollowTheChronology()
     {
         await _service.SetUpFacilityAsync("Ladeanlegg");
         var (_, meter) = await NewChargerAsync();
@@ -539,7 +539,7 @@ public class ChargingServiceTests
         var wrong = await _service.RegisterReadingAsync(meter.Id, Reading(1100m, 30));
         await _service.RegisterReadingAsync(meter.Id, Reading(1200m, 0));
 
-        await _service.DeleteReadingAsync(wrong.Id);
+        await _service.DeleteReadingAsync(wrong.Id, "Feil verdi");
 
         var readings = await _service.GetReadingsAsync(meter.Id);
         Assert.Equal([1000m, 1200m], readings.Select(reading => reading.Kwh));
@@ -549,7 +549,7 @@ public class ChargingServiceTests
     [Fact]
     public async Task DeleteReading_UnknownReading_ThrowsKeyNotFound()
     {
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.DeleteReadingAsync(999));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.DeleteReadingAsync(999, "Feil"));
     }
 
     // History after deactivation

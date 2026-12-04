@@ -42,7 +42,7 @@ public static class ChargingText
     /// <summary>A meter value with a decimal comma and no more decimals than needed, for example "1234,5".</summary>
     public static string Number(decimal value)
     {
-        return value.ToString("0.###", CultureInfo.InvariantCulture).Replace('.', ',');
+        return value.ToString("0.######", CultureInfo.InvariantCulture).Replace('.', ',');
     }
 
     public static string Kwh(decimal value) => $"{Number(value)} kWh";

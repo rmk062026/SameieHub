@@ -150,6 +150,7 @@ public class EfMeterRepository : IMeterRepository
 public class EfMeterReadingRepository : IMeterReadingRepository
 {
     private const string DuplicateTimeIndex = "MeterReadings.MeterId, MeterReadings.ReadAt";
+    private const string DuplicateRevisionIndex = "MeterReadingRevisions.ReadingId, MeterReadingRevisions.RevisionNumber";
 
     private readonly IDbContextFactory<SameieHubDbContext> _contextFactory;
 
@@ -194,7 +195,7 @@ public class EfMeterReadingRepository : IMeterReadingRepository
 
         return await context.MeterReadings
             .AsNoTracking()
-            .Where(reading => reading.MeterId == meterId)
+            .Where(reading => reading.MeterId == meterId && reading.DeletedAt == null)
             .OrderBy(reading => reading.Id)
             .ToListAsync();
     }
@@ -203,39 +204,55 @@ public class EfMeterReadingRepository : IMeterReadingRepository
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
-        return await context.MeterReadings.AsNoTracking().OrderBy(reading => reading.Id).ToListAsync();
+        return await context.MeterReadings
+            .AsNoTracking()
+            .Where(reading => reading.DeletedAt == null)
+            .OrderBy(reading => reading.Id)
+            .ToListAsync();
     }
 
-    public async Task UpdateAsync(MeterReading reading)
+    public async Task<IReadOnlyList<MeterReading>> GetDeletedByMeterIdAsync(int meterId)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        return await context.MeterReadings
+            .AsNoTracking()
+            .Where(reading => reading.MeterId == meterId && reading.DeletedAt != null)
+            .OrderBy(reading => reading.Id)
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<MeterReadingRevision>> GetRevisionsByMeterIdAsync(int meterId)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        return await context.MeterReadingRevisions
+            .AsNoTracking()
+            .Where(revision => revision.MeterId == meterId)
+            .OrderBy(revision => revision.Id)
+            .ToListAsync();
+    }
+
+    public async Task SaveChangeAsync(MeterReading reading, MeterReadingRevision revision)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
         context.MeterReadings.Update(reading);
+        context.MeterReadingRevisions.Add(revision);
 
         try
         {
+            // One call to SaveChanges is one transaction: the reading and the revision are stored together, or neither is.
             await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (SqliteConstraintErrors.IsUniqueViolation(exception, DuplicateRevisionIndex))
+        {
+            throw new MeterReadingChangedException(exception);
         }
         catch (DbUpdateException exception) when (SqliteConstraintErrors.IsUniqueViolation(exception, DuplicateTimeIndex))
         {
             throw DuplicateTimeException(exception);
         }
-    }
-
-    public async Task<bool> DeleteAsync(int id)
-    {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-
-        var reading = await context.MeterReadings.FirstOrDefaultAsync(existing => existing.Id == id);
-        if (reading == null)
-        {
-            return false;
-        }
-
-        context.MeterReadings.Remove(reading);
-        await context.SaveChangesAsync();
-
-        return true;
     }
 
     /// <summary>The service checks for duplicate times first. This is the same error when the database catches it.</summary>

@@ -18,6 +18,15 @@ public class ChargingFacilityAlreadyExistsException : InvalidOperationException
     }
 }
 
+/// <summary>The reading was changed by someone else between it was read and the new change was stored.</summary>
+public class MeterReadingChangedException : InvalidOperationException
+{
+    public MeterReadingChangedException(Exception? innerException = null)
+        : base("The reading was changed in the meantime.", innerException)
+    {
+    }
+}
+
 /// <summary>
 /// A reading does not fit in the chronology: a meter only counts up, so a later reading cannot be lower
 /// than an earlier one.

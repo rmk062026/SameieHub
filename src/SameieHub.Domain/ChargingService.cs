@@ -159,7 +159,7 @@ public class ChargingService
 
     // Readings
 
-    /// <summary>All readings of all meters, in no particular order. Used by overviews that look at every meter.</summary>
+    /// <summary>All readings of all meters that are not deleted, in no particular order. Used by overviews that look at every meter.</summary>
     public Task<IReadOnlyList<MeterReading>> GetAllReadingsAsync()
     {
         return _readingRepository.GetAllAsync();
@@ -243,15 +243,18 @@ public class ChargingService
         return await BuildReadingSetResultAsync(details.ReadAt, meters, readingsBefore, newReadings);
     }
 
-    /// <summary>Corrects a reading, with the same checks as when registering. Nothing changes if a check fails.</summary>
-    /// <exception cref="KeyNotFoundException">No reading has the given Id.</exception>
-    public async Task CorrectReadingAsync(int readingId, MeterReadingDetails details)
+    /// <summary>
+    /// Corrects a reading, with the same checks as when registering. The values from before are kept as a revision.
+    /// Nothing changes if a check fails, and no revision is made when no value is different.
+    /// </summary>
+    /// <returns>False when no value was different, so nothing was stored.</returns>
+    /// <exception cref="KeyNotFoundException">No reading that can be corrected has the given Id.</exception>
+    /// <exception cref="ArgumentException">A value is invalid (ParamName "ReadAt", "Kwh", "Notes" or "Reason").</exception>
+    /// <exception cref="MeterReadingSequenceException">The value does not fit the chronology.</exception>
+    /// <exception cref="MeterReadingChangedException">The reading was changed in the meantime.</exception>
+    public async Task<bool> CorrectReadingAsync(int readingId, MeterReadingDetails details, string reason)
     {
-        var reading = await _readingRepository.GetByIdAsync(readingId);
-        if (reading == null)
-        {
-            throw new KeyNotFoundException($"Reading {readingId} was not found.");
-        }
+        var reading = await GetActiveReadingAsync(readingId);
 
         // A copy is checked first, so the stored reading is untouched if a check fails.
         var candidate = new MeterReading(reading.MeterId, details, GetUtcNow());
@@ -260,19 +263,78 @@ public class ChargingService
         var others = (await _readingRepository.GetByMeterIdAsync(reading.MeterId)).Where(other => other.Id != readingId);
         MeterHistory.EnsureFits(others, candidate.ReadAt, candidate.Kwh);
 
-        reading.Correct(details, GetUtcNow());
+        var revision = await CaptureRevisionAsync(reading, MeterReadingChangeKind.Corrected, reason);
+        if (!reading.Correct(details, revision.ChangedAt))
+        {
+            return false;
+        }
 
-        await _readingRepository.UpdateAsync(reading);
+        await _readingRepository.SaveChangeAsync(reading, revision);
+
+        return true;
     }
 
-    /// <summary>Deletes a reading that should not exist. The remaining readings still follow the chronology.</summary>
-    /// <exception cref="KeyNotFoundException">No reading has the given Id.</exception>
-    public async Task DeleteReadingAsync(int readingId)
+    /// <summary>
+    /// Takes a reading that should not count out of all calculations. It is kept in the history with the reason.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">No reading that can be deleted has the given Id.</exception>
+    /// <exception cref="ArgumentException">The reason is missing or too long (ParamName "Reason").</exception>
+    /// <exception cref="MeterReadingChangedException">The reading was changed in the meantime.</exception>
+    public async Task DeleteReadingAsync(int readingId, string reason)
     {
-        if (!await _readingRepository.DeleteAsync(readingId))
+        var reading = await GetActiveReadingAsync(readingId);
+
+        var revision = await CaptureRevisionAsync(reading, MeterReadingChangeKind.Deleted, reason);
+        reading.Delete(revision.ChangedAt);
+
+        await _readingRepository.SaveChangeAsync(reading, revision);
+    }
+
+    /// <summary>Undoes a deletion, if the reading still fits among the readings that have been registered since.</summary>
+    /// <exception cref="KeyNotFoundException">No reading has the given Id.</exception>
+    /// <exception cref="InvalidOperationException">The reading is not deleted.</exception>
+    /// <exception cref="ArgumentException">The reason is missing (ParamName "Reason"), or the time is taken (ParamName "ReadAt").</exception>
+    /// <exception cref="MeterReadingSequenceException">The value no longer fits the chronology.</exception>
+    /// <exception cref="MeterReadingChangedException">The reading was changed in the meantime.</exception>
+    public async Task RestoreReadingAsync(int readingId, string reason)
+    {
+        var reading = await _readingRepository.GetByIdAsync(readingId)
+            ?? throw new KeyNotFoundException($"Reading {readingId} was not found.");
+        if (!reading.IsDeleted)
         {
-            throw new KeyNotFoundException($"Reading {readingId} was not found.");
+            throw new InvalidOperationException("The reading is not deleted.");
         }
+
+        MeterHistory.EnsureFits(await _readingRepository.GetByMeterIdAsync(reading.MeterId), reading.ReadAt, reading.Kwh);
+
+        var revision = await CaptureRevisionAsync(reading, MeterReadingChangeKind.Restored, reason);
+        reading.Restore(revision.ChangedAt);
+
+        await _readingRepository.SaveChangeAsync(reading, revision);
+    }
+
+    /// <summary>The readings of a meter that have been corrected, deleted or restored, in the order of their read time.</summary>
+    public async Task<IReadOnlyList<MeterReadingHistory>> GetReadingHistoryAsync(int meterId)
+    {
+        var revisions = await _readingRepository.GetRevisionsByMeterIdAsync(meterId);
+        var readings = new List<MeterReading>(await _readingRepository.GetByMeterIdAsync(meterId));
+        readings.AddRange(await _readingRepository.GetDeletedByMeterIdAsync(meterId));
+
+        var history = new List<MeterReadingHistory>();
+        foreach (var reading in MeterHistory.Sort(readings))
+        {
+            var changes = revisions
+                .Where(revision => revision.ReadingId == reading.Id)
+                .OrderBy(revision => revision.RevisionNumber)
+                .ToList();
+
+            if (changes.Count > 0)
+            {
+                history.Add(new MeterReadingHistory(reading, changes));
+            }
+        }
+
+        return history;
     }
 
     // Reconciliation
@@ -401,6 +463,25 @@ public class ChargingService
             // The form can then show the message at the field of this meter.
             throw exception.ForMeter(meter.Id);
         }
+    }
+
+    private async Task<MeterReading> GetActiveReadingAsync(int readingId)
+    {
+        var reading = await _readingRepository.GetByIdAsync(readingId);
+        if (reading == null || reading.IsDeleted)
+        {
+            throw new KeyNotFoundException($"Reading {readingId} was not found.");
+        }
+
+        return reading;
+    }
+
+    private async Task<MeterReadingRevision> CaptureRevisionAsync(MeterReading reading, MeterReadingChangeKind changeKind, string reason)
+    {
+        var revisions = await _readingRepository.GetRevisionsByMeterIdAsync(reading.MeterId);
+        var number = revisions.Count(revision => revision.ReadingId == reading.Id) + 1;
+
+        return MeterReadingRevision.Capture(reading, number, changeKind, reason, GetUtcNow());
     }
 
     private void EnsureNotInTheFuture(DateTime readAt)

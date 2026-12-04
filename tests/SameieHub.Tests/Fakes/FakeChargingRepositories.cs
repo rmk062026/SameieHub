@@ -118,6 +118,7 @@ public class FakeMeterRepository : IMeterRepository
 public class FakeMeterReadingRepository : IMeterReadingRepository
 {
     private readonly Dictionary<int, MeterReading> _readings = [];
+    private readonly List<MeterReadingRevision> _revisions = [];
     private int _nextId = 1;
 
     /// <summary>Simulates a database failure when a set of readings is stored. Nothing is stored then.</summary>
@@ -156,7 +157,7 @@ public class FakeMeterReadingRepository : IMeterReadingRepository
 
     public Task<IReadOnlyList<MeterReading>> GetByMeterIdAsync(int meterId)
     {
-        IReadOnlyList<MeterReading> readings = _readings.Values.Where(reading => reading.MeterId == meterId).ToList();
+        IReadOnlyList<MeterReading> readings = _readings.Values.Where(reading => reading.MeterId == meterId && !reading.IsDeleted).ToList();
 
         return Task.FromResult(readings);
     }
@@ -171,18 +172,30 @@ public class FakeMeterReadingRepository : IMeterReadingRepository
             throw new IOException("The database is unavailable.");
         }
 
-        IReadOnlyList<MeterReading> readings = _readings.Values.ToList();
+        IReadOnlyList<MeterReading> readings = _readings.Values.Where(reading => !reading.IsDeleted).ToList();
 
         return Task.FromResult(readings);
     }
 
-    public Task UpdateAsync(MeterReading reading)
+    public Task<IReadOnlyList<MeterReading>> GetDeletedByMeterIdAsync(int meterId)
     {
-        return Task.CompletedTask;
+        IReadOnlyList<MeterReading> readings = _readings.Values.Where(reading => reading.MeterId == meterId && reading.IsDeleted).ToList();
+
+        return Task.FromResult(readings);
     }
 
-    public Task<bool> DeleteAsync(int id)
+    public Task<IReadOnlyList<MeterReadingRevision>> GetRevisionsByMeterIdAsync(int meterId)
     {
-        return Task.FromResult(_readings.Remove(id));
+        IReadOnlyList<MeterReadingRevision> revisions = _revisions.Where(revision => revision.MeterId == meterId).ToList();
+
+        return Task.FromResult(revisions);
+    }
+
+    public Task SaveChangeAsync(MeterReading reading, MeterReadingRevision revision)
+    {
+        revision.AssignId(_revisions.Count + 1);
+        _revisions.Add(revision);
+
+        return Task.CompletedTask;
     }
 }

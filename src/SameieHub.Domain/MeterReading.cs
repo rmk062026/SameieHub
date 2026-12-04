@@ -7,11 +7,14 @@ namespace SameieHub.Domain;
 public class MeterReading
 {
     public const int MaxNotesLength = 500;
-    public const int KwhDecimals = 3;
-    public const decimal MaxKwh = 9_999_999.999m;
+    public const int KwhDecimals = 6;
+    public const decimal MaxKwh = 9_999_999.999999m;
     public static readonly DateTime MinReadAt = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     public int Id { get; private set; }
+
+    /// <summary>Identifies the reading outside this database. It never changes.</summary>
+    public Guid PublicId { get; private set; }
 
     public int MeterId { get; private set; }
 
@@ -28,6 +31,11 @@ public class MeterReading
 
     public string? Notes { get; private set; }
 
+    /// <summary>UTC. Set when the reading is deleted. A deleted reading is kept, but is not part of any calculation.</summary>
+    public DateTime? DeletedAt { get; private set; }
+
+    public bool IsDeleted => DeletedAt != null;
+
     // Used by EF Core when it reads a reading from the database.
     private MeterReading()
     {
@@ -41,6 +49,7 @@ public class MeterReading
         TextRules.EnsurePositiveId(meterId, nameof(meterId));
         TextRules.EnsureUtc(registeredAt, nameof(registeredAt));
 
+        PublicId = Guid.NewGuid();
         MeterId = meterId;
         Apply(details);
         RegisteredAt = registeredAt;
@@ -64,17 +73,49 @@ public class MeterReading
     /// Corrects a reading that was registered wrongly. Nothing is changed if a value is invalid.
     /// Whether the new values fit between the neighbouring readings is checked by <see cref="ChargingService"/>.
     /// </summary>
-    public void Correct(MeterReadingDetails details, DateTime now)
+    /// <returns>True when a value changed.</returns>
+    /// <exception cref="InvalidOperationException">The reading is deleted.</exception>
+    public bool Correct(MeterReadingDetails details, DateTime now)
     {
         TextRules.EnsureUtc(now, nameof(now));
+        EnsureNotDeleted();
 
         var before = ToDetails();
         Apply(details);
 
-        if (ToDetails() != before)
+        if (ToDetails() == before)
         {
-            UpdatedAt = now;
+            return false;
         }
+
+        UpdatedAt = now;
+
+        return true;
+    }
+
+    /// <summary>Marks the reading as deleted. Its values are kept.</summary>
+    /// <exception cref="InvalidOperationException">The reading is already deleted.</exception>
+    public void Delete(DateTime now)
+    {
+        TextRules.EnsureUtc(now, nameof(now));
+        EnsureNotDeleted();
+
+        DeletedAt = now;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Undoes a deletion. Whether the reading still fits is checked by <see cref="ChargingService"/>.</summary>
+    /// <exception cref="InvalidOperationException">The reading is not deleted.</exception>
+    public void Restore(DateTime now)
+    {
+        TextRules.EnsureUtc(now, nameof(now));
+        if (!IsDeleted)
+        {
+            throw new InvalidOperationException("The reading is not deleted.");
+        }
+
+        DeletedAt = null;
+        UpdatedAt = now;
     }
 
     public MeterReadingDetails ToDetails()
@@ -97,6 +138,14 @@ public class MeterReading
         if (decimal.Round(kwh, KwhDecimals) != kwh)
         {
             throw new ArgumentException($"Kwh can have at most {KwhDecimals} decimals.", nameof(MeterReadingDetails.Kwh));
+        }
+    }
+
+    private void EnsureNotDeleted()
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("The reading is deleted.");
         }
     }
 

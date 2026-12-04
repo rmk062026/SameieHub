@@ -100,7 +100,8 @@ public class BackupTransferTests : IAsyncLifetime
         Assert.Equal(2, upload.Content.Tasks);
         Assert.Equal(1, upload.Content.Meetings);
         Assert.Equal(8, upload.Content.Chargers);
-        Assert.Equal(27, upload.Content.MeterReadings);
+        // 27 readings are registered and one of them is deleted, so it is not counted.
+        Assert.Equal(26, upload.Content.MeterReadings);
     }
 
     [Fact]

@@ -168,7 +168,7 @@ public class DemoChargingSeedTests : IAsyncLifetime
     {
         await SeedAsync();
         var reading = (await _database.Charging.GetAllReadingsAsync()).First();
-        await _database.Charging.DeleteReadingAsync(reading.Id);
+        await _database.Charging.DeleteReadingAsync(reading.Id, "Fiktiv sletting");
 
         Assert.Equal(DemoDatabaseState.PartlyCreated, await NewSeeder().InspectAsync());
         var exception = await Assert.ThrowsAsync<DemoDatabaseIncompleteException>(SeedAsync);
@@ -183,7 +183,7 @@ public class DemoChargingSeedTests : IAsyncLifetime
         await SeedAsync();
         var main = (await _database.Charging.GetMainMeterAsync())!;
         var first = (await _database.Charging.GetReadingsAsync(main.Id))[0];
-        await _database.Charging.CorrectReadingAsync(first.Id, new MeterReadingDetails { ReadAt = first.ReadAt, Kwh = first.Kwh - 1 });
+        await _database.Charging.CorrectReadingAsync(first.Id, new MeterReadingDetails { ReadAt = first.ReadAt, Kwh = first.Kwh - 1 }, "Fiktiv retting");
 
         Assert.Equal(DemoDatabaseState.PartlyCreated, await NewSeeder().InspectAsync());
     }
@@ -291,8 +291,10 @@ public class DemoChargingSeedTests : IAsyncLifetime
 
         public Task<IReadOnlyList<MeterReading>> GetAllAsync() => _inner.GetAllAsync();
 
-        public Task UpdateAsync(MeterReading reading) => _inner.UpdateAsync(reading);
+        public Task<IReadOnlyList<MeterReading>> GetDeletedByMeterIdAsync(int meterId) => _inner.GetDeletedByMeterIdAsync(meterId);
 
-        public Task<bool> DeleteAsync(int id) => _inner.DeleteAsync(id);
+        public Task<IReadOnlyList<MeterReadingRevision>> GetRevisionsByMeterIdAsync(int meterId) => _inner.GetRevisionsByMeterIdAsync(meterId);
+
+        public Task SaveChangeAsync(MeterReading reading, MeterReadingRevision revision) => _inner.SaveChangeAsync(reading, revision);
     }
 }
