@@ -62,6 +62,9 @@
 
 @code {
     private MeterReading? _restoring;
+
+    // The values the user had in front of them when the dialog was opened.
+    private MeterReadingDetails? _seen;
     private string? _reason;
     private string? _error;
     private bool _isSaving;
@@ -91,6 +94,7 @@
     private void AskForRestore(MeterReading reading)
     {
         _restoring = reading;
+        _seen = reading.ToDetails();
         _reason = null;
         _error = null;
     }
@@ -119,7 +123,7 @@
 
         try
         {
-            await ChargingService.RestoreReadingAsync(_restoring.Id, _reason);
+            await ChargingService.RestoreReadingAsync(_restoring.Id, _reason, _seen);
             _restoring = null;
             await OnRestored.InvokeAsync();
         }

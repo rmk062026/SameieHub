@@ -149,6 +149,62 @@ public class MeterReadingHistoryPersistenceTests : IAsyncLifetime
         Assert.Null(stored.DeletedAt);
     }
 
+    [Theory]
+    [InlineData("INSERT ON MeterReadingRevisions")]
+    [InlineData("UPDATE ON MeterReadings")]
+    public async Task WhenEitherRowCannotBeStored_NoKindOfChangeLeavesAnythingBehind(string failingStep)
+    {
+        var active = await RegisterAsync(20, 100m);
+        var deleted = await RegisterAsync(10, 200m);
+        await _database.Charging.DeleteReadingAsync(deleted.Id, "Feil");
+        const string everything = "SELECT (SELECT group_concat(Id || ' ' || ReadAt || ' ' || Kwh || ' ' || UpdatedAt || ' ' || ifnull(DeletedAt, '-')) FROM MeterReadings)"
+            + " || ' / ' || (SELECT group_concat(ReadingId || ' ' || RevisionNumber || ' ' || ChangeKind) FROM MeterReadingRevisions)";
+        var before = await _database.QueryTextAsync(everything);
+        await _database.ExecuteSqlAsync($"CREATE TRIGGER FailStep BEFORE {failingStep} BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
+
+        await Assert.ThrowsAnyAsync<Exception>(
+            () => _database.Charging.CorrectReadingAsync(active.Id, new MeterReadingDetails { ReadAt = active.ReadAt, Kwh = 150m }, "Rettet"));
+        await Assert.ThrowsAnyAsync<Exception>(() => _database.Charging.DeleteReadingAsync(active.Id, "Feil"));
+        await Assert.ThrowsAnyAsync<Exception>(() => _database.Charging.RestoreReadingAsync(deleted.Id, "Angre"));
+
+        Assert.Equal(before, await _database.QueryTextAsync(everything));
+
+        await _database.ExecuteSqlAsync("DROP TRIGGER FailStep");
+        await _database.Charging.RestoreReadingAsync(deleted.Id, "Angre");
+        Assert.Equal([1, 2], (await _database.Charging.GetReadingHistoryAsync(MeterId)).Single().Revisions.Select(revision => revision.RevisionNumber));
+    }
+
+    // Restoring after new readings have been registered.
+
+    [Theory]
+    [InlineData(25, 1150, false)] // registered before the deleted one, higher than it
+    [InlineData(15, 1050, false)] // registered after the deleted one, lower than it
+    [InlineData(25, 1050, true)]
+    [InlineData(15, 1150, true)]
+    public async Task Restoring_AfterNewReadingsWereRegistered_OnlyWorksWhenTheOldOneStillFits(int daysAgo, int kwh, bool fits)
+    {
+        await RegisterAsync(30, 1000m);
+        var deleted = await RegisterAsync(20, 1100m);
+        await RegisterAsync(10, 1200m);
+        await _database.Charging.DeleteReadingAsync(deleted.Id, "Feil");
+        await RegisterAsync(daysAgo, kwh);
+
+        if (fits)
+        {
+            await _database.Charging.RestoreReadingAsync(deleted.Id, "Angre");
+        }
+        else
+        {
+            await Assert.ThrowsAsync<MeterReadingSequenceException>(() => _database.Charging.RestoreReadingAsync(deleted.Id, "Angre"));
+        }
+
+        await _database.RestartAsync();
+        var values = (await _database.Charging.GetReadingsAsync(MeterId)).Select(reading => reading.Kwh).ToList();
+        Assert.Equal(values.Order(), values);
+        Assert.Equal(fits ? 4 : 3, values.Count);
+        Assert.Equal(fits ? 2 : 1, (await _database.Charging.GetReadingHistoryAsync(MeterId)).Single().Revisions.Count);
+    }
+
     [Fact]
     public async Task TwoChangesFromTheSameStartingPoint_TheSecondIsRefusedAndNothingIsOverwritten()
     {

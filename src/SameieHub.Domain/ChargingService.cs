@@ -247,14 +247,19 @@ public class ChargingService
     /// Corrects a reading, with the same checks as when registering. The values from before are kept as a revision.
     /// Nothing changes if a check fails, and no revision is made when no value is different.
     /// </summary>
+    /// <param name="readingId">The reading to correct.</param>
+    /// <param name="details">The corrected values.</param>
+    /// <param name="reason">Why the reading is corrected.</param>
+    /// <param name="seen">The values the user had in front of them. When given and no longer stored, nothing is changed.</param>
     /// <returns>False when no value was different, so nothing was stored.</returns>
     /// <exception cref="KeyNotFoundException">No reading that can be corrected has the given Id.</exception>
     /// <exception cref="ArgumentException">A value is invalid (ParamName "ReadAt", "Kwh", "Notes" or "Reason").</exception>
     /// <exception cref="MeterReadingSequenceException">The value does not fit the chronology.</exception>
     /// <exception cref="MeterReadingChangedException">The reading was changed in the meantime.</exception>
-    public async Task<bool> CorrectReadingAsync(int readingId, MeterReadingDetails details, string reason)
+    public async Task<bool> CorrectReadingAsync(int readingId, MeterReadingDetails details, string reason, MeterReadingDetails? seen = null)
     {
         var reading = await GetActiveReadingAsync(readingId);
+        EnsureAsSeen(reading, seen);
 
         // A copy is checked first, so the stored reading is untouched if a check fails.
         var candidate = new MeterReading(reading.MeterId, details, GetUtcNow());
@@ -280,9 +285,10 @@ public class ChargingService
     /// <exception cref="KeyNotFoundException">No reading that can be deleted has the given Id.</exception>
     /// <exception cref="ArgumentException">The reason is missing or too long (ParamName "Reason").</exception>
     /// <exception cref="MeterReadingChangedException">The reading was changed in the meantime.</exception>
-    public async Task DeleteReadingAsync(int readingId, string reason)
+    public async Task DeleteReadingAsync(int readingId, string reason, MeterReadingDetails? seen = null)
     {
         var reading = await GetActiveReadingAsync(readingId);
+        EnsureAsSeen(reading, seen);
 
         var revision = await CaptureRevisionAsync(reading, MeterReadingChangeKind.Deleted, reason);
         reading.Delete(revision.ChangedAt);
@@ -296,7 +302,7 @@ public class ChargingService
     /// <exception cref="ArgumentException">The reason is missing (ParamName "Reason"), or the time is taken (ParamName "ReadAt").</exception>
     /// <exception cref="MeterReadingSequenceException">The value no longer fits the chronology.</exception>
     /// <exception cref="MeterReadingChangedException">The reading was changed in the meantime.</exception>
-    public async Task RestoreReadingAsync(int readingId, string reason)
+    public async Task RestoreReadingAsync(int readingId, string reason, MeterReadingDetails? seen = null)
     {
         var reading = await _readingRepository.GetByIdAsync(readingId)
             ?? throw new KeyNotFoundException($"Reading {readingId} was not found.");
@@ -305,6 +311,7 @@ public class ChargingService
             throw new InvalidOperationException("The reading is not deleted.");
         }
 
+        EnsureAsSeen(reading, seen);
         MeterHistory.EnsureFits(await _readingRepository.GetByMeterIdAsync(reading.MeterId), reading.ReadAt, reading.Kwh);
 
         var revision = await CaptureRevisionAsync(reading, MeterReadingChangeKind.Restored, reason);
@@ -474,6 +481,14 @@ public class ChargingService
         }
 
         return reading;
+    }
+
+    private static void EnsureAsSeen(MeterReading reading, MeterReadingDetails? seen)
+    {
+        if (seen != null && reading.ToDetails() != seen)
+        {
+            throw new MeterReadingChangedException();
+        }
     }
 
     private async Task<MeterReadingRevision> CaptureRevisionAsync(MeterReading reading, MeterReadingChangeKind changeKind, string reason)

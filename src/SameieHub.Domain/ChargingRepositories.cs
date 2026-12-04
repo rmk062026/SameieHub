@@ -54,7 +54,9 @@ public interface IMeterReadingRepository
     /// Stores all the readings, or none of them, in one database transaction. This is what makes a reading set
     /// for up to nine meters atomic.
     /// </summary>
+    /// <remarks>The chronology is checked again in the same transaction, against what is stored at that moment.</remarks>
     /// <exception cref="ArgumentException">A meter already has a reading at this time (ParamName "ReadAt"). Nothing is stored.</exception>
+    /// <exception cref="MeterReadingSequenceException">A value no longer fits the chronology. Nothing is stored.</exception>
     Task AddRangeAsync(IReadOnlyList<MeterReading> readings);
 
     /// <summary>The reading with the Id, also when it is deleted.</summary>
@@ -76,7 +78,12 @@ public interface IMeterReadingRepository
     /// Stores a changed reading together with the revision that describes the change, or neither. There is deliberately
     /// no way to remove a reading or a revision.
     /// </summary>
+    /// <remarks>
+    /// In the same transaction it is checked that the stored reading still is what the revision says it was before the
+    /// change, and, unless the change is a deletion, that the reading fits the chronology as it is stored at that moment.
+    /// </remarks>
+    /// <exception cref="MeterReadingSequenceException">The value no longer fits the chronology. Nothing is stored.</exception>
     /// <exception cref="ArgumentException">Another reading of the meter has the same time (ParamName "ReadAt"). Nothing is stored.</exception>
-    /// <exception cref="MeterReadingChangedException">The reading got another revision in the meantime. Nothing is stored.</exception>
+    /// <exception cref="MeterReadingChangedException">The reading was changed in the meantime. Nothing is stored.</exception>
     Task SaveChangeAsync(MeterReading reading, MeterReadingRevision revision);
 }

@@ -245,6 +245,63 @@ public class ReadingHistoryPagesTests : ChargingUiTestBase
         Assert.Contains("Byttet om siffer", history);
     }
 
+    // The same reading open in two tabs: what the user has not seen is never overwritten or deleted.
+
+    private Task CorrectInAnotherTabAsync(int readingId, decimal kwh)
+    {
+        return Charging.CorrectReadingAsync(readingId, new MeterReadingDetails { ReadAt = ReadAt, Kwh = kwh }, "Fra en annen fane");
+    }
+
+    [Fact]
+    public async Task SavingAForm_AfterTheReadingWasCorrectedElsewhere_OverwritesNothing()
+    {
+        var reading = await SeedReadingAsync();
+        var cut = RenderPanel();
+        Click(cut, "Korriger");
+        await CorrectInAnotherTabAsync(reading.Id, 15m);
+
+        cut.Find($"#correct-kwh-{MainMeter.Id}").Input("12");
+        cut.Find($"#correct-reason-{MainMeter.Id}").Input("Fra den gamle fanen");
+        cut.Find(".correction-form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Contains("endret i mellomtiden", cut.Markup));
+        Assert.Equal(15m, (await ActiveReadingAsync()).Kwh);
+        Assert.Single((await Charging.GetReadingHistoryAsync(MainMeter.Id)).Single().Revisions);
+    }
+
+    [Fact]
+    public async Task ConfirmingADeletion_AfterTheReadingWasCorrectedElsewhere_DeletesNothing()
+    {
+        var reading = await SeedReadingAsync();
+        var cut = RenderPanel();
+        Click(cut, "Slett");
+        await CorrectInAnotherTabAsync(reading.Id, 15m);
+
+        cut.Find($"#delete-reason-{MainMeter.Id}").Input("Fra den gamle fanen");
+        Click(cut, "Ja, slett avlesningen");
+
+        cut.WaitForAssertion(() => Assert.Contains("endret i mellomtiden", cut.Markup));
+        Assert.Equal(15m, (await ActiveReadingAsync()).Kwh);
+    }
+
+    [Fact]
+    public async Task ConfirmingARestore_AfterTheReadingWasChangedElsewhere_RestoresNothing()
+    {
+        var reading = await SeedReadingAsync();
+        await Charging.DeleteReadingAsync(reading.Id, "Feil verdi");
+        var cut = RenderPanel();
+        Click(cut, "Gjenopprett");
+        await Charging.RestoreReadingAsync(reading.Id, "Fra en annen fane");
+        await CorrectInAnotherTabAsync(reading.Id, 15m);
+        await Charging.DeleteReadingAsync(reading.Id, "Fra en annen fane");
+
+        cut.Find($"#restore-reason-{MainMeter.Id}").Input("Fra den gamle fanen");
+        Click(cut, "Ja, gjenopprett avlesningen");
+
+        cut.WaitForAssertion(() => Assert.Contains("endret i mellomtiden", cut.Find("[data-testid=restore-dialog]").TextContent));
+        Assert.Empty(await Charging.GetReadingsAsync(MainMeter.Id));
+    }
+
     [Fact]
     public async Task AMeterWithoutChanges_ShowsNoHistory()
     {

@@ -167,7 +167,14 @@ public class EfMeterReadingRepository : IMeterReadingRepository
     public async Task AddRangeAsync(IReadOnlyList<MeterReading> readings)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
+        // SQLite takes the write lock when the transaction begins, so nothing can change between the check and the save.
         await using var transaction = await context.Database.BeginTransactionAsync();
+
+        // The service has already checked the chronology, but another change may have been stored since.
+        foreach (var reading in readings)
+        {
+            await EnsureStillFitsAsync(context, reading);
+        }
 
         try
         {
@@ -237,13 +244,23 @@ public class EfMeterReadingRepository : IMeterReadingRepository
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
+        // SQLite takes the write lock when the transaction begins, so nothing can change between the checks and the save.
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        await EnsureUnchangedAsync(context, revision);
+        if (revision.ChangeKind != MeterReadingChangeKind.Deleted)
+        {
+            await EnsureStillFitsAsync(context, reading);
+        }
+
         context.MeterReadings.Update(reading);
         context.MeterReadingRevisions.Add(revision);
 
         try
         {
-            // One call to SaveChanges is one transaction: the reading and the revision are stored together, or neither is.
+            // The reading and the revision are stored together, or neither is.
             await context.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
         catch (DbUpdateException exception) when (SqliteConstraintErrors.IsUniqueViolation(exception, DuplicateRevisionIndex))
         {
@@ -252,6 +269,40 @@ public class EfMeterReadingRepository : IMeterReadingRepository
         catch (DbUpdateException exception) when (SqliteConstraintErrors.IsUniqueViolation(exception, DuplicateTimeIndex))
         {
             throw DuplicateTimeException(exception);
+        }
+    }
+
+    /// <summary>The revision holds the reading as it was when the change was made. It must still be what is stored.</summary>
+    private static async Task EnsureUnchangedAsync(SameieHubDbContext context, MeterReadingRevision revision)
+    {
+        var stored = await context.MeterReadings.AsNoTracking().FirstOrDefaultAsync(reading => reading.Id == revision.ReadingId);
+        var wasDeleted = revision.ChangeKind == MeterReadingChangeKind.Restored;
+
+        if (stored == null
+            || stored.IsDeleted != wasDeleted
+            || stored.ReadAt != revision.ReadAt
+            || stored.Kwh != revision.Kwh
+            || stored.Notes != revision.Notes)
+        {
+            throw new MeterReadingChangedException();
+        }
+    }
+
+    /// <summary>Applies the chronology rule of <see cref="MeterHistory"/> to what is stored right now.</summary>
+    private static async Task EnsureStillFitsAsync(SameieHubDbContext context, MeterReading reading)
+    {
+        var others = await context.MeterReadings
+            .AsNoTracking()
+            .Where(other => other.MeterId == reading.MeterId && other.Id != reading.Id && other.DeletedAt == null)
+            .ToListAsync();
+
+        try
+        {
+            MeterHistory.EnsureFits(others, reading.ReadAt, reading.Kwh);
+        }
+        catch (MeterReadingSequenceException exception)
+        {
+            throw exception.ForMeter(reading.MeterId);
         }
     }
 

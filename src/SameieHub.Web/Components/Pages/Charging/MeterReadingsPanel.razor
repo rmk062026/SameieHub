@@ -182,6 +182,9 @@
     private MeterReading? _deleting;
     private bool _isDeleting;
 
+    // The values the user had in front of them when the form or the dialog was opened.
+    private MeterReadingDetails? _seen;
+
     [Parameter, EditorRequired]
     public int MeterId { get; set; }
 
@@ -232,6 +235,7 @@
         _deleting = null;
         ClearFieldErrors();
         _correcting = reading;
+        _seen = reading.ToDetails();
         _correctTime = ChargingInput.ToInputValue(reading.ReadAt);
         _correctAmbiguous = NorwegianTime.IsAmbiguous(NorwegianTime.FromUtc(reading.ReadAt))
             ? NorwegianTime.IsDaylightTime(reading.ReadAt)
@@ -283,7 +287,7 @@
             }
 
             var details = new MeterReadingDetails { ReadAt = readAt, Kwh = kwh!.Value, Notes = _correctNotes };
-            var changed = await ChargingService.CorrectReadingAsync(_correcting.Id, details, _reason!);
+            var changed = await ChargingService.CorrectReadingAsync(_correcting.Id, details, _reason!, _seen);
 
             _correcting = null;
             _message = changed ? "Avlesningen er korrigert." : "Ingenting var endret, så ingenting er lagret.";
@@ -347,6 +351,7 @@
         _errorMessage = null;
         _correcting = null;
         _deleting = reading;
+        _seen = reading.ToDetails();
         _reason = null;
         _reasonError = null;
     }
@@ -374,7 +379,7 @@
 
         try
         {
-            await ChargingService.DeleteReadingAsync(_deleting.Id, _reason);
+            await ChargingService.DeleteReadingAsync(_deleting.Id, _reason, _seen);
             _message = "Avlesningen er slettet. Den ligger i endringshistorikken.";
         }
         catch (KeyNotFoundException)
