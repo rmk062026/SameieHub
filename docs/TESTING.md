@@ -56,9 +56,10 @@ Den første nye migreringen i versjon 2 (`AddMeterReadingHistory`, M2a) kontroll
 | `Domain/MeterReadingHistoryServiceTests` | revisjoner, obligatorisk begrunnelse, logisk sletting, kronologi ved gjenoppretting |
 | `Infrastructure/MeterReadingHistoryPersistenceTests` | eksakt lagring, unike ID-er, delvis indeks, fremmednøkler, feil midt i lagringen og samtidige endringer |
 | `Infrastructure/MeterReadingHistoryUpgradeTests` | rader fra versjon 1 får `PublicId`, kan korrigeres og slettes, og kopien fra før oppgraderingen finnes |
-| `Web/ReadingHistoryPagesTests` | inntasting og visning av desimaler, bevarte sekunder, begrunnelser, historikk og gjenoppretting |
+| `Infrastructure/MeterReadingConcurrencyTests` | en annen endring lagt inn midt i en korreksjon, sletting, gjenoppretting eller registrering (`Fakes/InterruptingReadingRepository`), venting på en annen skriver, og parallelle kall |
+| `Web/ReadingHistoryPagesTests` | inntasting og visning av desimaler, bevarte sekunder, begrunnelser, historikk, gjenoppretting og skjemaer som er blitt foreldet |
 
-`Startup/DatabaseStartTests` kontrollerer i tillegg at en utviklingsstart oppgraderer bare sin egen database når den ordinære (i en oppdiktet brukermappe) er fra versjon 1, og `Infrastructure/DatabaseRestoreTests` at en sikkerhetskopi fra før M2a kan gjenopprettes.
+`Startup/DatabaseStartTests` kontrollerer i tillegg at en utviklingsstart oppgraderer bare sin egen database når den ordinære (i en oppdiktet brukermappe) er fra versjon 1, og `Infrastructure/DatabaseRestoreTests` at en sikkerhetskopi fra versjon 1 gjenopprettes med hver rad og kolonne uendret. `Infrastructure/V1UpgradeTests` kontrollerer i tillegg at en oppgradering som feiler halvveis, lar databasen stå som før og kan kjøres på nytt.
 
 ### Lenker, andre navn og installasjonsfiler
 - `Startup/DatabaseLinkTests` lager junctions, harde lenker, brutte lenker, korte 8.3-navn og spesielle skrivemåter i en midlertidig mappe, der «den ordinære databasen» er en oppdiktet fil. Testen for korte navn krever at stasjonen med den midlertidige mappen har 8.3-navn, og feiler ellers.

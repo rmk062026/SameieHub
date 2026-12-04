@@ -525,11 +525,14 @@ Status 4. desember 2026: **implementert på egen gren og lagt fram som pull requ
 | Sekunder | beholdes når tidspunktet ikke endres i korreksjonen |
 | Presisjon | inntil seks desimaler; flere avvises uten avrunding. Konfliktbehandlingen med lagret originaltekst kommer med importen (M5) |
 | Migrering | `AddMeterReadingHistory` legger bare til; ingen tabell bygges om, og ingen eksisterende verdi endres |
+| Samtidige endringer | kontrolleres på nytt i lagringstransaksjonen; foreldede skjemaer og dialoger avvises (rettet i kvalitetskontrollen 4. desember) |
 
 Kjent og gjenstående:
 
 - En database som er oppgradert, kan ikke brukes av en eldre programversjon.
 - Vernet av historikken ligger i programmet og i fremmednøklene. Noen som skriver SQL rett i databasefilen, kan fortsatt endre den.
+- Avlesningslisten og historikken hentes med flere spørringer. Endres noe i en annen fane akkurat imens, kan visningen være ujevn til siden lastes på nytt. Lagrede data påvirkes ikke.
+- Drepes programmet mens en migrering kjører, kan EF Cores migreringslås (tabellen `__EFMigrationsLock`) bli liggende, og neste start venter da uten å bli ferdig. Dataene går ikke tapt. Dette gjelder alle migreringer, ikke bare M2a, og er ikke rettet.
 - Målerbytte, antall undermålere og avlesningsrunder hører til M2b–M2d.
 
 ### M1-status

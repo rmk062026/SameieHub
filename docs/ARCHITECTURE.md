@@ -542,7 +542,15 @@ Begrensning: siden verdiene er tekst, kan SQLite ikke sortere eller summere dem 
 
 ### Korreksjonshistorikk og logisk sletting (M2a)
 
-Hver korreksjon, sletting og gjenoppretting lager en `MeterReadingRevision` med verdiene slik de var før. `IMeterReadingRepository.SaveChangeAsync(reading, revision)` lagrer avlesningen og revisjonen med ett `SaveChangesAsync`, altså i én transaksjon. Endres samme avlesning to ganger fra samme utgangspunkt, får begge samme revisjonsnummer; den unike indeksen stopper den andre (`MeterReadingChangedException`), og ingenting overskrives.
+Hver korreksjon, sletting og gjenoppretting lager en `MeterReadingRevision` med verdiene slik de var før. `IMeterReadingRepository.SaveChangeAsync(reading, revision)` lagrer avlesningen og revisjonen med ett `SaveChangesAsync`, altså i én transaksjon. **Samtidige endringer** (for eksempel to faner). Kontrollene i tjenesten skjer før lagringen, så repositoryet gjentar dem i lagringstransaksjonen, som tar SQLites skrivelås når den starter:
+
+| Kontroll | Feil |
+|---|---|
+| den lagrede avlesningen er fortsatt slik revisjonen sier den var før endringen | `MeterReadingChangedException` |
+| ny, korrigert eller gjenopprettet avlesning passer fortsatt i kronologien | `MeterReadingSequenceException` eller opptatt tidspunkt |
+| to revisjoner med samme nummer (unik indeks) | `MeterReadingChangedException` |
+
+Skjemaet og dialogene sender dessuten med verdiene brukeren så (`seen`). Er avlesningen endret siden, avvises valget, slik at ingen overskriver eller sletter noe de ikke har sett.
 
 | Beslutning | Alternativ | Begrunnelse |
 |---|---|---|
