@@ -169,8 +169,9 @@
                 <div class="mt-3" data-testid="annul-replacement">
                     <Disclosure Label="Annuller målerbyttet" Hint="Bare når byttet er registrert ved en feil" ForceOpen="_annulling">
                         <p>
-                            Den forrige måleren settes i drift igjen, og denne merkes som aldri tatt i bruk. Avlesningene som ble gjort ved byttet,
-                            slettes med begrunnelsen og blir liggende i endringshistorikken. Ingenting fjernes fra databasen.
+                            Den forrige måleren settes i drift igjen, og denne merkes som aldri tatt i bruk. Slutt- og startavlesningen som ble
+                            registrert sammen med byttet, slettes med begrunnelsen og blir liggende i endringshistorikken. Avlesninger du har
+                            registrert for seg, endres ikke. Ingenting fjernes fra databasen.
                         </p>
                         <label for="@($"annul-reason-{MeterId}")" class="form-label">Begrunnelse for annulleringen <span class="required-mark" aria-hidden="true">*</span></label>
                         <input id="@($"annul-reason-{MeterId}")" class="form-control" @bind="_annulReason" @bind:event="oninput"

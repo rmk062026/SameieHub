@@ -544,7 +544,7 @@ Status 4. desember 2026: **implementert på egen gren og lagt fram som pull requ
 |---|---|
 | Fysisk måler | egen rad med `PublicId`, serienummer, `InstalledAt`, `RetiredAt`; ukjent er tomt |
 | Målerbytte | ett tidspunkt, slutt- og startverdi (eller avkryssing for ikke avlest), obligatorisk begrunnelse, alt eller ingenting |
-| Annullering | med begrunnelse, bare mens den nye måleren ikke har andre avlesninger; alt bevares |
+| Annullering | med begrunnelse, bare mens den nye måleren ikke har andre avlesninger enn startavlesningen fra byttet; bare byttets egne to avlesninger slettes logisk; alt bevares |
 | Forbruk | regnes per fysisk måler og summeres per plass; manglende verdi gir ufullstendig |
 | Koblinger | `MeterExternalIds` med periode; deles ved bytte; opprettes ikke fra brukergrensesnittet ennå |
 | Migrering | `AddPhysicalMeters` legger til og lager to indekser på nytt; ingen verdi eller ID endres |
@@ -554,7 +554,8 @@ Kjent og gjenstående:
 - Ingen side oppretter koblinger til Ladeavlesnings ID-er; det kommer med importen (M5).
 - Rettelse av serienummer og «Tatt i bruk» har ingen endringshistorikk.
 - En måler kan ikke byttes bakover i tid hvis den gamle har avlesninger på eller etter byttetidspunktet.
-- Annullering sletter logisk alle avlesningene på byttetidspunktet, også en som ble registrert senere. Avlesninger på en annullert måler kan ikke gjenopprettes.
+- En startverdi som er fylt inn etter byttet, hører ikke til byttets egne avlesninger. Den må slettes av brukeren før byttet kan annulleres. Avlesninger på en annullert måler kan ikke gjenopprettes.
+- Annullering fjerner også koblinger som er lagt inn på den nye måleren etter byttet (ingen side oppretter koblinger ennå).
 - Faller en periodegrense nøyaktig på et bytte, gjelder vanlig 24-timers toleranse ved grensen.
 - En database som er oppgradert, kan ikke brukes av en eldre programversjon.
 

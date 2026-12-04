@@ -67,8 +67,9 @@ Den første nye migreringen i versjon 2 (`AddMeterReadingHistory`, M2a) kontroll
 |---|---|
 | `Domain/MeterRegisterRulesTests` | bytte, serienummer, tidspunkter, annullering og koblinger med periode, uten database |
 | `Domain/ReplacedMeterReadingTests` | registrering, korreksjon, sletting og gjenoppretting etter et bytte |
+| `Domain/ReplacementAnnulmentTests` | hvilke avlesninger en annullering sletter: begge verdier, manglende verdi, registrering på samme tidspunkt, korrigerte og slettede bytteavlesninger |
 | `Domain/ReplacedMeterReconciliationTests` | forbruk per fysisk måler (for eksempel 8450 → 0 → 125 gir riktig sum og aldri differanse på tvers), manglende verdier |
-| `Infrastructure/MeterReplacementPersistenceTests` | alt eller ingenting ved databasefeil, samtidige bytter, regler i databasen, omstart og sikkerhetskopi |
+| `Infrastructure/MeterReplacementPersistenceTests` | alt eller ingenting ved databasefeil, samtidige bytter, annullering samtidig med registrering og korreksjon, regler i databasen, omstart og sikkerhetskopi |
 | `Infrastructure/PhysicalMetersUpgradeTests` | oppgradering fra versjon 1 og fra en database med M2a-historikk, gjentatt start, oppgradering som feiler, bytte av en måler fra versjon 1 |
 | `Web/MeterReplacementPagesTests` | skjemaet, feilmeldinger, historikk for tidligere måler, annullering, samlet avlesning og avstemming |
 

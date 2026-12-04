@@ -249,8 +249,22 @@ public class MeterReplacementPagesTests : ChargingUiTestBase
 
         var cut = RenderSection(newMeter);
 
-        Assert.Contains("har avlesninger etter byttet", cut.Find("[data-testid=annul-not-possible]").TextContent);
+        Assert.Contains("registrert utenom selve byttet", cut.Find("[data-testid=annul-not-possible]").TextContent);
         Assert.Empty(cut.FindAll("[data-testid=annul-replacement]"));
+    }
+
+    [Fact]
+    public async Task AStartValueFilledInAfterTheReplacement_MustBeDeletedByTheUserBeforeTheAnnulment()
+    {
+        var old = await SeedMeterAsync();
+        var newMeter = await ReplaceInServiceAsync(old, newStart: null);
+        await Charging.RegisterReadingAsync(newMeter.Id, new MeterReadingDetails { ReadAt = Replaced, Kwh = 3m });
+
+        var cut = RenderSection(newMeter);
+
+        Assert.Contains("registrert utenom selve byttet", cut.Find("[data-testid=annul-not-possible]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=annul-replacement]"));
+        Assert.Single(await Charging.GetReadingsAsync(newMeter.Id));
     }
 
     [Fact]

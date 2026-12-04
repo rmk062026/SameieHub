@@ -257,6 +257,133 @@ public class MeterReplacementPersistenceTests : IAsyncLifetime
         Assert.NotEqual(0, replacement.Id);
     }
 
+    private Task<string?> ReadingRowAsync(int readingId)
+    {
+        return _database.QueryTextAsync(
+            "SELECT PublicId || ' ' || MeterId || ' ' || ReadAt || ' ' || Kwh || ' ' || RegisteredAt || ' ' || UpdatedAt || ' ' || ifnull(DeletedAt, '-')"
+            + $" || ' ' || (SELECT COUNT(*) FROM MeterReadingRevisions WHERE ReadingId = {readingId}) FROM MeterReadings WHERE Id = {readingId}");
+    }
+
+    [Fact]
+    public async Task AnAnnulment_LeavesAReadingRegisteredLaterAtTheSameTimeExactlyAsStored()
+    {
+        var replacement = await ReplaceAsync(oldEnd: null);
+        var later = await _database.Charging.RegisterReadingAsync(Sub.Id, new MeterReadingDetails { ReadAt = Swap, Kwh = 8452m });
+        var before = await ReadingRowAsync(later.Id);
+
+        await _database.MeterRegister.AnnulReplacementAsync(replacement.Id, "Feil");
+
+        Assert.Equal(before, await ReadingRowAsync(later.Id));
+        Assert.Equal("1", await _database.QueryTextAsync("SELECT COUNT(*) FROM MeterReadingRevisions"));
+        await AssertTheDatabaseIsSoundAsync();
+    }
+
+    [Fact]
+    public async Task AnAnnulmentRefusedBecauseOfALaterStartReading_ChangesNothing()
+    {
+        await _database.MeterRegister.LinkExternalIdAsync(Sub.Id, "Ladeavlesning", AppId, ChargingSetup.At(40));
+        var replacement = await ReplaceAsync(newStart: null);
+        await _database.Charging.RegisterReadingAsync(replacement.NewMeterId, new MeterReadingDetails { ReadAt = Swap, Kwh = 3m });
+        var before = await EverythingAsync();
+
+        var refused = await Assert.ThrowsAsync<MeterRegisterException>(
+            () => _database.MeterRegister.AnnulReplacementAsync(replacement.Id, "Feil"));
+
+        Assert.Equal(MeterRegisterProblem.NewMeterHasReadings, refused.Problem);
+        Assert.Equal(before, await EverythingAsync());
+        await AssertTheDatabaseIsSoundAsync();
+    }
+
+    [Theory]
+    [InlineData("UPDATE ON MeterReplacements")]
+    [InlineData("UPDATE ON MeterReadings")]
+    [InlineData("INSERT ON MeterReadingRevisions")]
+    public async Task AFailedAnnulmentOfCorrectedReadings_KeepsTheValuesAndTheHistory(string failingStep)
+    {
+        var replacement = await ReplaceAsync(newStart: 5m);
+        await _database.Charging.CorrectReadingAsync(
+            replacement.StartReadingId!.Value, new MeterReadingDetails { ReadAt = Swap, Kwh = 6m }, "Lest feil");
+        var before = await EverythingAsync();
+        await _database.ExecuteSqlAsync($"CREATE TRIGGER FailStep BEFORE {failingStep} BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
+
+        await Assert.ThrowsAnyAsync<Exception>(() => _database.MeterRegister.AnnulReplacementAsync(replacement.Id, "Feil"));
+
+        Assert.Equal(before, await EverythingAsync());
+        await _database.ExecuteSqlAsync("DROP TRIGGER FailStep");
+        await _database.MeterRegister.AnnulReplacementAsync(replacement.Id, "Feil");
+        var history = (await _database.Charging.GetReadingHistoryAsync(replacement.NewMeterId)).Single();
+        Assert.Equal([5m, 6m], history.Revisions.Select(revision => revision.Kwh));
+        await AssertTheDatabaseIsSoundAsync();
+    }
+
+    [Fact]
+    public async Task ACorrectionCheckedBeforeAnAnnulmentWasStored_IsRefusedWhenItIsSaved()
+    {
+        var replacement = await ReplaceAsync();
+        var end = (await _database.ReadingRepository.GetByIdAsync(replacement.EndReadingId!.Value))!;
+        var revision = MeterReadingRevision.Capture(end, 1, MeterReadingChangeKind.Corrected, "Lest feil", ChargingSetup.Now);
+        end.Correct(new MeterReadingDetails { ReadAt = Swap, Kwh = 8460m }, ChargingSetup.Now);
+        await _database.MeterRegister.AnnulReplacementAsync(replacement.Id, "Feil");
+        var before = await EverythingAsync();
+
+        await Assert.ThrowsAsync<MeterReadingChangedException>(() => _database.ReadingRepository.SaveChangeAsync(end, revision));
+
+        Assert.Equal(before, await EverythingAsync());
+    }
+
+    [Fact]
+    public async Task AStartReadingCheckedBeforeAnAnnulmentWasStored_IsRefusedWhenItIsSaved()
+    {
+        var replacement = await ReplaceAsync(newStart: null);
+        var late = new MeterReading(replacement.NewMeterId, new MeterReadingDetails { ReadAt = Swap, Kwh = 3m }, ChargingSetup.Now);
+        await _database.MeterRegister.AnnulReplacementAsync(replacement.Id, "Feil");
+        var before = await EverythingAsync();
+
+        await Assert.ThrowsAsync<MeterNotInServiceException>(() => _database.ReadingRepository.AddAsync(late));
+
+        Assert.Equal(before, await EverythingAsync());
+    }
+
+    [Fact]
+    public async Task AnAnnulmentAndAStartReadingAtTheSameTime_NeverLoseTheReading()
+    {
+        var replacement = await ReplaceAsync(newStart: null);
+
+        var annulment = Task.Run(async () =>
+        {
+            try
+            {
+                await _database.MeterRegister.AnnulReplacementAsync(replacement.Id, "Feil");
+                return true;
+            }
+            catch (MeterRegisterException exception) when (exception.Problem == MeterRegisterProblem.NewMeterHasReadings)
+            {
+                return false;
+            }
+        });
+        var registration = Task.Run(async () =>
+        {
+            try
+            {
+                await _database.Charging.RegisterReadingAsync(replacement.NewMeterId, new MeterReadingDetails { ReadAt = Swap, Kwh = 3m });
+                return true;
+            }
+            catch (MeterNotInServiceException)
+            {
+                return false;
+            }
+        });
+        var annulled = await annulment;
+        var registered = await registration;
+
+        // One of the two wins. A stored reading is never deleted, and never left on a meter that was not installed.
+        Assert.NotEqual(annulled, registered);
+        Assert.Equal(
+            registered ? "1" : "0",
+            await _database.QueryTextAsync($"SELECT COUNT(*) FROM MeterReadings WHERE MeterId = {replacement.NewMeterId} AND DeletedAt IS NULL"));
+        await AssertTheDatabaseIsSoundAsync();
+    }
+
     [Fact]
     public async Task ABackupWithAReplacement_HoldsEveryRow()
     {

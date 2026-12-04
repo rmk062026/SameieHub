@@ -129,7 +129,7 @@ Forsiden (`/`) heter «Oversikt» og svarer på ett spørsmål: hva må styret f
 - **Tidligere målere** merkes «– tidligere måler, tatt ut …» der navnet vises.
 - **Samlet avlesning** viser de målerne som var i drift på det valgte tidspunktet. Verdier i felt som forsvinner når tidspunktet endres, fjernes med beskjed.
 - **Avstemming:** er en måler byttet i perioden, viser raden forbruket for hver måler for seg.
-- **Annullering** av et feil bytte ligger lukket under seksjonen og krever begrunnelse. Er annullering ikke mulig, står det hvorfor.
+- **Annullering** av et feil bytte ligger lukket under seksjonen og krever begrunnelse. Teksten sier at bare avlesningene som ble registrert sammen med byttet, slettes. Er annullering ikke mulig, står det hvorfor, og hva brukeren eventuelt må slette selv.
 
 ## Skjemaer (M5D-R4)
 Registrering og redigering av boenheter, styresaker og oppgaver følger samme mønster: det viktigste først, resten under «Flere valg» (`Disclosure`), ett lagringsvalg og «Avbryt». Obligatoriske felt er merket med «*», og øverst står «Felt merket med * må fylles ut». Sidene heter «Ny oppgave», «Ny styresak» og «Ny boenhet» (knappene i listene og på Oversikt heter det samme).

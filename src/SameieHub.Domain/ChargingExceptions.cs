@@ -85,7 +85,7 @@ public enum MeterRegisterProblem
     /// <summary>The new meter has been replaced itself, so that replacement must be annulled first.</summary>
     NewMeterReplaced,
 
-    /// <summary>The new meter has other readings than the one at the replacement.</summary>
+    /// <summary>The new meter has other readings than the start reading the replacement registered.</summary>
     NewMeterHasReadings,
 
     /// <summary>The meter has a reading before the given installation time.</summary>

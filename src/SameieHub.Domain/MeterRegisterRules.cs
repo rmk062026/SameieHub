@@ -199,7 +199,8 @@ public static class MeterRegisterRules
 
     /// <summary>
     /// Annuls a replacement that was registered by mistake: the old meter is back in service, the new one is marked as never
-    /// installed, the readings at the time of the replacement are deleted with history, and the links are as before.
+    /// installed, the readings the replacement registered are deleted with history, and the links are as before.
+    /// Readings registered on their own are not touched, also when they are at the time of the replacement.
     /// </summary>
     /// <exception cref="KeyNotFoundException">No replacement has the Id.</exception>
     /// <exception cref="ArgumentException">The reason is missing or too long (ParamName "Reason").</exception>
@@ -223,10 +224,11 @@ public static class MeterRegisterRules
         var changedLinks = RestoreLinks(register, replacement, normalized, now);
 
         var deleted = new List<(MeterReading, MeterReadingRevision)>();
-        var atTheReplacement = register.Readings
-            .Where(reading => reading.ReadAt == replacement.ReplacedAt && (reading.MeterId == oldMeter.Id || reading.MeterId == newMeter.Id))
+        // Only the recorded Ids tell which readings the replacement registered. The time does not: others can be added at it.
+        var registeredByTheReplacement = register.Readings
+            .Where(reading => reading.Id == replacement.EndReadingId || reading.Id == replacement.StartReadingId)
             .ToList();
-        foreach (var reading in atTheReplacement)
+        foreach (var reading in registeredByTheReplacement)
         {
             var number = register.Revisions.Count(revision => revision.ReadingId == reading.Id) + 1;
             var revision = MeterReadingRevision.Capture(reading, number, MeterReadingChangeKind.Deleted, normalized, now);
@@ -255,7 +257,8 @@ public static class MeterRegisterRules
             return MeterRegisterProblem.NewMeterReplaced;
         }
 
-        return register.ReadingsOf(newMeter.Id).Any(reading => reading.ReadAt != replacement.ReplacedAt)
+        // Any other reading of the new meter would be left on a meter that was never installed.
+        return register.ReadingsOf(newMeter.Id).Any(reading => reading.Id != replacement.StartReadingId)
             ? MeterRegisterProblem.NewMeterHasReadings
             : null;
     }

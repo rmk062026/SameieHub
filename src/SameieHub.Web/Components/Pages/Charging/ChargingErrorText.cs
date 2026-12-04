@@ -50,7 +50,9 @@ public static class ChargingErrorText
             MeterRegisterProblem.SerialNumberInUse => "En annen måler i drift har dette serienummeret.",
             MeterRegisterProblem.AlreadyAnnulled => "Målerbyttet er allerede annullert.",
             MeterRegisterProblem.NewMeterReplaced => "Byttet kan ikke annulleres fordi måleren er byttet ut igjen. Annuller det siste byttet først.",
-            MeterRegisterProblem.NewMeterHasReadings => "Byttet kan ikke annulleres fordi den nye måleren har avlesninger etter byttet.",
+            MeterRegisterProblem.NewMeterHasReadings =>
+                "Byttet kan ikke annulleres fordi den nye måleren har avlesninger som er registrert utenom selve byttet. " +
+                "Er de feil, må du slette dem med begrunnelse først.",
             MeterRegisterProblem.ReadingsBeforeInstallation => "Måleren har avlesninger før dette tidspunktet.",
             MeterRegisterProblem.InstallationSetByReplacement => "Tidspunktet ble satt av et målerbytte og kan ikke endres.",
             MeterRegisterProblem.ExternalIdOverlap => "ID-en er allerede koblet til en måler i en overlappende periode.",

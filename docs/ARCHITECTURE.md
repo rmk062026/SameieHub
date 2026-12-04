@@ -587,7 +587,14 @@ graph LR
 
 **Avstemming.** Forbruket regnes for hver fysiske måler for seg og summeres per plass: gammel (slutt − start) + ny (slutt − start). To målerstander fra ulike målere trekkes aldri fra hverandre. På selve byttetidspunktet teller bare en avlesning med nøyaktig det tidspunktet, ikke 24-timers toleransen. Mangler en verdi, er plassen og avstemmingen ufullstendig. Hver plass teller som én, uansett hvor mange målere den har hatt. En lader som ikke er i bruk, har fortsatt en måler som avleses, og forbruket den viser, tas med.
 
-**Feil bytte** annulleres med begrunnelse, så lenge den nye måleren ikke har andre avlesninger og ikke selv er byttet. Den nye måleren merkes annullert (aldri i drift), avlesningene fra byttetidspunktet slettes logisk med revisjon, den gamle måleren settes i drift igjen, og koblingene føres tilbake.
+**Feil bytte** annulleres med begrunnelse, så lenge den nye måleren ikke har andre aktive avlesninger enn startavlesningen fra byttet og ikke selv er byttet. Den nye måleren merkes annullert (aldri i drift), den gamle settes i drift igjen, og koblingene føres tilbake. Bare de to avlesningene byttet peker på (`EndReadingId` og `StartReadingId`), slettes logisk med revisjon. Tidspunktet sier ikke hvilke avlesninger byttet laget, siden andre kan registreres på samme tidspunkt.
+
+| Situasjon | Ved annullering |
+|---|---|
+| Avlesning på den gamle måleren registrert for seg, også på byttetidspunktet | beholdes uendret |
+| Annen avlesning på den nye måleren, også på byttetidspunktet | annulleringen avvises; brukeren må selv slette den med begrunnelse, og den kan da ikke gjenopprettes etter annulleringen |
+| Slutt- eller startavlesningen er korrigert | slettes; alle tidligere verdier står i revisjonene |
+| Slutt- eller startavlesningen er allerede slettet | ingen ny endring |
 
 **Koblinger til andre kilder** (`MeterExternalIds`) har halvåpne perioder `[ValidFrom, ValidTo)`. Samme eksterne ID kan ikke peke på to målere samtidig, og en måler har høyst én kobling per kilde i en periode. Ved bytte avsluttes koblingen på den gamle, og en ny starter på den nye. En feil kobling fjernes logisk med begrunnelse. Ingen side oppretter koblinger ennå; det kommer med importen (M5).
 
