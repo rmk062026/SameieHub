@@ -472,7 +472,7 @@ graph TD
     Sub --> Readings
 ```
 
-- **Klasser (Domain):** `ChargingFacility`, `EvCharger` (boenhet, nummer, produsent, modell, `ChargerStatus`, har husstanden elbil, merknader), `Meter` (`MeterKind` Main/Sub, `EvChargerId` for undermåler, `CabinetNumber` 1 eller 2) og `MeterReading` (`ReadAt` i UTC, `Kwh` som `decimal` med inntil seks desimaler, `RegisteredAt`, `UpdatedAt`, `DeletedAt`, merknader) samt `MeterReadingRevision` (historikken). Målere og avlesninger har en `PublicId` som aldri endres. Fire repository-grensesnitt i `ChargingRepositories.cs`. `ChargingService` samler oppsett, registrering og korrigering.
+- **Klasser (Domain):** `ChargingFacility`, `EvCharger` (boenhet, nummer, produsent, modell, `ChargerStatus`, har husstanden elbil, merknader), `Meter` (`MeterKind` Main/Sub, `EvChargerId` for undermåler, `CabinetNumber` 1 eller 2) og `MeterReading` (`ReadAt` i UTC, `Kwh` som `decimal` med inntil seks desimaler, `RegisteredAt`, `UpdatedAt`, `DeletedAt`, merknader) samt `MeterReadingRevision` (historikken). Målere og avlesninger har en `PublicId` som aldri endres. Repository-grensesnittene står i `ChargingRepositories.cs`. `ChargingService` samler oppsett, registrering og korrigering, og `MeterRegisterService` (M2b) de fysiske målerne.
 - **Status er adskilt fra boenheten og fra målerne.** `ChargerStatus` (I bruk, Ikke i bruk, Midlertidig deaktivert) er administrativ. Den hindrer verken avlesning eller registrering av undermåleren, og laderen beholder måleren og all historikk. En inaktiv boenhet påvirker ikke laderen.
 - **Én lader per boenhet:** kontrolleres i tjenesten (`EvChargerAlreadyExistsException`); databasen får en unik begrensning i M4E-B. Registrering av en lader oppretter også undermåleren.
 - **Felles målerlogikk:** `MeterHistory` har reglene og beregningene for alle målere, uavhengig av om det er hoved- eller undermåler.
@@ -505,7 +505,7 @@ graph TD
 | Toleranse på 24 timer for «samme tidspunkt» | Krav om identisk tidspunkt | Håndavlesninger skjer sjelden på minuttet. Toleransen kan endres ved kall. |
 | Ingen proratering av forbruk på kalenderdager | Fordele forbruk | Ville gitt anslag som ser ut som målinger. Eventuelt senere som eksplisitt valg. |
 
-**Fremtidig integrasjon:** modellen har ingen felt for eksterne nøkler eller leverandører. En senere integrasjon kan registrere avlesninger gjennom `RegisterReadingAsync` med de samme reglene. Målerbytte er ikke støttet (en ny måler må i dag behandles som ny startverdi etter en avklaring).
+**Senere endret:** fysiske målere, målerbytte og tidsavgrensede koblinger til andre kilder kom i M2b, se [Fysiske målere og målerbytte](#fysiske-målere-og-målerbytte-m2b). En senere integrasjon kan registrere avlesninger gjennom `RegisterReadingAsync` med de samme reglene.
 
 ## Elbillading: lagring (M4E-B)
 
@@ -518,8 +518,10 @@ erDiagram
     HousingUnits ||--o| EvChargers : "én lader per boenhet (unik)"
     ChargingFacilities ||--o{ EvChargers : "anlegg"
     ChargingFacilities ||--o{ Meters : "anlegg"
-    EvChargers ||--o| Meters : "én undermåler per lader (unik)"
+    EvChargers ||--o{ Meters : "én undermåler i drift per lader"
     Meters ||--o{ MeterReadings : "avlesninger"
+    Meters ||--o{ MeterReplacements : "gammel og ny måler"
+    Meters ||--o{ MeterExternalIds : "koblinger med periode"
     MeterReadings ||--o{ MeterReadingRevisions : "historikk"
 ```
 
@@ -527,9 +529,12 @@ erDiagram
 |---|---|---|
 | `ChargingFacilities` | `Id`, `Name`, `Notes`, `CreatedAt` | `CHECK (Id = 1)`: bare ett anlegg (autoinkrement starter på 1 og gjenbruker ikke Id-er, så et andre anlegg ville fått Id 2 og avvises) |
 | `EvChargers` | `ChargingFacilityId`, `HousingUnitId`, `ChargerNumber`, `Manufacturer`, `Model`, `Status` (tekst), `HasElectricVehicle` (nullbar), `Notes`, `CreatedAt`, `UpdatedAt` | Unik indeks på `HousingUnitId` (én lader per boenhet) |
-| `Meters` | `ChargingFacilityId`, `Kind` (`Main`/`Sub`, tekst), `EvChargerId` (null for hovedmåler), `CabinetNumber`, `Name`, `Notes`, `CreatedAt`, `PublicId` | Unik indeks på `PublicId`. Unik indeks på `EvChargerId` (én undermåler per lader; flere NULL er tillatt i SQLite, så hovedmåleren påvirkes ikke). Unik delvis indeks på `ChargingFacilityId` `WHERE Kind = 'Main'` (én hovedmåler). `CHECK`: hovedmåler har ingen lader og intet skap, undermåler har lader og skap 1 eller 2 |
+| `Meters` | `ChargingFacilityId`, `Kind` (`Main`/`Sub`, tekst), `EvChargerId` (null for hovedmåler), `CabinetNumber`, `Name`, `Notes`, `CreatedAt`, `PublicId`, `SerialNumber`, `InstalledAt`, `RetiredAt` | Unik indeks på `PublicId`. Unik delvis indeks på `EvChargerId` `WHERE RetiredAt IS NULL` (én undermåler i drift per lader; flere NULL er tillatt i SQLite, så hovedmåleren påvirkes ikke). Unik delvis indeks på `ChargingFacilityId` `WHERE Kind = 'Main' AND RetiredAt IS NULL` (én hovedmåler i drift). Unikt serienummer blant målere i drift. `CHECK`: hovedmåler har ingen lader og intet skap, undermåler har lader og skap 1 eller 2 |
 | `MeterReadings` | `MeterId`, `ReadAt` (UTC), `Kwh` (tekst, se under), `RegisteredAt`, `UpdatedAt`, `Notes`, `PublicId`, `DeletedAt` | Unik indeks på `PublicId`. Unik delvis indeks på (`MeterId`, `ReadAt`) `WHERE DeletedAt IS NULL`: ingen duplikater blant avlesningene som gjelder. `CHECK (CAST(Kwh AS REAL) >= 0)` |
 | `MeterReadingRevisions` | `ReadingId`, `ReadingPublicId`, `MeterId`, `RevisionNumber`, `ChangeKind` (tekst), `ReadAt`, `Kwh`, `Notes` (verdiene **før** endringen), `ChangedAt`, `Reason` | Unik indeks på (`ReadingId`, `RevisionNumber`). Fremmednøkler til avlesning og måler uten cascade |
+
+| `MeterReplacements` | `OldMeterId`, `NewMeterId`, `ReplacedAt`, `Reason`, `RegisteredAt`, `EndReadingId`, `StartReadingId`, `AnnulledAt`, `AnnulReason` | En måler tas ut av høyst ett bytte som ikke er annullert, og settes inn av høyst ett. Fremmednøkler uten cascade |
+| `MeterExternalIds` | `Source`, `ExternalId`, `MeterId`, `ValidFrom`, `ValidTo`, `LinkedAt`, `RemovedAt`, `RemovalReason` | Unik indeks på (`Source`, `ExternalId`, `ValidFrom`) `WHERE RemovedAt IS NULL`. At perioder ikke overlapper, kontrolleres i domenet i lagringstransaksjonen |
 
 Alle fremmednøkler er `DeleteBehavior.Restrict`, uten cascade. Det betyr at en boenhet med lader, en lader med måler, en måler med avlesninger og et anlegg med innhold ikke kan slettes. Å slette en boenhet som har en lader gir den samme `HousingUnitInUseException` som for styresaker og oppgaver, fordi `EfHousingUnitRepository` oversetter alle fremmednøkkelbrudd. En avlesning med historikk kan ikke fjernes fra databasen, og programmet sletter avlesninger bare logisk.
 
@@ -564,6 +569,41 @@ I brukergrensesnittet beholdes sekundene når tidsfeltet fortsatt viser det oppr
 
 Migreringen `AddMeterReadingHistory` legger til kolonnene og tabellen, gir hver eksisterende måler og avlesning en tilfeldig GUID og lager tidsindeksen på nytt som delvis indeks. Ingen tabell bygges om. `DatabaseUpgrader` tar kopi av databasen før den kjøres.
 
+### Fysiske målere og målerbytte (M2b)
+
+En **plass** er hovedmåleren eller undermåleren til en lader. En **fysisk måler** er apparatet som står der i en periode. Hver fysisk måler er én rad i `Meters` med egen `PublicId`, serienummer, `InstalledAt` og `RetiredAt`. Målerne fra før beholder raden og ID-en sin; serienummer og installasjonstidspunkt er tomme, altså **ukjent**, til noen registrerer dem.
+
+```mermaid
+graph LR
+    Charger["EvCharger (plassen)"] --> Old["Meter A<br/>tatt ut"]
+    Charger --> New["Meter B<br/>i drift"]
+    Replacement["MeterReplacement<br/>tidspunkt, begrunnelse"] --> Old
+    Replacement --> New
+    Replacement --> End["sluttavlesning på A"]
+    Replacement --> Start["startavlesning på B"]
+```
+
+**Målerbytte.** `MeterRegisterService.ReplaceMeterAsync` tar imot ett tidspunkt, sluttavlesning på den gamle, startavlesning på den nye, eventuelt serienummer og en obligatorisk begrunnelse. En verdi kan mangle, men da må det krysses av for at måleren ikke ble avlest. Ingen avlesning flyttes: de gamle blir på den gamle måleren, med historikken sin. Verdien som mangler, kan registreres senere med byttetidspunktet. Byttetidspunktet på de to avlesningene kan ikke endres; verdi og merknad kan korrigeres på vanlig måte.
+
+**Avstemming.** Forbruket regnes for hver fysiske måler for seg og summeres per plass: gammel (slutt − start) + ny (slutt − start). To målerstander fra ulike målere trekkes aldri fra hverandre. På selve byttetidspunktet teller bare en avlesning med nøyaktig det tidspunktet, ikke 24-timers toleransen. Mangler en verdi, er plassen og avstemmingen ufullstendig. Hver plass teller som én, uansett hvor mange målere den har hatt. En lader som ikke er i bruk, har fortsatt en måler som avleses, og forbruket den viser, tas med.
+
+**Feil bytte** annulleres med begrunnelse, så lenge den nye måleren ikke har andre avlesninger og ikke selv er byttet. Den nye måleren merkes annullert (aldri i drift), avlesningene fra byttetidspunktet slettes logisk med revisjon, den gamle måleren settes i drift igjen, og koblingene føres tilbake.
+
+**Koblinger til andre kilder** (`MeterExternalIds`) har halvåpne perioder `[ValidFrom, ValidTo)`. Samme eksterne ID kan ikke peke på to målere samtidig, og en måler har høyst én kobling per kilde i en periode. Ved bytte avsluttes koblingen på den gamle, og en ny starter på den nye. En feil kobling fjernes logisk med begrunnelse. Ingen side oppretter koblinger ennå; det kommer med importen (M5).
+
+**Atomisk lagring.** `IMeterRegisterRepository` tar imot en funksjon fra domenet. Repositoryet starter en transaksjon (SQLites skrivelås tas ved starten), leser registeret **inne i den**, lar `MeterRegisterRules` planlegge endringen mot de ferske radene, og lagrer alt eller ingenting. Dermed kan ikke to faner bytte samme måler, og en feil midt i lagringen etterlater ingenting. Vanlige registreringer kontrollerer på samme måte at måleren var i drift på avlesningstidspunktet.
+
+| Beslutning | Alternativ | Begrunnelse |
+|---|---|---|
+| Én rad per fysisk måler i `Meters` | Egen tabell for plasser og en for apparater | Avlesninger og `PublicId` fra M2a blir stående urørt, og ingen tabell må bygges om. Plassen kan leses av lader og målertype. |
+| Egen tabell for bytter, som peker på avlesningene | Bare datoer på målerne | Begrunnelsen og hvilke avlesninger som hører til byttet, kan etterprøves, og et feil bytte kan annulleres presist. |
+| Domenet planlegger, repositoryet gir transaksjonen | Reglene i repositoryet, eller en generell Unit of Work | Reglene kan testes uten database, og de kjøres likevel mot ferske data. |
+| Ett felles tidspunkt for slutt og start | Egne tidspunkter | Enkelt å forstå, og det blir ikke et ukjent mellomrom mellom målerne. |
+| Manglende verdi tillates, men må krysses av | Kreve begge | Et utført bytte må kunne registreres. Perioden vises som ufullstendig. |
+| Annullering | Redigere eller slette byttet | Alt som skjedde, bevares. |
+
+Migreringen `AddPhysicalMeters` legger til tre kolonner og to tabeller, og lager de to unike målerindeksene på nytt som delvise. Ingen eksisterende verdi endres, og ingen tidspunkter lages. `DatabaseUpgrader` tar kopi av databasen før den kjøres.
+
 ### Atomisk lagring
 Kravet var at en feil aldri skal etterlate halve data. Løsningen er liten og spesifikk i stedet for en generell Unit of Work:
 
@@ -580,7 +620,7 @@ Hvorfor en `Func<int, Meter>` i kontrakten? Undermåleren trenger laderens Id, s
 Unntak fra databasen oversettes i repositoryene: unik indeks på `EvChargers.HousingUnitId` gir `EvChargerAlreadyExistsException`, `CHECK` på anleggstabellen gir `ChargingFacilityAlreadyExistsException`, og en duplisert (måler, tidspunkt) gir `ArgumentException` med `ParamName = "ReadAt"`, samme feil som tjenesten gir når den oppdager duplikatet først. `SqliteConstraintErrors` fikk `IsUniqueViolation` (koder 2067/1555 og indeksnavn i meldingen) og `IsCheckViolation` (kode 275 og navn).
 
 ### Avstemming og «tilnærmet» (liten endring i Domain)
-`MeterConsumption` fikk `IsApproximate`, og `ChargingReconciliation` fikk `HasApproximateReadings`. En avlesning regnes som tilnærmet når den ikke er nøyaktig på periodens start eller slutt (den ble funnet innenfor 24-timers toleransen). Tallene gjelder da intervallet mellom avlesningene, ikke nøyaktig perioden. Avstemmingen er fortsatt fullstendig hvis alle målere har avlesninger innenfor toleransen. Ingenting estimeres, og manglende avlesning er aldri null. Målerbytte er ikke støttet.
+`MeterConsumption` fikk `IsApproximate`, og `ChargingReconciliation` fikk `HasApproximateReadings`. En avlesning regnes som tilnærmet når den ikke er nøyaktig på periodens start eller slutt (den ble funnet innenfor 24-timers toleransen). Tallene gjelder da intervallet mellom avlesningene, ikke nøyaktig perioden. Avstemmingen er fortsatt fullstendig hvis alle målere har avlesninger innenfor toleransen. Ingenting estimeres, og manglende avlesning er aldri null. Ved målerbytte gjelder reglene i [neste avsnitt om fysiske målere](#fysiske-målere-og-målerbytte-m2b).
 
 ### Migrering
 `AddChargingFacility` (20261120…) oppretter bare de fire tabellene og indeksene. Ingen eksisterende tabeller berøres, og ingen data opprettes. Den fungerer på en tom database og på en database med boenheter, styresaker og oppgaver (testet i `ChargingMigrationTests`).

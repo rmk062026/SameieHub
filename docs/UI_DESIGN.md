@@ -123,6 +123,14 @@ Forsiden (`/`) heter «Oversikt» og svarer på ett spørsmål: hva må styret f
 - **Boenhet og dashboard:** boenhetssiden har en kompakt seksjon «Elbillader», og oversikten en kort statuslinje med siste avstemming og lenker til «Elbillading» og «Registrer avlesning».
 - **Smal skjerm:** verifisert i nettleser på 375 px: ingen vannrett rulling på noen elbillingside.
 
+## Fysiske målere og målerbytte (M2b)
+- **Seksjonen «Fysisk måler»** står på laderens side og i målerens historikk: status (I drift, Tatt ut, Annullert), serienummer og «Tatt i bruk» (eller «Ukjent»), måler-ID, de andre målerne som har stått på plassen (med lenke til historikken), byttene med begrunnelse og eventuelle koblinger til andre kilder (bare visning). Mangler en slutt- eller startavlesning, står det en gul melding med felt for å registrere den.
+- **«Bytt måler»** (`/elbillading/maler/{id}/bytt`): tidspunkt, sluttavlesning på gammel måler eller avkryssing for «ikke avlest», serienummer og startavlesning på ny måler eller tilsvarende avkryssing, og begrunnelse. Manglende verdi gir en forklaring om at forbruket over byttet blir ufullstendig. Feil vises ved riktig felt, og ingenting lagres. Etter lagring vises den nye måleren.
+- **Tidligere målere** merkes «– tidligere måler, tatt ut …» der navnet vises.
+- **Samlet avlesning** viser de målerne som var i drift på det valgte tidspunktet. Verdier i felt som forsvinner når tidspunktet endres, fjernes med beskjed.
+- **Avstemming:** er en måler byttet i perioden, viser raden forbruket for hver måler for seg.
+- **Annullering** av et feil bytte ligger lukket under seksjonen og krever begrunnelse. Er annullering ikke mulig, står det hvorfor.
+
 ## Skjemaer (M5D-R4)
 Registrering og redigering av boenheter, styresaker og oppgaver følger samme mønster: det viktigste først, resten under «Flere valg» (`Disclosure`), ett lagringsvalg og «Avbryt». Obligatoriske felt er merket med «*», og øverst står «Felt merket med * må fylles ut». Sidene heter «Ny oppgave», «Ny styresak» og «Ny boenhet» (knappene i listene og på Oversikt heter det samme).
 
