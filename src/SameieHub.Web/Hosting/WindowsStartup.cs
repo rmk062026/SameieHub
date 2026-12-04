@@ -24,7 +24,10 @@ internal enum StartupFailureReason
     OrdinaryDatabaseInDevelopment,
     OrdinaryDatabaseInPreviewVersion,
     DatabasePathNotAFile,
-    DatabasePathCannotBeVerified
+    DatabasePathCannotBeVerified,
+    OtherProgramMigrating,
+    DatabaseInUseDuringUpgrade,
+    MigrationTimedOut
 }
 
 /// <param name="Reason">What stopped the start. Only this is logged, never the message, which can contain a path.</param>
@@ -232,6 +235,13 @@ internal static class StartupMessages
             StartupFailureReason.DatabasePathCannotBeVerified =>
                 "SameieHub startet ikke: det kan ikke kontrolleres hvor databasebanen fører, for eksempel på grunn av en brutt lenke, en stasjon som ikke er tilgjengelig "
                 + "eller en databasefil som har flere navn (hard lenke). Ingenting er åpnet eller endret. Velg en vanlig databasefil i en vanlig mappe.",
+            StartupFailureReason.OtherProgramMigrating =>
+                "En annen utgave av SameieHub holder på å oppgradere databasen. Denne starten har ikke endret den. Vent til den andre er ferdig, og start SameieHub på nytt.",
+            StartupFailureReason.DatabaseInUseDuringUpgrade =>
+                "SameieHub startet ikke: databasen har spor etter en oppgradering som ikke ble avsluttet, men den er i bruk av et annet program, så sporet er ikke fjernet. "
+                + "Dataene er ikke endret. Lukk andre programmer som bruker databasen (også andre vinduer med SameieHub), eller start PC-en på nytt, og prøv igjen.",
+            StartupFailureReason.MigrationTimedOut =>
+                "Oppgraderingen av databasen ble ikke ferdig innen tidsgrensen og er avbrutt. Lukk andre programmer som bruker databasen, og start SameieHub på nytt.",
             _ => "SameieHub kunne ikke starte."
         });
     }
@@ -244,6 +254,16 @@ internal static class StartupMessages
             DatabaseRefusal.OrdinaryDatabaseInPreviewVersion => For(StartupFailureReason.OrdinaryDatabaseInPreviewVersion),
             DatabaseRefusal.PathCannotBeVerified => For(StartupFailureReason.DatabasePathCannotBeVerified),
             _ => For(StartupFailureReason.DatabasePathNotAFile)
+        };
+    }
+
+    public static StartupFailure For(MigrationBlockedException exception)
+    {
+        return exception.Reason switch
+        {
+            MigrationBlock.OtherProgramMigrating => For(StartupFailureReason.OtherProgramMigrating),
+            MigrationBlock.DatabaseInUse => For(StartupFailureReason.DatabaseInUseDuringUpgrade),
+            _ => For(StartupFailureReason.MigrationTimedOut)
         };
     }
 
@@ -261,9 +281,22 @@ internal static class StartupMessages
                 return For(StartupFailureReason.DatabaseDamaged);
             case DatabaseUpgradeFailure.BackupFailed:
                 return For(StartupFailureReason.BackupBeforeUpgradeFailed);
+            case DatabaseUpgradeFailure.OtherProgramMigrating:
+                return For(StartupFailureReason.OtherProgramMigrating);
+            case DatabaseUpgradeFailure.DatabaseInUse:
+                return WithBackup(For(StartupFailureReason.DatabaseInUseDuringUpgrade), exception.BackupPath);
+            case DatabaseUpgradeFailure.MigrationTimedOut:
+                return WithBackup(For(StartupFailureReason.MigrationTimedOut), exception.BackupPath);
             default:
                 return MigrationFailed(exception);
         }
+    }
+
+    private static StartupFailure WithBackup(StartupFailure failure, string? backupPath)
+    {
+        return backupPath == null
+            ? failure
+            : failure with { Message = failure.Message + $" En sikkerhetskopi fra før oppgraderingen er lagret her: {backupPath}. Ikke slett den." };
     }
 
     private static StartupFailure MigrationFailed(DatabaseUpgradeException exception)

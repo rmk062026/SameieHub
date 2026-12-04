@@ -152,7 +152,16 @@ else
         return 1;
     }
 
-    await app.Services.MigrateSameieHubDatabaseAsync();
+    try
+    {
+        await app.Services.MigrateSameieHubDatabaseAsync();
+    }
+    catch (MigrationBlockedException exception)
+    {
+        Console.Error.WriteLine(StartupMessages.For(exception).Message);
+
+        return 1;
+    }
 }
 
 if (seedDemo)

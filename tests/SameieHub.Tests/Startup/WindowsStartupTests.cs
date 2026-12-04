@@ -297,6 +297,34 @@ public class WindowsStartupTests : IDisposable
         Assert.Equal(0, asked);
     }
 
+    [Theory]
+    [InlineData(DatabaseUpgradeFailure.OtherProgramMigrating, "OtherProgramMigrating", "En annen utgave")]
+    [InlineData(DatabaseUpgradeFailure.DatabaseInUse, "DatabaseInUseDuringUpgrade", "i bruk av et annet program")]
+    [InlineData(DatabaseUpgradeFailure.MigrationTimedOut, "MigrationTimedOut", "innen tidsgrensen")]
+    public async Task ABlockedMigration_StopsTheStartWithAClearMessage_AndReleasesTheLock(DatabaseUpgradeFailure failure, string reason, string text)
+    {
+        var expected = Enum.Parse<StartupFailureReason>(reason);
+        var backup = Path.Combine("backup-folder", "before-upgrade.db");
+
+        var result = await WindowsStartup.PrepareAsync(
+            DatabasePath, new RecordingRestore(), () => throw new DatabaseUpgradeException(failure, "Blocked.", backup), NullLogger.Instance);
+
+        Assert.Equal(expected, result.Failure!.Reason);
+        Assert.Contains(text, result.Failure.Message);
+        Assert.Equal(expected != StartupFailureReason.OtherProgramMigrating, result.Failure.Message.Contains(backup));
+        using var free = InstanceLock.TryAcquire(InstanceLock.PathFor(DatabasePath));
+        Assert.NotNull(free);
+    }
+
+    [Theory]
+    [InlineData(MigrationBlock.OtherProgramMigrating, "OtherProgramMigrating")]
+    [InlineData(MigrationBlock.DatabaseInUse, "DatabaseInUseDuringUpgrade")]
+    [InlineData(MigrationBlock.TimedOut, "MigrationTimedOut")]
+    public void ABlockedDevelopmentStart_HasTheSameMessages(MigrationBlock block, string reason)
+    {
+        Assert.Equal(StartupMessages.For(Enum.Parse<StartupFailureReason>(reason)), StartupMessages.For(new MigrationBlockedException(block)));
+    }
+
     [Fact]
     public void EveryFailureHasAReadableNorwegianMessage()
     {

@@ -23,17 +23,20 @@ public sealed class DatabaseUpgrader
     private readonly IDbContextFactory<SameieHubDbContext> _contextFactory;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<DatabaseUpgrader> _logger;
+    private readonly MigrationLimits _limits;
 
     public DatabaseUpgrader(
         string databasePath,
         IDbContextFactory<SameieHubDbContext> contextFactory,
         TimeProvider timeProvider,
-        ILogger<DatabaseUpgrader> logger)
+        ILogger<DatabaseUpgrader> logger,
+        MigrationLimits? limits = null)
     {
         _databasePath = databasePath;
         _contextFactory = contextFactory;
         _timeProvider = timeProvider;
         _logger = logger;
+        _limits = limits ?? MigrationLimits.Default;
     }
 
     private string BackupFolder => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_databasePath))!, BackupFolderName);
@@ -41,14 +44,26 @@ public sealed class DatabaseUpgrader
     /// <exception cref="DatabaseUpgradeException">The database was not migrated. <see cref="DatabaseUpgradeException.Reason"/> says why.</exception>
     public async Task UpgradeAsync(CancellationToken cancellationToken = default)
     {
+        // Held from before the database is looked at until it is migrated, so two programs never do this at the same time.
+        using var migrationLock = await AcquireMigrationLockAsync(cancellationToken);
+
         var status = Inspect();
         var backupPath = status == BackupFileStatus.Older ? CreateBackup() : null;
         var lastMigrationBefore = File.Exists(_databasePath) && status != null ? DatabaseBackupValidator.FindLastMigrationId(_databasePath) : null;
 
         try
         {
+            // After the backup, so the copy is made before anything in the database is touched.
+            await LeftOverMigrationLock.RemoveAsync(_databasePath, _limits.ObserveLeftOverLock, _logger, cancellationToken);
+
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            await context.Database.MigrateAsync(cancellationToken);
+            await _limits.RunAsync(token => context.Database.MigrateAsync(token), cancellationToken);
+        }
+        catch (MigrationBlockedException exception)
+        {
+            _logger.LogError("The database was not migrated: {Reason}.", exception.Reason);
+
+            throw Blocked(exception, backupPath);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -67,6 +82,32 @@ public sealed class DatabaseUpgrader
         {
             DeleteOldBackups();
         }
+    }
+
+    private async Task<MigrationFileLock> AcquireMigrationLockAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await MigrationFileLock.AcquireAsync(_databasePath, _limits.WaitForOtherProgram, cancellationToken);
+        }
+        catch (MigrationBlockedException exception)
+        {
+            _logger.LogError("The database was not migrated: {Reason}.", exception.Reason);
+
+            throw Blocked(exception, backupPath: null);
+        }
+    }
+
+    private static DatabaseUpgradeException Blocked(MigrationBlockedException exception, string? backupPath)
+    {
+        var reason = exception.Reason switch
+        {
+            MigrationBlock.OtherProgramMigrating => DatabaseUpgradeFailure.OtherProgramMigrating,
+            MigrationBlock.DatabaseInUse => DatabaseUpgradeFailure.DatabaseInUse,
+            _ => DatabaseUpgradeFailure.MigrationTimedOut
+        };
+
+        return new DatabaseUpgradeException(reason, exception.Message, backupPath, liveDatabaseVerified: false, exception);
     }
 
     /// <summary>
@@ -228,7 +269,16 @@ public enum DatabaseUpgradeFailure
     BackupFailed,
 
     /// <summary>A migration failed. The backup (<see cref="DatabaseUpgradeException.BackupPath"/>) is kept.</summary>
-    MigrationFailed
+    MigrationFailed,
+
+    /// <summary>Another SameieHub program is migrating the same database, so nothing was done.</summary>
+    OtherProgramMigrating,
+
+    /// <summary>EF Core's lock row is there, and something is using the database, so the row was not removed.</summary>
+    DatabaseInUse,
+
+    /// <summary>The migration did not finish within its time limit and was cancelled.</summary>
+    MigrationTimedOut
 }
 
 /// <summary>The message never contains a path or any data from the database. The backup path is a separate property so the screen can show it.</summary>

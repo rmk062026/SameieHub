@@ -1,6 +1,8 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using SameieHub.Domain;
 using SameieHub.Infrastructure.Backup;
 using SameieHub.Infrastructure.Persistence;
@@ -54,11 +56,18 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Creates the database or applies pending migrations. Migrations are the only way the schema is created.
     /// </summary>
-    public static async Task MigrateSameieHubDatabaseAsync(this IServiceProvider services)
+    /// <exception cref="MigrationBlockedException">It was not safe to migrate, or it took too long.</exception>
+    public static async Task MigrateSameieHubDatabaseAsync(this IServiceProvider services, MigrationLimits? limits = null)
     {
+        limits ??= MigrationLimits.Default;
         var factory = services.GetRequiredService<IDbContextFactory<SameieHubDbContext>>();
+        var logger = services.GetService<ILoggerFactory>()?.CreateLogger(nameof(LeftOverMigrationLock)) ?? NullLogger.Instance;
 
         await using var context = await factory.CreateDbContextAsync();
-        await context.Database.MigrateAsync();
+        var databasePath = new SqliteConnectionStringBuilder(context.Database.GetConnectionString()).DataSource;
+
+        using var migrationLock = await MigrationFileLock.AcquireAsync(databasePath, limits.WaitForOtherProgram);
+        await LeftOverMigrationLock.RemoveAsync(databasePath, limits.ObserveLeftOverLock, logger);
+        await limits.RunAsync(token => context.Database.MigrateAsync(token));
     }
 }

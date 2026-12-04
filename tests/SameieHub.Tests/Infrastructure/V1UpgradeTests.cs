@@ -10,7 +10,7 @@ namespace SameieHub.Tests.Infrastructure;
 /// </summary>
 public class V1UpgradeTests
 {
-    private static readonly string[] V1Migrations =
+    internal static readonly string[] V1Migrations =
     [
         "20261117121842_InitialCreate",
         "20261117130611_AddHousingUnitDetails",
