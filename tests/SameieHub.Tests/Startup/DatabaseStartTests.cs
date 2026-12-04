@@ -62,9 +62,20 @@ public class DatabaseStartTests : IDisposable
         await StopAsync(program);
 
         const string newColumn = "SELECT COUNT(*) FROM pragma_table_info('MeterReadings') WHERE name = 'PublicId'";
-        Assert.Equal("1", await DatabaseTestFiles.ScalarAsync(DevelopmentDatabase, newColumn));
+        Assert.Equal("1", await ReadKilledDatabaseAsync(DevelopmentDatabase, newColumn));
         Assert.Equal([OrdinaryDatabase], Directory.GetFileSystemEntries(OrdinaryFolder));
         Assert.Equal(before, File.ReadAllBytes(OrdinaryDatabase));
+    }
+
+    /// <summary>The program was killed, so SQLite may have to finish or undo its last write. A read-only connection cannot do that.</summary>
+    private static async Task<string?> ReadKilledDatabaseAsync(string path, string sql)
+    {
+        await using var connection = new SqliteConnection($"Data Source={path};Mode=ReadWrite;Pooling=False");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        return (await command.ExecuteScalarAsync())?.ToString();
     }
 
     private static async Task WriteV1DatabaseAsync(string path)
