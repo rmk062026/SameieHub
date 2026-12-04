@@ -968,6 +968,56 @@ Den publiserte `SameieHub.exe` bruker alltid beskyttet Windows-modus, og ingen i
 ### Avslutning, omstart og Om (M8-5)
 `ShutdownService` (singleton, registrert i `WebAppSetup`) er den eneste veien til å stoppe programmet fra grensesnittet, og den gjør noe bare i Windows-modus. Knappen i sidemenyen (`ShutdownControl`) og pipekommandoen `STOP` bruker den begge. Den planlegger `StopApplication()` etter 1,5 sekunder og varsler alle åpne sider, som bytter innholdet med en melding (`ShutdownNotice` i `MainLayout`). Det finnes ingen HTTP-adresse for dette: forespørselen kommer over Blazor-forbindelsen som tilgangsvakten beskytter. Ved «Avslutt og start på nytt» merker tjenesten at programmet skal starte igjen. `Program.cs` starter da `SameieHub.exe` på nytt (`RestartLaunch`), men først etter at instanssperren og databasen er frigitt, og det nye programmet venter på prosessen og sperren (`--restarted-after=<nummer>`) før en ventende gjenoppretting gjennomføres i den vanlige oppstarten. `AppVersion` leser versjonen fra assemblyen, og `/om` viser den. Se [WINDOWS_DISTRIBUTION_PLAN.md](WINDOWS_DISTRIBUTION_PLAN.md), vedlegg E.
 
+## Oppstart etter en avbrutt migrering
+
+### Årsaken
+EF Core markerer en pågående migrering med én rad (`Id = 1`) i tabellen `__EFMigrationsLock`. Raden skrives før migreringens transaksjon og slettes etterpå. Drepes prosessen imellom (strømbrudd, Oppgavebehandling, krasj), ruller SQLite tilbake selve migreringen, men raden blir liggende. Neste `MigrateAsync` spør da hvert sekund om raden er borte, **uten tidsgrense**, også når ingen migrering gjenstår. Microsofts råd er å slette raden manuelt («Handling abandoned locks»). EF Core har ingen innstilling for tidsgrense eller automatisk opprydding, men den asynkrone ventingen kan avbrytes.
+
+Raden inneholder bare et tidspunkt. Den sier ikke hvilken prosess som laget den, så alder alene kan ikke skille en pågående migrering fra en etterlatt lås.
+
+### Strategien (`Persistence/MigrationSafety.cs`)
+
+```mermaid
+flowchart TD
+    A[Oppstart] --> B{Fillåsen ledig innen 30 s?}
+    B -- nei --> X[Stopp: en annen SameieHub oppgraderer]
+    B -- ja --> C[Kontroller databasen og ta sikkerhetskopi ved behov]
+    C --> D{Rad i __EFMigrationsLock?}
+    D -- nei --> M[Migrer, høyst 5 minutter]
+    D -- ja --> E{Samme rad etter 5 s, og SQLite gir enerett?}
+    E -- nei --> Y[Stopp: databasen er i bruk, raden beholdes]
+    E -- ja --> F[Slett raden i den samme transaksjonen] --> M
+```
+
+| Vern | Hva det utelukker |
+|---|---|
+| **Fillås** (`<database>.migration-lock`, `FileShare.None`) holdt gjennom hele kontrollen og migreringen | en annen SameieHub med dette vernet. Windows slipper låsen når prosessen dør, så den kan ikke bli etterlatt. Selve filen blir liggende og slettes aldri |
+| **Observasjonstid** (5 s): raden må være uendret | et program uten fillåsen (eldre SameieHub, `dotnet ef`) som slipper eller tar låsen imens |
+| **Enerett i SQLite** (`locking_mode = EXCLUSIVE` + `BEGIN EXCLUSIVE`), raden leses på nytt og slettes i samme transaksjon | at noen leser eller skriver databasen; i WAL-modus også at andre har den åpen |
+| **Tidsgrense** (5 min) på migreringen | evig venting, også hvis en ny lås dukker opp etter kontrollen |
+
+Rekkefølgen er bevisst: sikkerhetskopien tas **før** låseraden røres. Windows-starten (`DatabaseUpgrader`) og utviklingsstarten (`MigrateSameieHubDatabaseAsync`) bruker det samme vernet. Ved gjenoppretting fjernes tabellen `__EFMigrationsLock` fra **arbeidskopien**, som bare gjenopprettingen bruker, slik at en kopi tatt etter et avbrudd ikke gir en låst database. Selve kopifilen endres ikke.
+
+Hver stopp gir en norsk melding (`StartupMessages`), og loggen får bare årsaken.
+
+### Alternativer som ble vurdert
+
+| Alternativ | Hvorfor ikke |
+|---|---|
+| Slette raden ved hver oppstart | kan slette låsen til en migrering som pågår |
+| Slette når raden er gammel nok | alderen viser ikke om prosessen lever, og PC-klokken kan endres |
+| Lagre prosess-ID ved siden av raden | prosess-ID-er gjenbrukes, og EF Core eier tabellen |
+| Bare tidsgrense og melding | brukeren måtte redigere databasen selv |
+| Bare `InstanceLock` | den finnes bare i Windows-modus, ikke i utviklingsstarten |
+
+### Gjenstående risiko
+
+- Et program **uten** fillåsen som står stille i mer enn 5 sekunder mellom å ha tatt EF-låsen og å ha begynt transaksjonen, og ikke leser eller skriver imens, kan miste låsen sin.
+- I rollback-journalmodus (ikke WAL) kan SQLite ikke se en annen prosess som bare har databasen åpen uten å bruke den.
+- En reell migrering som trenger mer enn 5 minutter, avbrytes ved hver start. Dagens migreringer tar under et sekund på testdatabasene.
+- Tidsgrensen avbryter ikke en SQL-setning som alt kjører; den virker før neste. Venting på en opptatt database stoppes av SQLite-klientens egen grense (30 s).
+- Versjon 1.0 har ikke dette vernet. En database som den har låst, repareres først når den startes med en versjon som har det.
+
 ## Møteadministrasjon
 
 Krav og tabeller står i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md). Lagdelingen er den samme som for de andre modulene: `Meetings`-sidene kaller `MeetingService`, som bruker `IMeetingRepository` (implementert av `EfMeetingRepository`).

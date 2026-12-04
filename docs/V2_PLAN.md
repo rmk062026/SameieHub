@@ -532,7 +532,7 @@ Kjent og gjenstående:
 - En database som er oppgradert, kan ikke brukes av en eldre programversjon.
 - Vernet av historikken ligger i programmet og i fremmednøklene. Noen som skriver SQL rett i databasefilen, kan fortsatt endre den.
 - Avlesningslisten og historikken hentes med flere spørringer. Endres noe i en annen fane akkurat imens, kan visningen være ujevn til siden lastes på nytt. Lagrede data påvirkes ikke.
-- Drepes programmet mens en migrering kjører, kan EF Cores migreringslås (tabellen `__EFMigrationsLock`) bli liggende, og neste start venter da uten å bli ferdig. Dataene går ikke tapt. Dette gjelder alle migreringer, ikke bare M2a, og er ikke rettet.
+- Drepes programmet mens en migrering kjører, blir EF Cores migreringslås liggende. Det ble ikke rettet i M2a, men i en egen pull request etterpå: se [ARCHITECTURE.md](ARCHITECTURE.md#oppstart-etter-en-avbrutt-migrering).
 - Målerbytte, antall undermålere og avlesningsrunder hører til M2b–M2d.
 
 ### M1-status
