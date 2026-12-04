@@ -64,7 +64,8 @@ public class DatabaseUpgraderTests : IDisposable
         Assert.Equal(DatabaseUpgradeFailure.EmptyDatabaseFile, exception.Reason);
         Assert.Equal(0, new FileInfo(DatabasePath).Length);
         Assert.False(Directory.Exists(BackupFolder));
-        Assert.Equal([DatabasePath], Directory.GetFiles(_folder));
+        // The only other file is the one SameieHub locks while it looks at and migrates a database.
+        Assert.Equal([DatabasePath, MigrationFileLock.PathFor(DatabasePath)], Directory.GetFiles(_folder).Order());
     }
 
     [Fact]

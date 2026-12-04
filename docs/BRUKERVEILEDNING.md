@@ -118,9 +118,28 @@ En **testversjon** (versjonsnummer med tillegg, for eksempel `2.0.0-alpha.3`) ne
   - «Databasen er laget av en nyere versjon»: du har startet en eldre versjon enn den som sist brukte databasen. Installer den nyeste versjonen. Ikke rediger eller slett databasefilen.
   - «En gjenoppretting ble avbrutt og ikke kunne fullføres trygt»: ingenting er slettet. Se «Hvis gjenopprettingen står uavklart» i [ARCHITECTURE.md](ARCHITECTURE.md), og få hjelp.
   - «Databasen kunne ikke oppgraderes»: meldingen sier hvor kopien fra før oppgraderingen ligger (`pre-migration`). Ikke slett den.
+  - «En annen utgave av SameieHub holder på å oppgradere databasen»: vent til den er ferdig, og start på nytt.
+  - «Databasen har en lås etter en databaseoppgradering, og SameieHub kan ikke bevise at den er etterlatt»: se «Fjerne en etterlatt migreringslås» nedenfor.
+  - «… den er i bruk av et annet program»: lukk andre programmer som bruker databasen, eller start PC-en på nytt, og prøv igjen.
+  - «Oppgraderingen av databasen ble ikke ferdig innen tidsgrensen»: lukk andre programmer som bruker databasen, og start på nytt. Er databasen svært stor, kan grensen økes for én start, her til 30 minutter: `& "$env:LOCALAPPDATA\Programs\SameieHub\SameieHub.exe" --Database:MigrationTimeoutMinutes=30`
 - **Nettleseren viser «Ingen tilgang»:** adressen virker bare i nettleseren programmet selv åpnet. Velg SameieHub i Start-menyen for å åpne en ny fane.
 - **Hente fram en eldre tilstand:** bruk en sikkerhetskopi (punkt 5). Filene i `pre-migration` er også gyldige sikkerhetskopier fra før en oppgradering: du kan velge en av dem under «Gjenopprett fra sikkerhetskopi». SameieHub ruller aldri tilbake databasen automatisk.
 - **Få hjelp:** ha klart versjonsnummeret (punkt 3), meldingen du fikk, og de siste loggfilene i `%LOCALAPPDATA%\SameieHub\logs`. Loggene inneholder ikke personopplysninger, men se gjennom dem før du sender dem. Send ikke databasen eller sikkerhetskopier. Kontaktinformasjon og dokumentasjon: [github.com/rmk062026/SameieHub](https://github.com/rmk062026/SameieHub).
+
+### Fjerne en etterlatt migreringslås
+
+Gjør dette bare når SameieHub ber om det. Rediger aldri databasen selv.
+
+1. **Start PC-en på nytt.** Da arbeider ingen andre programmer med databasen.
+2. Ikke start SameieHub eller utviklerverktøy ennå.
+3. Åpne PowerShell og kjør:
+
+   ```powershell
+   & "$env:LOCALAPPDATA\Programs\SameieHub\SameieHub.exe" --remove-migration-lock
+   ```
+
+4. Programmet tar først en sikkerhetskopi i `pre-migration` (`sameiehub-before-lock-removal-…`), fjerner låsen og forteller hvor kopien ligger. Er databasen i bruk, fjernes ingenting.
+5. Start SameieHub på vanlig måte.
 
 ## 9. Hvor dataene lagres
 

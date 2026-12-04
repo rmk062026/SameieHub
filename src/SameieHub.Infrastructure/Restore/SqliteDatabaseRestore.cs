@@ -92,6 +92,10 @@ public sealed class SqliteDatabaseRestore : IDatabaseRestore
         CopyToWorkingFile(source);
         Step("staged-copy-written");
 
+        // A backup of a database whose migration was killed carries EF Core's lock row. The working copy is used by
+        // nothing else, and a restored database must never start out locked.
+        RemoveMigrationLockFromWorkingFile();
+
         var wasUpgraded = status == BackupFileStatus.Older;
         if (wasUpgraded)
         {
@@ -206,6 +210,24 @@ public sealed class SqliteDatabaseRestore : IDatabaseRestore
         {
             DiscardPending();
             throw new DatabaseRestoreException(DatabaseRestoreFailure.WriteFailed, "The working copy could not be written.", exception);
+        }
+    }
+
+    private void RemoveMigrationLockFromWorkingFile()
+    {
+        try
+        {
+            var connectionString = new SqliteConnectionStringBuilder { DataSource = PendingFile, Pooling = false }.ToString();
+            using var connection = new SqliteConnection(connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "DROP TABLE IF EXISTS __EFMigrationsLock";
+            command.ExecuteNonQuery();
+        }
+        catch (SqliteException exception)
+        {
+            DiscardPending();
+            throw new DatabaseRestoreException(DatabaseRestoreFailure.InvalidBackup, "The working copy could not be prepared.", exception);
         }
     }
 

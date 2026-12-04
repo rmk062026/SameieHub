@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Data.Sqlite;
 using SameieHub.Tests.Infrastructure;
 using SameieHub.Web.Hosting;
+using static SameieHub.Tests.Startup.ProgramProcess;
 
 namespace SameieHub.Tests.Startup;
 
@@ -145,32 +146,7 @@ public class DatabaseStartTests : IDisposable
 
     private Process Start(string? databasePath, params string[] args)
     {
-        var program = typeof(Program).Assembly.Location;
-        var start = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = Path.GetDirectoryName(program)!,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false
-        };
-        start.ArgumentList.Add(program);
-        foreach (var argument in args)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        // Other tests set Database__Path in this process, and the new process must not inherit it.
-        start.Environment.Remove("Database__Path");
-        start.Environment.Remove(WindowsHost.EnvironmentVariableName);
-        start.Environment["USERPROFILE"] = _profile;
-        if (databasePath != null)
-        {
-            start.Environment["Database__Path"] = databasePath;
-        }
-
-        return Process.Start(start)!;
+        return ProgramProcess.Start(_profile, databasePath, args);
     }
 
     private async Task<(int ExitCode, string Output)> RunAsync(string? databasePath, params string[] args)
@@ -189,34 +165,5 @@ public class DatabaseStartTests : IDisposable
         {
             await StopAsync(program);
         }
-    }
-
-    private static async Task<string> ReadUntilAsync(Process program, string expected)
-    {
-        var output = new StringBuilder();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        while (!output.ToString().Contains(expected))
-        {
-            var line = await program.StandardOutput.ReadLineAsync(timeout.Token);
-            if (line == null)
-            {
-                await StopAsync(program);
-                Assert.Fail($"The program ended before it wrote \"{expected}\":{Environment.NewLine}{output}{await program.StandardError.ReadToEndAsync()}");
-            }
-
-            output.AppendLine(line);
-        }
-
-        return output.ToString();
-    }
-
-    private static async Task StopAsync(Process program)
-    {
-        if (!program.HasExited)
-        {
-            program.Kill(entireProcessTree: true);
-        }
-
-        await program.WaitForExitAsync();
     }
 }

@@ -68,6 +68,16 @@ Den første nye migreringen i versjon 2 (`AddMeterReadingHistory`, M2a) kontroll
 - `scripts/Test-PreviewInstallerGuard.ps1` kontrollerer at en testversjon ikke installeres over versjon 1 eller en ferdig versjon.
 - Oppstartstestene sletter de midlertidige mappene sine med `TestLinks.DeleteFolder`. Den fjerner junctions som lenker og prøver på nytt i omtrent fem sekunder når en fil er kortvarig i bruk; en vedvarende lås gir fortsatt feil. `Startup/TestLinksTests` kontrollerer dette.
 
+## Avbrutt migrering
+
+| Fil | Dekker |
+|---|---|
+| `Infrastructure/AbandonedMigrationLockTests` | egen etterlatt lås fjernes uten tap av rader; lås av ukjent opphav beholdes, også til en levende EF-migrering uten vernet (WAL og rollback-journal); kontrollert fjerning med sikkerhetskopi; gjentatte og samtidige starter; tidsgrensen og innstillingen; fillåsens navn; feil under migreringen; gjenoppretting av en kopi med lås |
+| `Startup/InterruptedMigrationTests` | det bygde programmet drepes mens det oppgraderer en midlertidig database fra versjon 1 (med 100 000 oppdiktede avlesninger) og startes på nytt; ukjent lås og `--remove-migration-lock`; ugyldig tidsgrense; to programmer startes samtidig |
+| `Startup/WindowsStartupTests` | de norske meldingene |
+
+Testen som holder programmet fast midt i migreringen, må ta skrivelåsen i det korte rommet etter at EF Core har satt låseraden. Den venter derfor uten pause. Klarer den det ikke, feiler den tydelig i stedet for å bestå uten å ha testet avbruddet. Før databasen leses rett etter et tvangsavsluttet program, venter testene ut en forbigående I/O-feil fra SQLite.
+
 ## Møtedelen
 
 | Fil | Dekker |
