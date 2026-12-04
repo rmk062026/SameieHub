@@ -31,20 +31,35 @@ public static class ChargingInput
             return "Skriv målerstanden som et tall, for eksempel 1234,5.";
         }
 
+        var limits = $"Målerstanden kan ha høyst {MeterReading.KwhDecimals} desimaler og være høyst {ChargingText.Number(MeterReading.MaxKwh)} kWh. "
+            + "Ingenting rundes av eller lagres.";
+
+        // Checked on the text, because decimal.Parse itself rounds a number with very many digits.
+        if (CountDecimals(normalized) > MeterReading.KwhDecimals)
+        {
+            return limits;
+        }
+
         try
         {
             MeterReading.CheckKwh(parsed);
         }
         catch (ArgumentException)
         {
-            return parsed < 0
-                ? "Målerstanden kan ikke være negativ."
-                : $"Målerstanden kan ha høyst {MeterReading.KwhDecimals} desimaler og være høyst {ChargingText.Number(MeterReading.MaxKwh)} kWh.";
+            return parsed < 0 ? "Målerstanden kan ikke være negativ." : limits;
         }
 
         kwh = parsed;
 
         return null;
+    }
+
+    /// <summary>The number of decimals written, not counting zeros at the end.</summary>
+    private static int CountDecimals(string normalized)
+    {
+        var point = normalized.IndexOf('.');
+
+        return point < 0 ? 0 : normalized[(point + 1)..].TrimEnd('0').Length;
     }
 
     /// <summary>The value for a datetime-local input, from a UTC time shown as Norwegian time.</summary>
@@ -76,6 +91,24 @@ public static class ChargingInput
         return problem == LocalTimeProblem.DoesNotExist
             ? "Dette klokkeslettet fantes ikke: klokken ble stilt frem ved overgangen til sommertid. Velg et annet klokkeslett."
             : "Dette klokkeslettet forekommer to ganger ved overgangen til vintertid. Velg om avlesningen var før (sommertid) eller etter (vintertid) klokken ble stilt tilbake.";
+    }
+
+    /// <summary>
+    /// The read time of a corrected reading. The input only has minutes, so when it still shows the time of the original
+    /// reading, the original is returned unchanged, with its seconds.
+    /// </summary>
+    /// <returns>null when the time is fine, otherwise a Norwegian error message.</returns>
+    public static string? TryConvertCorrectedTime(string? text, bool? ambiguousIsDaylightTime, DateTime originalUtc, out DateTime utc)
+    {
+        var error = TryConvertToUtc(text, ambiguousIsDaylightTime, out utc);
+        var originalMinute = originalUtc.AddTicks(-(originalUtc.Ticks % TimeSpan.TicksPerMinute));
+
+        if (error == null && utc == originalMinute)
+        {
+            utc = originalUtc;
+        }
+
+        return error;
     }
 
     /// <summary>True when the text is a time that happens twice, so the form must ask which one is meant.</summary>

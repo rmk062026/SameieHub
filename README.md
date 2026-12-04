@@ -159,7 +159,7 @@ En ferdig versjon (versjonsnummer uten tillegg, for eksempel `2.0.0`) bruker den
 | **Styresaker** | Status, prioritet, møtedato, vedtak med vedtaksdato, søk og filtre, kobling til boenhet og oppgaver |
 | **Møter** | Styremøter og årsmøter med agenda, deltakere, referat, forslag og vedtak, godkjenning og låsing, bevarte referatversjoner og oppfølgingsoppgaver |
 | **Oppgaver** | Generelle oppgaver og vedlikehold med frist, ansvarlig, prioritet og status, søk og filtre |
-| **Elbillading** | Ladeanlegg med hovedmåler, ladere med undermålere i to sikringsskap, manuelle avlesninger, historikk med korrigering og avstemming |
+| **Elbillading** | Ladeanlegg med hovedmåler, ladere med undermålere i to sikringsskap, manuelle avlesninger, korrigering og sletting med bevart endringshistorikk, og avstemming |
 | **Sikkerhetskopi** | Lage, kontrollere og gjenopprette en kopi av hele databasen |
 
 ## Kort brukerveiledning
@@ -278,7 +278,7 @@ Bare testene for møtestatusreglene:
 dotnet test SameieHub.slnx --filter "FullyQualifiedName~MeetingStatusRules"
 ```
 
-Testene bruker midlertidige databaser og fiktive data. Per 3. desember 2026 er det 1926 automatiske tester.
+Testene bruker midlertidige databaser og fiktive data. Per 4. desember 2026 er det 2027 automatiske tester.
 
 [GitHub Actions](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) kjører på pull requests og ved push til `main`:
 

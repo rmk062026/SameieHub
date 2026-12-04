@@ -555,7 +555,7 @@ public class ChargingPagesTests : ChargingUiTestBase
         var first = await SubMeterAsync(0);
         foreach (var reading in await Charging.GetReadingsAsync(first.Id))
         {
-            await Charging.DeleteReadingAsync(reading.Id);
+            await Charging.DeleteReadingAsync(reading.Id, "Feil tidspunkt");
         }
 
         await Charging.RegisterReadingAsync(first.Id, new MeterReadingDetails { ReadAt = Jan1.AddHours(10), Kwh = 101 });
@@ -636,6 +636,7 @@ public class ChargingPagesTests : ChargingUiTestBase
         cut.WaitForElement(".data-table");
         cut.FindAll("button").First(button => button.TextContent == "Korriger").Click();
         cut.Find($"#correct-kwh-{MainMeter.Id}").Input("35");
+        cut.Find($"#correct-reason-{MainMeter.Id}").Input("Lest feil");
         cut.Find(".correction-form").Submit();
 
         cut.WaitForAssertion(() => Assert.Contains("Avlesningen er korrigert", cut.Markup));
@@ -654,6 +655,7 @@ public class ChargingPagesTests : ChargingUiTestBase
         cut.WaitForElement(".data-table");
         cut.FindAll("button").First(button => button.TextContent == "Korriger").Click();
         cut.Find($"#correct-kwh-{MainMeter.Id}").Input("5");
+        cut.Find($"#correct-reason-{MainMeter.Id}").Input("Lest feil");
         cut.Find(".correction-form").Submit();
 
         cut.WaitForAssertion(() => Assert.Contains("kan ikke gå ned", cut.Find(".correction-form").TextContent));
@@ -686,7 +688,7 @@ public class ChargingPagesTests : ChargingUiTestBase
         cut.WaitForElement(".data-table");
         cut.FindAll("button").First(button => button.TextContent == "Slett").Click();
 
-        Assert.Contains("kan ikke angres", cut.Find("[role=alertdialog]").TextContent);
+        Assert.Contains("endringshistorikken", cut.Find("[role=alertdialog]").TextContent);
         Assert.Single(await Charging.GetReadingsAsync(MainMeter.Id));
 
         cut.FindAll("button").First(button => button.TextContent == "Avbryt").Click();
@@ -695,7 +697,7 @@ public class ChargingPagesTests : ChargingUiTestBase
     }
 
     [Fact]
-    public async Task Delete_Confirmed_RemovesReading()
+    public async Task Delete_ConfirmedWithAReason_LeavesTheReadingOut()
     {
         await SeedFacilityAsync(1);
         await Charging.RegisterReadingAsync(MainMeter.Id, new MeterReadingDetails { ReadAt = Jan1, Kwh = 10 });
@@ -703,6 +705,7 @@ public class ChargingPagesTests : ChargingUiTestBase
         var cut = Render<MeterReadingsPanel>(parameters => parameters.Add(panel => panel.MeterId, MainMeter.Id));
         cut.WaitForElement(".data-table");
         cut.FindAll("button").First(button => button.TextContent == "Slett").Click();
+        cut.Find($"#delete-reason-{MainMeter.Id}").Input("Feil måler");
         cut.FindAll("button").First(button => button.TextContent.Contains("Ja, slett")).Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Avlesningen er slettet", cut.Markup));

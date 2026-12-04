@@ -29,10 +29,12 @@
     }
     else if (_readings.Count == 0)
     {
+        <span data-testid="reading-panel-ready" hidden></span>
         <p class="text-muted mb-0">Ingen avlesninger er registrert for denne måleren. Den første avlesningen blir startverdien.</p>
     }
     else
     {
+        <span data-testid="reading-panel-ready" hidden></span>
         <p class="text-muted" data-testid="reading-explanation">Målerstand er tallet måleren viste (totalt kWh). Forbruk siden forrige avlesning er forskjellen mellom to målerstander.</p>
         <div class="data-table-card">
             <table class="table data-table table-cards" data-testid="reading-table">
@@ -82,7 +84,7 @@
     {
         <form class="correction-form" @onsubmit="SaveCorrectionAsync" novalidate aria-labelledby="correction-title">
             <h3 id="correction-title">Korriger avlesning</h3>
-            <p class="text-muted">Bruk korrigering bare når avlesningen er registrert feil. Verdien må passe mellom avlesningen før og etter.</p>
+            <p class="text-muted">Bruk korrigering bare når avlesningen er registrert feil. Verdien må passe mellom avlesningen før og etter. Den gamle verdien beholdes i endringshistorikken.</p>
             <div class="row g-3">
                 <div class="col-md-6">
                     <ReadingTimeField Id="@($"correct-time-{MeterId}")" @bind-Value="_correctTime" @bind-AmbiguousIsDaylightTime="_correctAmbiguous" Error="@_timeError" />
@@ -105,6 +107,15 @@
                         <div class="validation-message" role="alert">@_notesError</div>
                     }
                 </div>
+                <div class="col-12">
+                    <label for="@($"correct-reason-{MeterId}")" class="form-label">Begrunnelse for korrigeringen <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input id="@($"correct-reason-{MeterId}")" class="form-control" @bind="_reason" @bind:event="oninput"
+                           maxlength="@MeterReadingRevision.MaxReasonLength" autocomplete="off" aria-required="true" />
+                    @if (_reasonError != null)
+                    {
+                        <div class="validation-message" role="alert">@_reasonError</div>
+                    }
+                </div>
             </div>
             <div class="form-actions mt-3">
                 <button type="submit" class="btn btn-primary" disabled="@_isSaving">@(_isSaving ? "Lagrer …" : "Lagre korrigering")</button>
@@ -118,14 +129,28 @@
         <div class="danger-zone mt-3" role="alertdialog" aria-labelledby="delete-reading-title" aria-describedby="delete-reading-text">
             <h3 id="delete-reading-title">Slette avlesningen @ChargingText.Time(_deleting.ReadAt)?</h3>
             <p id="delete-reading-text">
-                <strong>Dette kan ikke angres.</strong> Avlesningen på @ChargingText.Kwh(_deleting.Kwh) blir slettet for alltid.
-                Forbruket mellom avlesningene før og etter regnes da ut fra de gjenværende avlesningene.
+                Avlesningen på @ChargingText.Kwh(_deleting.Kwh) tas ut av alle beregninger, men blir liggende i endringshistorikken
+                og kan gjenopprettes. Forbruket mellom avlesningene før og etter regnes ut fra de gjenværende avlesningene.
             </p>
+            <div class="mb-3">
+                <label for="@($"delete-reason-{MeterId}")" class="form-label">Begrunnelse for slettingen <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="@($"delete-reason-{MeterId}")" class="form-control" @bind="_reason" @bind:event="oninput"
+                       maxlength="@MeterReadingRevision.MaxReasonLength" autocomplete="off" aria-required="true" />
+                @if (_reasonError != null)
+                {
+                    <div class="validation-message" role="alert">@_reasonError</div>
+                }
+            </div>
             <div class="form-actions">
                 <button type="button" class="btn btn-danger" disabled="@_isDeleting" @onclick="DeleteAsync">@(_isDeleting ? "Sletter …" : "Ja, slett avlesningen")</button>
                 <button type="button" class="btn btn-outline-secondary" disabled="@_isDeleting" @onclick="CancelDelete">Avbryt</button>
             </div>
         </div>
+    }
+
+    @if (!_isLoading && _loadError == null)
+    {
+        <ReadingHistorySection MeterId="MeterId" History="_history" OnRestored="ReadingRestoredAsync" />
     }
 </section>
 
@@ -134,6 +159,7 @@
 
     private List<Row> _rows = [];
     private IReadOnlyList<MeterReading> _readings = [];
+    private IReadOnlyList<MeterReadingHistory> _history = [];
     private bool _isLoading = true;
     private string? _loadError;
     private string? _message;
@@ -149,8 +175,15 @@
     private string? _notesError;
     private bool _isSaving;
 
+    // Shared by the correction form and the delete dialog, which are never open at the same time.
+    private string? _reason;
+    private string? _reasonError;
+
     private MeterReading? _deleting;
     private bool _isDeleting;
+
+    // The values the user had in front of them when the form or the dialog was opened.
+    private MeterReadingDetails? _seen;
 
     [Parameter, EditorRequired]
     public int MeterId { get; set; }
@@ -168,6 +201,7 @@
         try
         {
             _readings = await ChargingService.GetReadingsAsync(MeterId);
+            _history = await ChargingService.GetReadingHistoryAsync(MeterId);
             BuildRows();
         }
         catch (Exception exception)
@@ -201,12 +235,14 @@
         _deleting = null;
         ClearFieldErrors();
         _correcting = reading;
+        _seen = reading.ToDetails();
         _correctTime = ChargingInput.ToInputValue(reading.ReadAt);
         _correctAmbiguous = NorwegianTime.IsAmbiguous(NorwegianTime.FromUtc(reading.ReadAt))
             ? NorwegianTime.IsDaylightTime(reading.ReadAt)
             : null;
         _correctKwh = ChargingText.Number(reading.Kwh);
         _correctNotes = reading.Notes;
+        _reason = null;
     }
 
     private void CancelCorrection()
@@ -220,6 +256,7 @@
         _timeError = null;
         _kwhError = null;
         _notesError = null;
+        _reasonError = null;
     }
 
     private async Task SaveCorrectionAsync()
@@ -236,22 +273,24 @@
 
         try
         {
-            _timeError = ChargingInput.TryConvertToUtc(_correctTime, _correctAmbiguous, out var readAt);
+            _timeError = ChargingInput.TryConvertCorrectedTime(_correctTime, _correctAmbiguous, _correcting.ReadAt, out var readAt);
+            _reasonError = string.IsNullOrWhiteSpace(_reason) ? ChargingErrorText.ReasonRequired : null;
             _kwhError = ChargingInput.TryParseKwh(_correctKwh, out var kwh);
             if (kwh == null && _kwhError == null)
             {
                 _kwhError = "Oppgi målerstanden. Skriv 0 hvis måleren viser 0.";
             }
 
-            if (_timeError != null || _kwhError != null)
+            if (_timeError != null || _kwhError != null || _reasonError != null)
             {
                 return;
             }
 
-            await ChargingService.CorrectReadingAsync(_correcting.Id, new MeterReadingDetails { ReadAt = readAt, Kwh = kwh!.Value, Notes = _correctNotes });
+            var details = new MeterReadingDetails { ReadAt = readAt, Kwh = kwh!.Value, Notes = _correctNotes };
+            var changed = await ChargingService.CorrectReadingAsync(_correcting.Id, details, _reason!, _seen);
 
             _correcting = null;
-            _message = "Avlesningen er korrigert.";
+            _message = changed ? "Avlesningen er korrigert." : "Ingenting var endret, så ingenting er lagret.";
             await LoadAsync();
         }
         catch (MeterReadingSequenceException exception)
@@ -266,6 +305,12 @@
         {
             _correcting = null;
             _errorMessage = "Avlesningen finnes ikke lenger.";
+            await LoadAsync();
+        }
+        catch (MeterReadingChangedException)
+        {
+            _correcting = null;
+            _errorMessage = ChargingErrorText.ReadingChanged;
             await LoadAsync();
         }
         catch (Exception exception)
@@ -290,6 +335,10 @@
         {
             _notesError = message;
         }
+        else if (paramName == nameof(MeterReadingRevision.Reason))
+        {
+            _reasonError = message;
+        }
         else
         {
             _kwhError = message;
@@ -302,6 +351,9 @@
         _errorMessage = null;
         _correcting = null;
         _deleting = reading;
+        _seen = reading.ToDetails();
+        _reason = null;
+        _reasonError = null;
     }
 
     private void CancelDelete()
@@ -316,16 +368,27 @@
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(_reason))
+        {
+            _reasonError = ChargingErrorText.ReasonRequired;
+
+            return;
+        }
+
         _isDeleting = true;
 
         try
         {
-            await ChargingService.DeleteReadingAsync(_deleting.Id);
-            _message = "Avlesningen er slettet.";
+            await ChargingService.DeleteReadingAsync(_deleting.Id, _reason, _seen);
+            _message = "Avlesningen er slettet. Den ligger i endringshistorikken.";
         }
         catch (KeyNotFoundException)
         {
             _errorMessage = "Avlesningen finnes ikke lenger.";
+        }
+        catch (MeterReadingChangedException)
+        {
+            _errorMessage = ChargingErrorText.ReadingChanged;
         }
         catch (Exception exception)
         {
@@ -338,6 +401,13 @@
             _isDeleting = false;
         }
 
+        await LoadAsync();
+    }
+
+    private async Task ReadingRestoredAsync()
+    {
+        _errorMessage = null;
+        _message = "Avlesningen er gjenopprettet.";
         await LoadAsync();
     }
 }

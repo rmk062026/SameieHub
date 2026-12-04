@@ -1,0 +1,156 @@
+@inject ChargingService ChargingService
+@inject ILogger<ReadingHistorySection> Logger
+
+@* The readings that have been corrected, deleted or restored. Nothing here can remove anything. *@
+@if (History.Count > 0)
+{
+    <div class="mt-3" data-testid="reading-history">
+        <Disclosure Label="Endringshistorikk" Hint="@Summary" ForceOpen="_restoring != null">
+            <ul class="list-unstyled mb-0">
+                @foreach (var entry in History)
+                {
+                    <li class="mb-3" @key="entry.Reading.Id">
+                        <strong>Avlesningen @ChargingText.Time(entry.Reading.ReadAt)</strong>
+                        @if (entry.Reading.IsDeleted)
+                        {
+                            <div>Slettet. Målerstand: @ChargingText.Kwh(entry.Reading.Kwh). Den teller ikke i noen beregning.</div>
+                        }
+                        else
+                        {
+                            <div>Gjeldende målerstand: @ChargingText.Kwh(entry.Reading.Kwh)</div>
+                        }
+                        <ol class="mb-1">
+                            @foreach (var revision in entry.Revisions)
+                            {
+                                <li>
+                                    @KindText(revision.ChangeKind) @ChargingText.Time(revision.ChangedAt). Begrunnelse: @revision.Reason
+                                    <div class="unit-sub">
+                                        Før endringen: @ChargingText.Time(revision.ReadAt), @ChargingText.Kwh(revision.Kwh)@(revision.Notes == null ? "" : $", merknad: {revision.Notes}")
+                                    </div>
+                                </li>
+                            }
+                        </ol>
+                        @if (entry.Reading.IsDeleted)
+                        {
+                            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => AskForRestore(entry.Reading)">Gjenopprett</button>
+                        }
+                    </li>
+                }
+            </ul>
+
+            @if (_restoring != null)
+            {
+                <div class="correction-form" data-testid="restore-dialog">
+                    <h3>Gjenopprette avlesningen @ChargingText.Time(_restoring.ReadAt)?</h3>
+                    <p>Avlesningen teller igjen. Den må fortsatt passe mellom avlesningene før og etter.</p>
+                    <label for="@($"restore-reason-{MeterId}")" class="form-label">Begrunnelse <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input id="@($"restore-reason-{MeterId}")" class="form-control" @bind="_reason" @bind:event="oninput"
+                           maxlength="@MeterReadingRevision.MaxReasonLength" autocomplete="off" aria-required="true" />
+                    @if (_error != null)
+                    {
+                        <div class="validation-message" role="alert">@_error</div>
+                    }
+                    <div class="form-actions mt-3">
+                        <button type="button" class="btn btn-primary" disabled="@_isSaving" @onclick="RestoreAsync">Ja, gjenopprett avlesningen</button>
+                        <button type="button" class="btn btn-outline-secondary" disabled="@_isSaving" @onclick="Cancel">Avbryt</button>
+                    </div>
+                </div>
+            }
+        </Disclosure>
+    </div>
+}
+
+@code {
+    private MeterReading? _restoring;
+
+    // The values the user had in front of them when the dialog was opened.
+    private MeterReadingDetails? _seen;
+    private string? _reason;
+    private string? _error;
+    private bool _isSaving;
+
+    [Parameter, EditorRequired]
+    public int MeterId { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MeterReadingHistory> History { get; set; } = [];
+
+    /// <summary>Raised after a reading has been restored, so the page can load the readings again.</summary>
+    [Parameter]
+    public EventCallback OnRestored { get; set; }
+
+    private string Summary => History.Count == 1 ? "1 avlesning er endret" : $"{History.Count} avlesninger er endret";
+
+    private static string KindText(MeterReadingChangeKind kind)
+    {
+        return kind switch
+        {
+            MeterReadingChangeKind.Corrected => "Korrigert",
+            MeterReadingChangeKind.Deleted => "Slettet",
+            _ => "Gjenopprettet"
+        };
+    }
+
+    private void AskForRestore(MeterReading reading)
+    {
+        _restoring = reading;
+        _seen = reading.ToDetails();
+        _reason = null;
+        _error = null;
+    }
+
+    private void Cancel()
+    {
+        _restoring = null;
+    }
+
+    private async Task RestoreAsync()
+    {
+        if (_isSaving || _restoring == null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_reason))
+        {
+            _error = ChargingErrorText.ReasonRequired;
+
+            return;
+        }
+
+        _isSaving = true;
+        _error = null;
+
+        try
+        {
+            await ChargingService.RestoreReadingAsync(_restoring.Id, _reason, _seen);
+            _restoring = null;
+            await OnRestored.InvokeAsync();
+        }
+        catch (MeterReadingSequenceException exception)
+        {
+            _error = ChargingErrorText.Sequence(exception);
+        }
+        catch (ArgumentException exception) when (exception.ParamName == nameof(MeterReadingDetails.ReadAt))
+        {
+            _error = "Måleren har en annen avlesning på nøyaktig samme tidspunkt.";
+        }
+        catch (ArgumentException exception) when (ChargingErrorText.ForReadingField(exception.ParamName) != null)
+        {
+            _error = ChargingErrorText.ForReadingField(exception.ParamName);
+        }
+        catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException)
+        {
+            _error = ChargingErrorText.ReadingChanged;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not restore a reading of meter {MeterId}.", MeterId);
+            _error = "Kunne ikke gjenopprette avlesningen. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

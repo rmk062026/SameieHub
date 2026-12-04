@@ -472,7 +472,7 @@ graph TD
     Sub --> Readings
 ```
 
-- **Klasser (Domain):** `ChargingFacility`, `EvCharger` (boenhet, nummer, produsent, modell, `ChargerStatus`, har husstanden elbil, merknader), `Meter` (`MeterKind` Main/Sub, `EvChargerId` for undermåler, `CabinetNumber` 1 eller 2) og `MeterReading` (`ReadAt` i UTC, `Kwh` som `decimal` med inntil tre desimaler, `RegisteredAt`, `UpdatedAt`, merknader). Fire repository-grensesnitt i `ChargingRepositories.cs`. `ChargingService` samler oppsett, registrering og korrigering.
+- **Klasser (Domain):** `ChargingFacility`, `EvCharger` (boenhet, nummer, produsent, modell, `ChargerStatus`, har husstanden elbil, merknader), `Meter` (`MeterKind` Main/Sub, `EvChargerId` for undermåler, `CabinetNumber` 1 eller 2) og `MeterReading` (`ReadAt` i UTC, `Kwh` som `decimal` med inntil seks desimaler, `RegisteredAt`, `UpdatedAt`, `DeletedAt`, merknader) samt `MeterReadingRevision` (historikken). Målere og avlesninger har en `PublicId` som aldri endres. Fire repository-grensesnitt i `ChargingRepositories.cs`. `ChargingService` samler oppsett, registrering og korrigering.
 - **Status er adskilt fra boenheten og fra målerne.** `ChargerStatus` (I bruk, Ikke i bruk, Midlertidig deaktivert) er administrativ. Den hindrer verken avlesning eller registrering av undermåleren, og laderen beholder måleren og all historikk. En inaktiv boenhet påvirker ikke laderen.
 - **Én lader per boenhet:** kontrolleres i tjenesten (`EvChargerAlreadyExistsException`); databasen får en unik begrensning i M4E-B. Registrering av en lader oppretter også undermåleren.
 - **Felles målerlogikk:** `MeterHistory` har reglene og beregningene for alle målere, uavhengig av om det er hoved- eller undermåler.
@@ -481,14 +481,15 @@ graph TD
 
 | Tema | Regel |
 |---|---|
-| Målerstand | Akkumulert verdi i kWh, 0–9 999 999,999, maks tre desimaler (flere avvises, ikke rundes). Aldri negativ. Målerstander summeres aldri som forbruk. |
+| Målerstand | Akkumulert verdi i kWh, 0–9 999 999,999999, maks seks desimaler (flere avvises, ikke rundes; sluttnuller teller ikke). Aldri negativ. Målerstander summeres aldri som forbruk. |
 | Første avlesning | Startverdi uten forbruk. |
 | Forbruk | Forbruk = målerstand − forrige avlesning av samme måler i tid. Beregnes alltid, lagres aldri. Samme verdi som forrige gir 0 kWh (reelt nullforbruk). |
 | Kronologi | En avlesning kan ikke være lavere enn en tidligere eller høyere enn en senere avlesning av samme måler (`MeterReadingSequenceException`, som oppgir naboavlesningen). Etterregistrering mellom to avlesninger er tillatt hvis verdien passer. |
 | Sammenfallende tidspunkt | To avlesninger av samme måler kan ikke ha nøyaktig samme tidspunkt (dato og klokkeslett). Samme dag med ulikt klokkeslett er greit. Ulike målere kan ha samme tidspunkt. Tidspunktet kan ikke ligge frem i tid. |
 | Registrering av alle målere samlet | `RegisterReadingSetAsync`: ett felles tidspunkt, hovedmåler først og så undermålerne. Settet lagres ikke som egen post; avlesningene deler bare `ReadAt`. |
 | Delvis utfylt | Tomt felt betyr «ikke avlest», aldri null kWh. Null må skrives som 0. Minst én verdi kreves. Alt kontrolleres først; er én verdi ugyldig, lagres ingenting. Et sett kan fullføres senere ved å registrere de manglende målerne med samme tidspunkt. |
-| Korrigering | `CorrectReadingAsync` endrer dato, verdi og merknad etter de samme reglene som ved registrering (uten selve avlesningen som sammenligningsgrunnlag). Ved feil endres ingenting. `RegisteredAt` beholdes, `UpdatedAt` settes. Forbruk og avstemming beregnes på nytt neste gang. Feilaktige avlesninger kan også slettes; de øvrige følger fortsatt kronologien. |
+| Korrigering | `CorrectReadingAsync` endrer dato, verdi og merknad etter de samme reglene som ved registrering (uten selve avlesningen som sammenligningsgrunnlag). Ved feil endres ingenting. `RegisteredAt` beholdes, `UpdatedAt` settes. Begrunnelse er obligatorisk, og verdiene fra før lagres. Endres ingenting, lagres heller ingen historikk. |
+| Sletting og gjenoppretting | `DeleteReadingAsync` markerer avlesningen som slettet (`DeletedAt`) med begrunnelse; den teller da ikke i kronologi, forbruk eller avstemming. `RestoreReadingAsync` tar den tilbake etter ny kronologikontroll. Ingen metode fjerner en avlesning. |
 | Avstemming | Differanse = hovedmålerforbruk − sum undermålerforbruk. Prosent = differanse / hovedmålerforbruk × 100 når hovedmålerforbruket ikke er 0. Positiv differanse betyr at hovedmåleren målte mer enn undermålerne, negativ at undermålerne tilsammen viser mer. |
 | Sammenlignbar periode | Hver måler bruker avlesningen nærmest start og slutt av perioden, men høyst 24 timer unna (`MeterHistory.DefaultTolerance`). Ved lik avstand velges den tidligste. Perioden er normalt mellom to hovedmåleravlesninger (`ChargingReconciler.MainMeterPeriods`). |
 | Ufullstendig | Mangler hovedmåleren eller en undermåler avlesning nær start eller slutt (eller har ingen avlesninger), er avstemmingen ufullstendig. Da finnes ingen differanse eller prosent, og de manglende målerne listes med årsak (`MissingStart`, `MissingEnd`, `MissingBoth`, `NoReadings`, `SameReading`). Manglende forbruk estimeres aldri, og en deaktivert lader antas ikke å ha brukt null. |
@@ -519,23 +520,49 @@ erDiagram
     ChargingFacilities ||--o{ Meters : "anlegg"
     EvChargers ||--o| Meters : "én undermåler per lader (unik)"
     Meters ||--o{ MeterReadings : "avlesninger"
+    MeterReadings ||--o{ MeterReadingRevisions : "historikk"
 ```
 
 | Tabell | Viktige kolonner | Håndheves av databasen |
 |---|---|---|
 | `ChargingFacilities` | `Id`, `Name`, `Notes`, `CreatedAt` | `CHECK (Id = 1)`: bare ett anlegg (autoinkrement starter på 1 og gjenbruker ikke Id-er, så et andre anlegg ville fått Id 2 og avvises) |
 | `EvChargers` | `ChargingFacilityId`, `HousingUnitId`, `ChargerNumber`, `Manufacturer`, `Model`, `Status` (tekst), `HasElectricVehicle` (nullbar), `Notes`, `CreatedAt`, `UpdatedAt` | Unik indeks på `HousingUnitId` (én lader per boenhet) |
-| `Meters` | `ChargingFacilityId`, `Kind` (`Main`/`Sub`, tekst), `EvChargerId` (null for hovedmåler), `CabinetNumber`, `Name`, `Notes`, `CreatedAt` | Unik indeks på `EvChargerId` (én undermåler per lader; flere NULL er tillatt i SQLite, så hovedmåleren påvirkes ikke). Unik delvis indeks på `ChargingFacilityId` `WHERE Kind = 'Main'` (én hovedmåler). `CHECK`: hovedmåler har ingen lader og intet skap, undermåler har lader og skap 1 eller 2 |
-| `MeterReadings` | `MeterId`, `ReadAt` (UTC), `Kwh` (tekst, se under), `RegisteredAt`, `UpdatedAt`, `Notes` | Unik indeks på (`MeterId`, `ReadAt`): ingen duplikater. `CHECK (CAST(Kwh AS REAL) >= 0)` |
+| `Meters` | `ChargingFacilityId`, `Kind` (`Main`/`Sub`, tekst), `EvChargerId` (null for hovedmåler), `CabinetNumber`, `Name`, `Notes`, `CreatedAt`, `PublicId` | Unik indeks på `PublicId`. Unik indeks på `EvChargerId` (én undermåler per lader; flere NULL er tillatt i SQLite, så hovedmåleren påvirkes ikke). Unik delvis indeks på `ChargingFacilityId` `WHERE Kind = 'Main'` (én hovedmåler). `CHECK`: hovedmåler har ingen lader og intet skap, undermåler har lader og skap 1 eller 2 |
+| `MeterReadings` | `MeterId`, `ReadAt` (UTC), `Kwh` (tekst, se under), `RegisteredAt`, `UpdatedAt`, `Notes`, `PublicId`, `DeletedAt` | Unik indeks på `PublicId`. Unik delvis indeks på (`MeterId`, `ReadAt`) `WHERE DeletedAt IS NULL`: ingen duplikater blant avlesningene som gjelder. `CHECK (CAST(Kwh AS REAL) >= 0)` |
+| `MeterReadingRevisions` | `ReadingId`, `ReadingPublicId`, `MeterId`, `RevisionNumber`, `ChangeKind` (tekst), `ReadAt`, `Kwh`, `Notes` (verdiene **før** endringen), `ChangedAt`, `Reason` | Unik indeks på (`ReadingId`, `RevisionNumber`). Fremmednøkler til avlesning og måler uten cascade |
 
-Alle fremmednøkler er `DeleteBehavior.Restrict`, uten cascade. Det betyr at en boenhet med lader, en lader med måler, en måler med avlesninger og et anlegg med innhold ikke kan slettes. Å slette en boenhet som har en lader gir den samme `HousingUnitInUseException` som for styresaker og oppgaver, fordi `EfHousingUnitRepository` oversetter alle fremmednøkkelbrudd. En avlesning kan slettes uten at måleren forsvinner.
+Alle fremmednøkler er `DeleteBehavior.Restrict`, uten cascade. Det betyr at en boenhet med lader, en lader med måler, en måler med avlesninger og et anlegg med innhold ikke kan slettes. Å slette en boenhet som har en lader gir den samme `HousingUnitInUseException` som for styresaker og oppgaver, fordi `EfHousingUnitRepository` oversetter alle fremmednøkkelbrudd. En avlesning med historikk kan ikke fjernes fra databasen, og programmet sletter avlesninger bare logisk.
 
 Under utviklingen avdekket testen `Database_RefusesMetersThatBreakTheKindCabinetAndChargerRules` en hullet regel: `"CabinetNumber" IN (1, 2)` er ikke usant for `NULL` i SQL, så en undermåler uten skapnummer slapp gjennom. Kontrollen har derfor også `"CabinetNumber" IS NOT NULL`. Migreringen var ikke committet da, så den ble laget på nytt i stedet for å lage en ekstra rettelsesmigrering.
 
 ### Desimaler uten presisjonstap
-SQLite har ingen eksakt desimaltype (bare heltall, flyttall, tekst og blob). EF Core-leverandøren for SQLite lagrer derfor `decimal` som **TEXT** med den eksakte verdien, for eksempel `'1234.567'`. Null skrives `'0.0'`, og tall med færre desimaler får ikke tilføyd nuller (`'10.5'`). Det er derfor ingen avrunding eller flyttallsfeil (`0.1 + 0.2` blir ikke `0.30000000000000004`). Domenet tillater høyst tre desimaler, og testene leser tilbake `0`, `0.001`, `0.125`, `10.5`, `1234.567` og `9999999.999` uten tap, og kontrollerer at kolonnen har typen `text`.
+SQLite har ingen eksakt desimaltype (bare heltall, flyttall, tekst og blob). EF Core-leverandøren for SQLite lagrer derfor `decimal` som **TEXT** med den eksakte verdien, for eksempel `'1234.567'`. Null skrives `'0.0'`, og tall med færre desimaler får ikke tilføyd nuller (`'10.5'`). Det er derfor ingen avrunding eller flyttallsfeil (`0.1 + 0.2` blir ikke `0.30000000000000004`). Domenet tillater høyst seks desimaler, og testene leser tilbake blant annet `0.000001`, `1234.567891` og `9999999.999999`, samt `0`, `0.001`, `0.125`, `10.5`, `1234.567` og `9999999.999` uten tap, og kontrollerer at kolonnen har typen `text`.
 
 Begrensning: siden verdiene er tekst, kan SQLite ikke sortere eller summere dem riktig. Det gjør vi heller ikke i databasen: forbruk beregnes i C# (`MeterHistory`) av verdier som er hentet ut. `CHECK`-kontrollen mot negative verdier bruker `CAST(... AS REAL)`, som er nøyaktig nok til å skille negative fra ikke-negative.
+
+### Korreksjonshistorikk og logisk sletting (M2a)
+
+Hver korreksjon, sletting og gjenoppretting lager en `MeterReadingRevision` med verdiene slik de var før. `IMeterReadingRepository.SaveChangeAsync(reading, revision)` lagrer avlesningen og revisjonen med ett `SaveChangesAsync`, altså i én transaksjon. **Samtidige endringer** (for eksempel to faner). Kontrollene i tjenesten skjer før lagringen, så repositoryet gjentar dem i lagringstransaksjonen, som tar SQLites skrivelås når den starter:
+
+| Kontroll | Feil |
+|---|---|
+| den lagrede avlesningen er fortsatt slik revisjonen sier den var før endringen | `MeterReadingChangedException` |
+| ny, korrigert eller gjenopprettet avlesning passer fortsatt i kronologien | `MeterReadingSequenceException` eller opptatt tidspunkt |
+| to revisjoner med samme nummer (unik indeks) | `MeterReadingChangedException` |
+
+Skjemaet og dialogene sender dessuten med verdiene brukeren så (`seen`). Er avlesningen endret siden, avvises valget, slik at ingen overskriver eller sletter noe de ikke har sett.
+
+| Beslutning | Alternativ | Begrunnelse |
+|---|---|---|
+| Revisjonen lagrer verdiene **før** endringen | Verdiene etter | Den gjeldende verdien står allerede på avlesningen; originalen finnes i revisjon 1. |
+| Gjenoppretting er en egen revisjon (`Restored`) | Fjerne slettemarkeringen uten spor | Hele forløpet skal kunne etterprøves. |
+| Revisjonen viser til avlesningen med `ReadingId`, og har `PublicId` som kopi | Fremmednøkkel på `PublicId` | Det siste ville krevd at tabellen med avlesninger ble bygget om. |
+| Begrunnelse kreves også ved korreksjon | Bare ved sletting | En endret målerstand uten forklaring kan ikke kontrolleres senere. |
+| Ingen triggere i databasen | Triggere som nekter endring og sletting | Programmet har ingen metode som gjør det. Direkte SQL i filen er ikke vernet. |
+
+I brukergrensesnittet beholdes sekundene når tidsfeltet fortsatt viser det opprinnelige minuttet (`ChargingInput.TryConvertCorrectedTime`). Antall desimaler kontrolleres på teksten før den tolkes, fordi `decimal.Parse` ellers runder svært lange tall.
+
+Migreringen `AddMeterReadingHistory` legger til kolonnene og tabellen, gir hver eksisterende måler og avlesning en tilfeldig GUID og lager tidsindeksen på nytt som delvis indeks. Ingen tabell bygges om. `DatabaseUpgrader` tar kopi av databasen før den kjøres.
 
 ### Atomisk lagring
 Kravet var at en feil aldri skal etterlate halve data. Løsningen er liten og spesifikk i stedet for en generell Unit of Work:

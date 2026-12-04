@@ -282,7 +282,7 @@ public class ChargingPersistenceTests : IAsyncLifetime
         await _database.Charging.RegisterReadingSetAsync(setup.Set(30, 5000m, 100m));
         var reading = (await _database.Charging.GetReadingsAsync(setup.SubMeters[0].Id)).Single();
 
-        await _database.Charging.DeleteReadingAsync(reading.Id);
+        await _database.Charging.DeleteReadingAsync(reading.Id, "Feil måler");
 
         Assert.Empty(await _database.Charging.GetReadingsAsync(setup.SubMeters[0].Id));
         Assert.Equal("2", await ScalarAsync("SELECT COUNT(*) FROM Meters"));
@@ -396,7 +396,7 @@ public class ChargingPersistenceTests : IAsyncLifetime
         var wrong = await _database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = At(10), Kwh = 1118m });
         _database.Clock.Advance(TimeSpan.FromDays(1));
 
-        await _database.Charging.CorrectReadingAsync(wrong.Id, new MeterReadingDetails { ReadAt = At(10), Kwh = 1181m, Notes = "Rettet fra 1118" });
+        await _database.Charging.CorrectReadingAsync(wrong.Id, new MeterReadingDetails { ReadAt = At(10), Kwh = 1181m, Notes = "Rettet fra 1118" }, "Byttet om to siffer");
         await _database.RestartAsync();
 
         var readings = await _database.Charging.GetReadingsAsync(setup.MainMeter.Id);
@@ -416,9 +416,9 @@ public class ChargingPersistenceTests : IAsyncLifetime
         await _database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = At(5), Kwh = 1200m });
 
         await Assert.ThrowsAsync<MeterReadingSequenceException>(
-            () => _database.Charging.CorrectReadingAsync(middle.Id, new MeterReadingDetails { ReadAt = At(20), Kwh = 1300m }));
+            () => _database.Charging.CorrectReadingAsync(middle.Id, new MeterReadingDetails { ReadAt = At(20), Kwh = 1300m }, "Rettet"));
         await Assert.ThrowsAsync<ArgumentException>(
-            () => _database.Charging.CorrectReadingAsync(middle.Id, new MeterReadingDetails { ReadAt = At(40), Kwh = 1100m }));
+            () => _database.Charging.CorrectReadingAsync(middle.Id, new MeterReadingDetails { ReadAt = At(40), Kwh = 1100m }, "Rettet"));
 
         Assert.Equal(1100m, (await _database.Charging.GetReadingsAsync(setup.MainMeter.Id))[1].Kwh);
     }
@@ -430,28 +430,29 @@ public class ChargingPersistenceTests : IAsyncLifetime
         await _database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = At(40), Kwh = 1000m });
         var other = await _database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = At(20), Kwh = 1100m });
         var changed = (await _database.ReadingRepository.GetByIdAsync(other.Id))!;
+        var revision = MeterReadingRevision.Capture(changed, 1, MeterReadingChangeKind.Corrected, "Rettet", ChargingSetup.Now);
         changed.Correct(new MeterReadingDetails { ReadAt = At(40), Kwh = 1100m }, ChargingSetup.Now);
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _database.ReadingRepository.UpdateAsync(changed));
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _database.ReadingRepository.SaveChangeAsync(changed, revision));
 
         Assert.Equal("ReadAt", exception.ParamName);
         Assert.Equal(At(20), (await _database.Charging.GetReadingsAsync(setup.MainMeter.Id))[1].ReadAt);
     }
 
     [Fact]
-    public async Task Deletion_RemovesTheReadingAndTheRestStillFollowTheChronologyAfterRestart()
+    public async Task Deletion_LeavesTheReadingOutAndTheRestStillFollowTheChronologyAfterRestart()
     {
         var setup = await ChargingSetup.CreateAsync(_database, chargerCount: 1);
         await _database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = At(40), Kwh = 1000m });
         var wrong = await _database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = At(20), Kwh = 1100m });
         await _database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = At(5), Kwh = 1200m });
 
-        await _database.Charging.DeleteReadingAsync(wrong.Id);
+        await _database.Charging.DeleteReadingAsync(wrong.Id, "Feil verdi");
         await _database.RestartAsync();
 
         var readings = await _database.Charging.GetReadingsAsync(setup.MainMeter.Id);
         Assert.Equal([1000m, 1200m], readings.Select(reading => reading.Kwh));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _database.Charging.DeleteReadingAsync(wrong.Id));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _database.Charging.DeleteReadingAsync(wrong.Id, "Igjen"));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # SameieHub 2.0 – utviklingsplan
 
-**Status 3. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). Ingen av M2–M7 er påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
+**Status 4. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er implementert og venter på gjennomgang**; se [M2a-status](#m2a-status). M2b–M2d og M3–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
 
 SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
 
@@ -233,14 +233,14 @@ erDiagram
 
 | Tabell | Nytt | Milepæl |
 |---|---|---|
-| `Meters` | én rad per fysisk måler: `PublicId` (GUID, unik), `SerialNumber` (valgfri), `InstalledAt`, `RetiredAt`; unike indekser gjelder bare målere i drift; sikringsskap uten fast antall | M2 |
-| `MeterReadings` | `PublicId` (GUID, unik), `ReadingRoundId` (valgfri), `Source` (`Manual`, `Import`, `Sync`), `DeletedAt`; inntil seks desimaler; unik (måler, tidspunkt) gjelder bare avlesninger som ikke er slettet | M2 |
+| `Meters` | én rad per fysisk måler: `PublicId` (GUID, unik; **M2a**), `SerialNumber` (valgfri), `InstalledAt`, `RetiredAt`; unike indekser gjelder bare målere i drift; sikringsskap uten fast antall | M2 |
+| `MeterReadings` | `PublicId` (GUID, unik), `DeletedAt`, inntil seks desimaler og unik (måler, tidspunkt) bare for avlesninger som ikke er slettet (**M2a**); `ReadingRoundId` (valgfri) og `Source` (`Manual`, `Import`, `Sync`) senere | M2 |
 
 ### 5.2 Nye tabeller
 
 | Tabell | Hovedfelt | Regler | Milepæl |
 |---|---|---|---|
-| `MeterReadingRevisions` (korreksjonshistorikk) | `ReadingPublicId`, `MeterId`, `RevisionNumber`, `ChangeKind` (`Corrected`, `Deleted`), gammel `ReadAt`, `Kwh`, `Notes`, `ChangedAt`, `Reason` | bare tillegg; avlesningen slettes bare logisk og fjernes aldri permanent (B8) | M2 |
+| `MeterReadingRevisions` (korreksjonshistorikk) | `ReadingId`, `ReadingPublicId`, `MeterId`, `RevisionNumber`, `ChangeKind` (`Corrected`, `Deleted`, `Restored`), gammel `ReadAt`, `Kwh`, `Notes`, `ChangedAt`, `Reason` | bare tillegg; avlesningen slettes bare logisk og fjernes aldri permanent (B8) | M2a |
 | `ReadingRounds` | `PublicId`, `Date`, `Source`, `Notes`, `CreatedAt` | hver avlesning beholder sitt eget tidspunkt; migreringen samler gamle avlesninger med nøyaktig likt tidspunkt | M2 |
 | `PowerInvoices` (strømfakturaer) | `Supplier`, `InvoiceNumber`, `InvoiceDate`, `PeriodFrom`, `PeriodTo`, `Kwh`, `TotalAmount`, `CorrectsInvoiceId` | unik (leverandør, nummer); låst når brukt i godkjent avregning; rettes med korreksjonsfaktura | M3 |
 | `PowerInvoiceLines` | `Description`, `Category`, `Amount`, `Kwh` | linjesum lik totalen | M3 |
@@ -486,7 +486,7 @@ M7 deles i egne godkjenninger for a–d, og ingen tjeneste opprettes før a er g
 
 ### M2 – krav
 
-Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2 er **ikke** påbegynt og krever egen godkjenning.
+Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2a er implementert (se [M2a-status](#m2a-status)). M2b–M2d er **ikke** påbegynt og krever egen godkjenning.
 
 **Målere og historikk** (I4 og I8, prinsipielt godkjent):
 
@@ -513,6 +513,28 @@ Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNI
 
 Inndeling (I19), hver med egen godkjenning: **M2a** historikk, logisk sletting, sekunder og presisjon · **M2b** fysiske målere, bytte og koblinger · **M2c** valgfritt antall og ny avstemming · **M2d** runder. Dagens tester for regelen om åtte og for avvisning ved fire desimaler endres da bevisst, og det rapporteres. I3, I9, I15–I19 og B8 ble besluttet 3. desember 2026.
 
+### M2a-status
+
+Status 4. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.**
+
+| Del | Resultat |
+|---|---|
+| Stabile ID-er | `PublicId` på målere og avlesninger, også for rader fra versjon 1 |
+| Korreksjon | krever begrunnelse; verdiene fra før endringen lagres i samme transaksjon |
+| Sletting | logisk, med begrunnelse; avlesningen kan gjenopprettes, og kronologien kontrolleres på nytt |
+| Sekunder | beholdes når tidspunktet ikke endres i korreksjonen |
+| Presisjon | inntil seks desimaler; flere avvises uten avrunding. Konfliktbehandlingen med lagret originaltekst kommer med importen (M5) |
+| Migrering | `AddMeterReadingHistory` legger bare til; ingen tabell bygges om, og ingen eksisterende verdi endres |
+| Samtidige endringer | kontrolleres på nytt i lagringstransaksjonen; foreldede skjemaer og dialoger avvises (rettet i kvalitetskontrollen 4. desember) |
+
+Kjent og gjenstående:
+
+- En database som er oppgradert, kan ikke brukes av en eldre programversjon.
+- Vernet av historikken ligger i programmet og i fremmednøklene. Noen som skriver SQL rett i databasefilen, kan fortsatt endre den.
+- Avlesningslisten og historikken hentes med flere spørringer. Endres noe i en annen fane akkurat imens, kan visningen være ujevn til siden lastes på nytt. Lagrede data påvirkes ikke.
+- Drepes programmet mens en migrering kjører, kan EF Cores migreringslås (tabellen `__EFMigrationsLock`) bli liggende, og neste start venter da uten å bli ferdig. Dataene går ikke tapt. Dette gjelder alle migreringer, ikke bare M2a, og er ikke rettet.
+- Målerbytte, antall undermålere og avlesningsrunder hører til M2b–M2d.
+
 ### M1-status
 
 Status 3. desember 2026: **ferdig, godkjent og flettet til `main`** (pull request 5), med sikkerhetskontroll og grønn CI.
@@ -531,7 +553,7 @@ Gjenstår eller er kjent:
 
 - Installasjonsfiler bygget før vernet kom, har det ikke. Det samme gjelder installasjonsfilen for versjon 1 hvis den kjøres over en nyere versjon, og en zip-pakke som pakkes ut oppå programmappen for hånd.
 - Banekontrollen gjøres ved oppstart. Lenker i undermappene ved siden av en egen databasefil kontrolleres ikke.
-- Oppgraderingstesten endrer ingenting før M2 gir nye migreringer.
+- Oppgraderingstesten fikk innhold med migreringen i M2a.
 - Ladeavlesning er ikke endret. Versjonskontroll, sikring av kildekoden og signeringsnøkkelen (P0) tas som eget, prioritert oppdrag før appen endres.
 
 ## 12. Videre vekst

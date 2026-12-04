@@ -155,7 +155,7 @@ public class BackupPageTests : UiTestBase, IAsyncLifetime
         Assert.Contains("kan brukes", check);
         Assert.Contains("Boenheter", check);
         Assert.Contains("Avlesninger", check);
-        Assert.Contains("27", check);
+        Assert.Contains("26", check);
         Assert.Null(Engine.GetPending());
         Assert.False(File.Exists(Path.Combine(RestoreFolder, "pending.db")));
         Assert.DoesNotContain(_live.DatabasePath, cut.Markup);

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Microsoft.Data.Sqlite;
+using SameieHub.Tests.Infrastructure;
 using SameieHub.Web.Hosting;
 
 namespace SameieHub.Tests.Startup;
@@ -47,6 +48,43 @@ public class DatabaseStartTests : IDisposable
         Assert.Contains($"Database: utviklingsdatabasen ({DevelopmentDatabase})", output);
         Assert.True(File.Exists(DevelopmentDatabase));
         AssertTheOrdinaryFolderIsUntouched();
+    }
+
+    [Fact]
+    public async Task ADevelopmentStart_UpgradesOnlyItsOwnDatabaseWhenTheOrdinaryOneIsFromVersion1()
+    {
+        await AssertTheProgramSeesTheMadeUpUserFolderAsync();
+        await WriteV1DatabaseAsync(OrdinaryDatabase);
+        var before = File.ReadAllBytes(OrdinaryDatabase);
+
+        using var program = Start(null, "--urls", "http://127.0.0.1:0");
+        await ReadUntilAsync(program, "Now listening on");
+        await StopAsync(program);
+
+        const string newColumn = "SELECT COUNT(*) FROM pragma_table_info('MeterReadings') WHERE name = 'PublicId'";
+        Assert.Equal("1", await ReadKilledDatabaseAsync(DevelopmentDatabase, newColumn));
+        Assert.Equal([OrdinaryDatabase], Directory.GetFileSystemEntries(OrdinaryFolder));
+        Assert.Equal(before, File.ReadAllBytes(OrdinaryDatabase));
+    }
+
+    /// <summary>The program was killed, so SQLite may have to finish or undo its last write. A read-only connection cannot do that.</summary>
+    private static async Task<string?> ReadKilledDatabaseAsync(string path, string sql)
+    {
+        await using var connection = new SqliteConnection($"Data Source={path};Mode=ReadWrite;Pooling=False");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        return (await command.ExecuteScalarAsync())?.ToString();
+    }
+
+    private static async Task WriteV1DatabaseAsync(string path)
+    {
+        await using var database = await SqliteTestDatabase.CreateUnmigratedAsync();
+        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "v1.0.0-kodehode.sql"));
+        await database.ExecuteSqlAsync(script.Replace("\r\n", "\n"));
+        SqliteConnection.ClearAllPools();
+        File.Copy(database.DatabasePath, path, overwrite: true);
     }
 
     [Theory]

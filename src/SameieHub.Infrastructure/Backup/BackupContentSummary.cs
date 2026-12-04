@@ -20,11 +20,12 @@ public record BackupContentSummary(int? HousingUnits, int? BoardCases, int? Task
             Count(connection, "BoardCases"),
             Count(connection, "TaskItems"),
             Count(connection, "EvChargers"),
-            Count(connection, "MeterReadings"),
+            Count(connection, "MeterReadings", "DeletedAt"),
             Count(connection, "Meetings"));
     }
 
-    private static int? Count(SqliteConnection connection, string table)
+    /// <param name="deletedColumn">Rows with a value in this column are deleted and not counted. Older backups lack the column.</param>
+    private static int? Count(SqliteConnection connection, string table, string? deletedColumn = null)
     {
         using var exists = connection.CreateCommand();
         exists.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name";
@@ -36,7 +37,21 @@ public record BackupContentSummary(int? HousingUnits, int? BoardCases, int? Task
 
         using var count = connection.CreateCommand();
         count.CommandText = $"SELECT COUNT(*) FROM \"{table}\"";
+        if (deletedColumn != null && HasColumn(connection, table, deletedColumn))
+        {
+            count.CommandText += $" WHERE \"{deletedColumn}\" IS NULL";
+        }
 
         return Convert.ToInt32(count.ExecuteScalar());
+    }
+
+    private static bool HasColumn(SqliteConnection connection, string table, string column)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info($table) WHERE name = $column";
+        command.Parameters.AddWithValue("$table", table);
+        command.Parameters.AddWithValue("$column", column);
+
+        return Convert.ToInt32(command.ExecuteScalar()) > 0;
     }
 }

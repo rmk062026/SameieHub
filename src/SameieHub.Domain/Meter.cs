@@ -25,6 +25,9 @@ public class Meter
 
     public int Id { get; private set; }
 
+    /// <summary>Identifies the meter outside this database. It never changes.</summary>
+    public Guid PublicId { get; private set; }
+
     /// <summary>The fuse cabinet (1 or 2) the sub meter sits in. Null for the main meter.</summary>
     public int? CabinetNumber { get; private set; }
 
@@ -55,6 +58,7 @@ public class Meter
         TextRules.EnsurePositiveId(chargingFacilityId, nameof(chargingFacilityId));
         TextRules.EnsureUtc(createdAt, nameof(createdAt));
 
+        PublicId = Guid.NewGuid();
         ChargingFacilityId = chargingFacilityId;
         Kind = kind;
         EvChargerId = evChargerId;

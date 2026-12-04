@@ -74,7 +74,7 @@ Alle områdene velges i menyen. **Oversikt** er forsiden og viser forfalte og å
 2. Velg **Ny lader**: én per boenhet, med undermåler i sikringsskap 1 eller 2.
 3. Under **Ny avlesning** skriver du målerstandene slik målerne viser dem (ikke forbruket). Den første avlesningen blir startverdien. La et felt stå tomt hvis måleren ikke ble lest av; skriv 0 bare når måleren viser 0.
 4. **Avstemming** sammenligner hovedmålerens forbruk med summen av undermålernes for en periode. Mangler en avlesning, vises det hva som mangler.
-5. Feil avlesning rettes eller slettes fra målerens **avlesningshistorikk**.
+5. Feil avlesning rettes eller slettes fra målerens **avlesningshistorikk**. Du må skrive en begrunnelse. Gamle verdier ligger i **Endringshistorikk** nederst, der en slettet avlesning også kan gjenopprettes (fra versjon 2). Målerstander kan ha inntil seks desimaler.
 
 SameieHub beregner ikke strømregning og henter ingen data fra laderne.
 

@@ -366,7 +366,7 @@ public class ChargingReadingSetTests
     {
         await SetUpAsync();
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _service.RegisterReadingSetAsync(Set(30, 10.1234m, AllSubs(100m))));
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => _service.RegisterReadingSetAsync(Set(30, 10.1234567m, AllSubs(100m))));
 
         Assert.Equal("MainMeterKwh", exception.ParamName);
         Assert.Empty(await _service.GetReadingsAsync(_subMeters[0].Id));
@@ -550,7 +550,7 @@ public class ChargingReadingSetTests
         var before = await _service.ReconcileLatestPeriodAsync();
         Assert.Equal(24m + 18m, before!.Difference);
 
-        await _service.CorrectReadingAsync(wrong.Id, new MeterReadingDetails { ReadAt = wrong.ReadAt, Kwh = 197m, Notes = "Rettet: feil avlest" });
+        await _service.CorrectReadingAsync(wrong.Id, new MeterReadingDetails { ReadAt = wrong.ReadAt, Kwh = 197m, Notes = "Rettet: feil avlest" }, "Feil avlest");
 
         var after = await _service.ReconcileLatestPeriodAsync();
         Assert.Equal(24m, after!.Difference);
@@ -566,7 +566,7 @@ public class ChargingReadingSetTests
         var latest = (await _service.GetReadingsAsync(_main.Id))[1];
 
         await Assert.ThrowsAsync<MeterReadingSequenceException>(() =>
-            _service.CorrectReadingAsync(latest.Id, new MeterReadingDetails { ReadAt = latest.ReadAt, Kwh = 4999m }));
+            _service.CorrectReadingAsync(latest.Id, new MeterReadingDetails { ReadAt = latest.ReadAt, Kwh = 4999m }, "Rettet"));
     }
 
     // Charger status never blocks reading or registering a sub meter

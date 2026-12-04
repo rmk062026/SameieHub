@@ -150,6 +150,7 @@ public class EfMeterRepository : IMeterRepository
 public class EfMeterReadingRepository : IMeterReadingRepository
 {
     private const string DuplicateTimeIndex = "MeterReadings.MeterId, MeterReadings.ReadAt";
+    private const string DuplicateRevisionIndex = "MeterReadingRevisions.ReadingId, MeterReadingRevisions.RevisionNumber";
 
     private readonly IDbContextFactory<SameieHubDbContext> _contextFactory;
 
@@ -166,7 +167,14 @@ public class EfMeterReadingRepository : IMeterReadingRepository
     public async Task AddRangeAsync(IReadOnlyList<MeterReading> readings)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
+        // SQLite takes the write lock when the transaction begins, so nothing can change between the check and the save.
         await using var transaction = await context.Database.BeginTransactionAsync();
+
+        // The service has already checked the chronology, but another change may have been stored since.
+        foreach (var reading in readings)
+        {
+            await EnsureStillFitsAsync(context, reading);
+        }
 
         try
         {
@@ -194,7 +202,7 @@ public class EfMeterReadingRepository : IMeterReadingRepository
 
         return await context.MeterReadings
             .AsNoTracking()
-            .Where(reading => reading.MeterId == meterId)
+            .Where(reading => reading.MeterId == meterId && reading.DeletedAt == null)
             .OrderBy(reading => reading.Id)
             .ToListAsync();
     }
@@ -203,18 +211,60 @@ public class EfMeterReadingRepository : IMeterReadingRepository
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
-        return await context.MeterReadings.AsNoTracking().OrderBy(reading => reading.Id).ToListAsync();
+        return await context.MeterReadings
+            .AsNoTracking()
+            .Where(reading => reading.DeletedAt == null)
+            .OrderBy(reading => reading.Id)
+            .ToListAsync();
     }
 
-    public async Task UpdateAsync(MeterReading reading)
+    public async Task<IReadOnlyList<MeterReading>> GetDeletedByMeterIdAsync(int meterId)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
+        return await context.MeterReadings
+            .AsNoTracking()
+            .Where(reading => reading.MeterId == meterId && reading.DeletedAt != null)
+            .OrderBy(reading => reading.Id)
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<MeterReadingRevision>> GetRevisionsByMeterIdAsync(int meterId)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        return await context.MeterReadingRevisions
+            .AsNoTracking()
+            .Where(revision => revision.MeterId == meterId)
+            .OrderBy(revision => revision.Id)
+            .ToListAsync();
+    }
+
+    public async Task SaveChangeAsync(MeterReading reading, MeterReadingRevision revision)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        // SQLite takes the write lock when the transaction begins, so nothing can change between the checks and the save.
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        await EnsureUnchangedAsync(context, revision);
+        if (revision.ChangeKind != MeterReadingChangeKind.Deleted)
+        {
+            await EnsureStillFitsAsync(context, reading);
+        }
+
         context.MeterReadings.Update(reading);
+        context.MeterReadingRevisions.Add(revision);
 
         try
         {
+            // The reading and the revision are stored together, or neither is.
             await context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException exception) when (SqliteConstraintErrors.IsUniqueViolation(exception, DuplicateRevisionIndex))
+        {
+            throw new MeterReadingChangedException(exception);
         }
         catch (DbUpdateException exception) when (SqliteConstraintErrors.IsUniqueViolation(exception, DuplicateTimeIndex))
         {
@@ -222,20 +272,38 @@ public class EfMeterReadingRepository : IMeterReadingRepository
         }
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    /// <summary>The revision holds the reading as it was when the change was made. It must still be what is stored.</summary>
+    private static async Task EnsureUnchangedAsync(SameieHubDbContext context, MeterReadingRevision revision)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
+        var stored = await context.MeterReadings.AsNoTracking().FirstOrDefaultAsync(reading => reading.Id == revision.ReadingId);
+        var wasDeleted = revision.ChangeKind == MeterReadingChangeKind.Restored;
 
-        var reading = await context.MeterReadings.FirstOrDefaultAsync(existing => existing.Id == id);
-        if (reading == null)
+        if (stored == null
+            || stored.IsDeleted != wasDeleted
+            || stored.ReadAt != revision.ReadAt
+            || stored.Kwh != revision.Kwh
+            || stored.Notes != revision.Notes)
         {
-            return false;
+            throw new MeterReadingChangedException();
         }
+    }
 
-        context.MeterReadings.Remove(reading);
-        await context.SaveChangesAsync();
+    /// <summary>Applies the chronology rule of <see cref="MeterHistory"/> to what is stored right now.</summary>
+    private static async Task EnsureStillFitsAsync(SameieHubDbContext context, MeterReading reading)
+    {
+        var others = await context.MeterReadings
+            .AsNoTracking()
+            .Where(other => other.MeterId == reading.MeterId && other.Id != reading.Id && other.DeletedAt == null)
+            .ToListAsync();
 
-        return true;
+        try
+        {
+            MeterHistory.EnsureFits(others, reading.ReadAt, reading.Kwh);
+        }
+        catch (MeterReadingSequenceException exception)
+        {
+            throw exception.ForMeter(reading.MeterId);
+        }
     }
 
     /// <summary>The service checks for duplicate times first. This is the same error when the database catches it.</summary>

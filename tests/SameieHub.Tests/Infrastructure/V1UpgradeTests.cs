@@ -1,5 +1,6 @@
 using SameieHub.Domain;
 using SameieHub.Infrastructure.Backup;
+using SameieHub.Infrastructure.Persistence;
 
 namespace SameieHub.Tests.Infrastructure;
 
@@ -59,16 +60,42 @@ public class V1UpgradeTests
     {
         await using var database = await CreateV1DatabaseAsync();
         var columns = await ReadColumnsAsync(database);
-        var before = await ReadRowsAsync(database, columns);
+        var before = await ReadRowsAsync(database.QueryTextAsync, columns);
 
         await database.UpgradeAsync();
 
-        Assert.Equal(before, await ReadRowsAsync(database, columns));
+        Assert.Equal(before, await ReadRowsAsync(database.QueryTextAsync, columns));
         Assert.Equal(V1Migrations, (await database.GetAppliedMigrationsAsync()).Take(V1Migrations.Length));
         Assert.Equal(database.GetKnownMigrations(), await database.GetAppliedMigrationsAsync());
         Assert.Equal("ok", await database.QueryTextAsync("PRAGMA integrity_check"));
         Assert.Null(await database.QueryTextAsync("PRAGMA foreign_key_check"));
         Assert.Empty(DatabaseBackupValidator.FindProblems(database.DatabasePath));
+    }
+
+    /// <summary>A table that is in the way makes the migration to reading history fail after it has already changed something.</summary>
+    [Fact]
+    public async Task AnUpgradeThatFailsHalfWay_LeavesTheDatabaseAsItWasAndCanBeRunAgain()
+    {
+        await using var database = await CreateV1DatabaseAsync();
+        var columns = await ReadColumnsAsync(database);
+        var before = await ReadRowsAsync(database.QueryTextAsync, columns);
+        await database.ExecuteSqlAsync("CREATE TABLE MeterReadingRevisions (InTheWay INTEGER)");
+
+        var exception = await Assert.ThrowsAsync<DatabaseUpgradeException>(() => database.UpgradeAsync());
+
+        Assert.Equal(DatabaseUpgradeFailure.MigrationFailed, exception.Reason);
+        Assert.True(exception.LiveDatabaseVerified);
+        Assert.True(File.Exists(exception.BackupPath));
+        Assert.Equal(before, await ReadRowsAsync(database.QueryTextAsync, columns));
+        Assert.Equal(V1Migrations, await database.GetAppliedMigrationsAsync());
+        Assert.Equal("0", await database.QueryTextAsync("SELECT COUNT(*) FROM pragma_table_info('MeterReadings') WHERE name IN ('PublicId', 'DeletedAt')"));
+
+        await database.ExecuteSqlAsync("DROP TABLE MeterReadingRevisions");
+        database.Clock.Advance(TimeSpan.FromMinutes(1));
+        await database.UpgradeAsync();
+
+        Assert.Equal(before, await ReadRowsAsync(database.QueryTextAsync, columns));
+        Assert.Equal(database.GetKnownMigrations(), await database.GetAppliedMigrationsAsync());
     }
 
     [Fact]
@@ -147,7 +174,7 @@ public class V1UpgradeTests
         Assert.NotNull(await database.Charging.ReconcileLatestPeriodAsync());
     }
 
-    private static async Task<Dictionary<string, string>> ReadColumnsAsync(SqliteTestDatabase database)
+    internal static async Task<Dictionary<string, string>> ReadColumnsAsync(SqliteTestDatabase database)
     {
         var tables = await database.QueryTextAsync(
             "SELECT group_concat(name) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__EF%'");
@@ -165,12 +192,12 @@ public class V1UpgradeTests
     }
 
     /// <summary>Every row as text, using only the columns version 1 had, so that columns added later do not disturb the comparison.</summary>
-    private static async Task<List<string>> ReadRowsAsync(SqliteTestDatabase database, Dictionary<string, string> columns)
+    internal static async Task<List<string>> ReadRowsAsync(Func<string, Task<string?>> query, Dictionary<string, string> columns)
     {
         var rows = new List<string>();
         foreach (var (table, values) in columns)
         {
-            var content = await database.QueryTextAsync($"SELECT group_concat(line, char(10)) FROM (SELECT {values} AS line FROM \"{table}\" ORDER BY rowid)");
+            var content = await query($"SELECT group_concat(line, char(10)) FROM (SELECT {values} AS line FROM \"{table}\" ORDER BY rowid)");
             Assert.False(string.IsNullOrEmpty(content), $"The version 1 database has no rows in {table}.");
             rows.Add($"{table}:\n{content}");
         }

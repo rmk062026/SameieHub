@@ -1,6 +1,6 @@
 # Integrasjon mellom SameieHub og Ladeavlesning – teknisk design
 
-**Status 3. desember 2026:** designet og anbefalingene I1–I11, I13 og I14 er **prinsipielt godkjent**, og **I3, I9, I15–I19 og B8 er besluttet** med eierens presiseringer ([kapittel 10](#10-beslutninger-som-krever-godkjenning)). Oppbevaringstiden i I12 er ikke vedtatt. Ingenting her er implementert, og hver milepæl godkjennes for seg. Dokumentet bygger på [V2_PLAN.md](V2_PLAN.md) (særlig M2, M5, M7 og sikkerhetsplanen) og utdyper den.
+**Status 3. desember 2026:** designet og anbefalingene I1–I11, I13 og I14 er **prinsipielt godkjent**, og **I3, I9, I15–I19 og B8 er besluttet** med eierens presiseringer ([kapittel 10](#10-beslutninger-som-krever-godkjenning)). Oppbevaringstiden i I12 er ikke vedtatt. **M2a (4. desember 2026)** er implementert i SameieHub og venter på gjennomgang ([status](V2_PLAN.md#m2a-status)); ingenting annet her er implementert, og hver milepæl godkjennes for seg. Dokumentet bygger på [V2_PLAN.md](V2_PLAN.md) (særlig M2, M5, M7 og sikkerhetsplanen) og utdyper den.
 
 Kildekoden til Ladeavlesning ble **bare lest**. Ingenting ble bygget, kjørt eller endret der. Databaser, signeringsnøkler, passordfiler og sikkerhetskopier ble ikke åpnet. Startdataene i kildekoden inneholder ekte opplysninger og er ikke gjengitt. Alle eksempler her er oppdiktet.
 
@@ -34,9 +34,9 @@ Kildekoden til Ladeavlesning ble **bare lest**. Ingenting ble bygget, kjørt ell
 | | `App/Services/AppState.cs` | `MutateAsync`, `RestoreAsync` | atomisk lagring; import i appen erstatter alt |
 | | `App/wwwroot/storage.js` | `meterStorage` | PWA-lagring i IndexedDB |
 | | `App/Pages/BackupPage.razor`, `Android/AndroidDeviceServices.cs` | `ExportBackup`, `SaveFileAsync` | filen `ladeavlesning-backup.json`, lagret der brukeren velger |
-| SameieHub | `Domain/Meter.cs`, `MeterReading.cs` | `Meter`, `MeterReading.CheckKwh` | målertyper, 3 desimaler, `MinReadAt`, `MaxKwh` |
+| SameieHub | `Domain/Meter.cs`, `MeterReading.cs` | `Meter`, `MeterReading.CheckKwh` | målertyper, 6 desimaler (3 før M2a), `MinReadAt`, `MaxKwh` |
 | | `Domain/MeterHistory.cs` | `EnsureFits`, `Sort` | ingen like tidspunkter, aldri lavere enn tidligere eller høyere enn senere |
-| | `Domain/ChargingService.cs` | `RegisterReadingSetAsync`, `CorrectReadingAsync`, `DeleteReadingAsync` | i dag: atomisk sett; korreksjon overskriver; sletting fjerner |
+| | `Domain/ChargingService.cs` | `RegisterReadingSetAsync`, `CorrectReadingAsync`, `DeleteReadingAsync` | atomisk sett; fra M2a lagrer korreksjon historikk og sletting er logisk |
 | | `Domain/NorwegianTime.cs` | `TryConvertToUtc`, `DateOf` | norsk tid, sommer- og vintertid |
 | | `Infrastructure/Persistence/EfChargingRepositories.cs` | `AddRangeAsync` | én transaksjon for flere avlesninger |
 | | `Infrastructure/Persistence/SameieHubDbContext.cs` | indekser for `Meters` og `MeterReadings` | unik (måler, tidspunkt), én undermåler per lader, én hovedmåler |
@@ -109,7 +109,7 @@ Dette er **eksisterende format**, slik koden skriver det.
 | *(finnes ikke)* | `ImportedReadings.ExternalRevision` | 1 for filformatet; en akseptert korreksjon får neste nummer i SameieHub | M5 |
 | `readings[].createdAt` | forslag til `MeterReading.ReadAt` | se [4.2](#42-tidspunkt) | eksisterende felt |
 | `readings[].readingDate` | kontroll av `ReadAt` | norsk dato av `ReadAt` skal være denne datoen | eksisterende |
-| `readings[].readingValueKwh` | `MeterReading.Kwh` | uendret verdi, inntil seks desimaler (i dag tre); se [4.3](#43-målerstand) | eksisterende / M2 |
+| `readings[].readingValueKwh` | `MeterReading.Kwh` | uendret verdi, inntil seks desimaler; se [4.3](#43-målerstand) | eksisterende / M2 |
 | `readings[].lowerValueConfirmed` | vises ved konflikt | overstyrer aldri kronologiregelen | – |
 | `readings[].note` | – | vises i forhåndsvisningen; kopieres ikke til `MeterReading.Notes` | – |
 | `readings[].optionalPhotoReference` | – | importeres ikke | – |
@@ -191,7 +191,7 @@ Forventet resultat av importen: runden 31. januar tilbys med tidspunktene kl. 08
 
 | Utdrag (fiktivt) | Utfall |
 |---|---|
-| `"readingValueKwh": 183.4567` | godtas uendret etter M2a (I3); med dagens grense på tre desimaler blokkeres den |
+| `"readingValueKwh": 183.4567` | godtas uendret (I3, M2a) |
 | `"readingValueKwh": 183.4567891` | mer enn seks desimaler: avlesningen blokkeres |
 | `"readingValueKwh": 183.45600000` | godtas: sluttnuller endrer ikke verdien |
 | `"readingValueKwh": 1.8E2` eller `"183.456"` | filen avvises: ikke formatet appen skriver |
@@ -276,7 +276,7 @@ Ved konflikt på kronologi: **utelat**, **korriger den eksisterende** avlesninge
 | Strømavregning (M4) | kWh med 3 × pris med 6 desimaler | kWh med 6 × pris med 6 desimaler; `decimal` holder. Bare **beløpet** rundes til øre (B6) | mulig tap i svært lange produkter |
 | Kostnad | ingen nå; manuelt arbeid ved import | liten før M4; større etter at avregninger er godkjent | liten, men uten nytte |
 
-**Besluttet: B, i M2a.** Endre `MeterReading.KwhDecimals` til 6 og `MaxKwh` til 9 999 999,999999, vis alle betydende desimaler, og behold dagens regel om å avvise framfor å avrunde. De eksisterende testene som krever avvisning ved fire desimaler, må da endres, og det rapporteres i M2. Endringen er billigst før det finnes avregninger. Hvor mange desimaler de fysiske målerne viser, skal bekreftes før ekte data tas i bruk.
+**Besluttet: B, i M2a.** Endre `MeterReading.KwhDecimals` til 6 og `MaxKwh` til 9 999 999,999999, vis alle betydende desimaler, og behold dagens regel om å avvise framfor å avrunde. De eksisterende testene som krevde avvisning ved fire desimaler, ble endret i M2a. Endringen er billigst før det finnes avregninger. Hvor mange desimaler de fysiske målerne viser, skal bekreftes før ekte data tas i bruk.
 
 ### 4.4 Måler som ikke er koblet
 
@@ -316,7 +316,7 @@ Gjelder korreksjonen en avlesning som inngår i en **godkjent avregning**, lagre
 | permanent fjerning | SameieHub får ingen funksjon for det. Data som inngår i en avregning, **skal ikke kunne fjernes permanent**; lagringen håndhever det med fremmednøkler uten kaskade |
 | avregning | en godkjent avregning står uendret og merkes «underlaget er endret» (M4) |
 
-Dagens `DeleteReadingAsync` fjerner raden for godt. Det endres i M2a.
+Gjennomført i M2a: `DeleteReadingAsync` markerer avlesningen som slettet, og repositoryet har ingen metode som fjerner den.
 
 ### 4.6 Ufullstendig runde og målerbytte
 

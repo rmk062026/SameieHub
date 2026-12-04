@@ -25,6 +25,8 @@ public class SameieHubDbContext : DbContext
 
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
 
+    public DbSet<MeterReadingRevision> MeterReadingRevisions => Set<MeterReadingRevision>();
+
     public DbSet<Meeting> Meetings => Set<Meeting>();
 
     public DbSet<AgendaItem> AgendaItems => Set<AgendaItem>();
@@ -105,6 +107,7 @@ public class SameieHubDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         // SQLite allows many NULLs in a unique index, so the main meter (no charger) is not affected.
+        meter.HasIndex(entity => entity.PublicId).IsUnique();
         meter.HasIndex(entity => entity.EvChargerId).IsUnique();
         meter.HasIndex(entity => entity.ChargingFacilityId).IsUnique().HasFilter("\"Kind\" = 'Main'");
         meter.ToTable(table => table.HasCheckConstraint(
@@ -122,8 +125,30 @@ public class SameieHubDbContext : DbContext
             .WithMany()
             .HasForeignKey(entity => entity.MeterId)
             .OnDelete(DeleteBehavior.Restrict);
-        reading.HasIndex(entity => new { entity.MeterId, entity.ReadAt }).IsUnique();
+        reading.Property(entity => entity.DeletedAt).HasConversion(UtcDateTimeConverter);
+        reading.Ignore(entity => entity.IsDeleted);
+        reading.HasIndex(entity => entity.PublicId).IsUnique();
+
+        // A deleted reading keeps its row, but does not occupy its time.
+        reading.HasIndex(entity => new { entity.MeterId, entity.ReadAt }).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
         reading.ToTable(table => table.HasCheckConstraint(NonNegativeKwhConstraint, "CAST(\"Kwh\" AS REAL) >= 0"));
+
+        // The restricted foreign key means a reading with history can never be removed.
+        var revision = modelBuilder.Entity<MeterReadingRevision>();
+        revision.HasKey(entity => entity.Id);
+        revision.Property(entity => entity.ChangeKind).HasConversion<string>();
+        revision.Property(entity => entity.Reason).IsRequired();
+        revision.Property(entity => entity.ReadAt).HasConversion(UtcDateTimeConverter);
+        revision.Property(entity => entity.ChangedAt).HasConversion(UtcDateTimeConverter);
+        revision.HasOne<MeterReading>()
+            .WithMany()
+            .HasForeignKey(entity => entity.ReadingId)
+            .OnDelete(DeleteBehavior.Restrict);
+        revision.HasOne<Meter>()
+            .WithMany()
+            .HasForeignKey(entity => entity.MeterId)
+            .OnDelete(DeleteBehavior.Restrict);
+        revision.HasIndex(entity => new { entity.ReadingId, entity.RevisionNumber }).IsUnique();
     }
 
     /// <summary>

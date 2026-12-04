@@ -8,7 +8,7 @@ public record MeterReadingDetails
     /// </summary>
     public required DateTime ReadAt { get; init; }
 
-    /// <summary>The meter value in kWh, with at most three decimals.</summary>
+    /// <summary>The meter value in kWh, with at most <see cref="MeterReading.KwhDecimals"/> decimals.</summary>
     public required decimal Kwh { get; init; }
 
     public string? Notes { get; init; }
