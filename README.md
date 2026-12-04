@@ -159,7 +159,7 @@ En ferdig versjon (versjonsnummer uten tillegg, for eksempel `2.0.0`) bruker den
 | **Styresaker** | Status, prioritet, møtedato, vedtak med vedtaksdato, søk og filtre, kobling til boenhet og oppgaver |
 | **Møter** | Styremøter og årsmøter med agenda, deltakere, referat, forslag og vedtak, godkjenning og låsing, bevarte referatversjoner og oppfølgingsoppgaver |
 | **Oppgaver** | Generelle oppgaver og vedlikehold med frist, ansvarlig, prioritet og status, søk og filtre |
-| **Elbillading** | Ladeanlegg med hovedmåler, ladere med undermålere i to sikringsskap, manuelle avlesninger, korrigering og sletting med bevart endringshistorikk, og avstemming |
+| **Elbillading** | Ladeanlegg med hovedmåler, ladere med undermålere i to sikringsskap, manuelle avlesninger, korrigering og sletting med bevart endringshistorikk, målerbytte og avstemming |
 | **Sikkerhetskopi** | Lage, kontrollere og gjenopprette en kopi av hele databasen |
 
 ## Kort brukerveiledning
@@ -201,6 +201,7 @@ Planlagte møter kan avlyses. Bare planlagte og avlyste møter som aldri har væ
 2. Registrer ladere med **Ny lader**: én per boenhet, med undermåler i sikringsskap 1 eller 2.
 3. Under **Ny avlesning** skriver du inn målerstandene slik målerne viser dem. Den første avlesningen blir startverdien.
 4. **Avstemming** sammenligner forbruket på hovedmåleren med summen av undermålerne. Feilregistrerte avlesninger rettes fra målerens historikk.
+5. Er en måler skiftet ut, velger du **Bytt måler** på måleren. Den gamle beholder avlesningene sine, og forbruket regnes for hver måler for seg.
 
 SameieHub beregner ikke strømregning og henter ikke data fra laderne.
 
@@ -278,7 +279,7 @@ Bare testene for møtestatusreglene:
 dotnet test SameieHub.slnx --filter "FullyQualifiedName~MeetingStatusRules"
 ```
 
-Testene bruker midlertidige databaser og fiktive data. Per 4. desember 2026 er det 2080 automatiske tester.
+Testene bruker midlertidige databaser og fiktive data. Per 4. desember 2026 er det 2213 automatiske tester.
 
 [GitHub Actions](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) kjører på pull requests og ved push til `main`:
 

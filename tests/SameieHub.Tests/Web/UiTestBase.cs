@@ -28,6 +28,9 @@ public abstract class UiTestBase : BunitContext
         Services.AddSingleton<IMeterRepository>(Meters);
         Services.AddSingleton<IMeterReadingRepository>(Readings);
         Services.AddSingleton<ChargingService>();
+        MeterRegisterRepository = new FakeMeterRegisterRepository(Meters, Readings);
+        Services.AddSingleton<IMeterRegisterRepository>(MeterRegisterRepository);
+        Services.AddSingleton<MeterRegisterService>();
         Services.AddSingleton<SameieHub.Infrastructure.Restore.IDatabaseRestore>(new FakeDatabaseRestore());
         UseShutdown(canShutDown: false);
     }
@@ -54,6 +57,10 @@ public abstract class UiTestBase : BunitContext
     private FakeEvChargerRepository? _chargerRepository;
 
     protected ChargingService Charging => Services.GetRequiredService<ChargingService>();
+
+    protected FakeMeterRegisterRepository MeterRegisterRepository { get; }
+
+    protected MeterRegisterService MeterRegister => Services.GetRequiredService<MeterRegisterService>();
 
     protected FailableHousingUnitRepository Repository { get; } = new();
 

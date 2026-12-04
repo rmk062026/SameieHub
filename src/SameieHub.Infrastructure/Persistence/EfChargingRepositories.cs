@@ -138,11 +138,13 @@ public class EfMeterRepository : IMeterRepository
         return await context.Meters.AsNoTracking().OrderBy(meter => meter.Id).ToListAsync();
     }
 
-    public async Task UpdateAsync(Meter meter)
+    public async Task UpdateCabinetNumberAsync(Meter meter)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
-        context.Meters.Update(meter);
+        // Only this column is written. The object can be older than a replacement that has retired the meter.
+        context.Meters.Attach(meter);
+        context.Entry(meter).Property(entity => entity.CabinetNumber).IsModified = true;
         await context.SaveChangesAsync();
     }
 }
@@ -288,9 +290,15 @@ public class EfMeterReadingRepository : IMeterReadingRepository
         }
     }
 
-    /// <summary>Applies the chronology rule of <see cref="MeterHistory"/> to what is stored right now.</summary>
+    /// <summary>
+    /// Applies the service period of the meter and the chronology rule of <see cref="MeterHistory"/> to what is stored
+    /// right now.
+    /// </summary>
     private static async Task EnsureStillFitsAsync(SameieHubDbContext context, MeterReading reading)
     {
+        var meter = await context.Meters.AsNoTracking().FirstOrDefaultAsync(existing => existing.Id == reading.MeterId);
+        meter?.EnsureInServiceAt(reading.ReadAt);
+
         var others = await context.MeterReadings
             .AsNoTracking()
             .Where(other => other.MeterId == reading.MeterId && other.Id != reading.Id && other.DeletedAt == null)

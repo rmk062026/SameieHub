@@ -50,11 +50,11 @@ public record ChargingOverview
                 continue;
             }
 
-            var subMeter = meterList.FirstOrDefault(meter => meter.EvChargerId == charger.Id);
+            var subMeter = meterList.FirstOrDefault(meter => meter.EvChargerId == charger.Id && meter.IsInService);
             rows.Add(new ChargingOverviewRow(unit, charger, subMeter, subMeter == null ? null : LastReadingOf(subMeter, readingList)));
         }
 
-        var main = meterList.FirstOrDefault(meter => meter.IsMain);
+        var main = meterList.FirstOrDefault(meter => meter.IsMain && meter.IsInService);
 
         return new ChargingOverview
         {

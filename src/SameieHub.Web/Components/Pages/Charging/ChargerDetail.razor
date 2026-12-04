@@ -90,7 +90,8 @@ else
 
         @if (_subMeter != null)
         {
-            <MeterReadingsPanel MeterId="_subMeter.Id" />
+            <PhysicalMeterSection MeterId="_subMeter.Id" Version="_readingsVersion" OnChanged="MeterChangedAsync" />
+            <MeterReadingsPanel @key="(_subMeter.Id, _meterVersion)" MeterId="_subMeter.Id" OnReadingsChanged="() => _readingsVersion++" />
         }
     </div>
 }
@@ -102,6 +103,12 @@ else
     private bool _isLoading = true;
     private string? _loadError;
     private string? _message;
+
+    // Raised after a change of the physical meter, so the readings are loaded again.
+    private int _meterVersion;
+
+    // Raised after a change of a reading, because the section about the physical meter depends on the readings.
+    private int _readingsVersion;
 
     [Parameter]
     public int Id { get; set; }
@@ -119,6 +126,22 @@ else
         };
 
         await LoadAsync();
+    }
+
+    private async Task MeterChangedAsync()
+    {
+        _meterVersion++;
+
+        try
+        {
+            // An annulled replacement puts another meter in service.
+            _subMeter = await ChargingService.GetSubMeterAsync(Id);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the meter of charger {Id}.", Id);
+            _loadError = "Kunne ikke hente måleren. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
     }
 
     private async Task LoadAsync()

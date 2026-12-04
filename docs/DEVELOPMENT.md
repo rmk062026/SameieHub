@@ -38,7 +38,7 @@ $env:Database__Path = "$env:LOCALAPPDATA\SameieHub\sameiehub.db"; dotnet run --p
 ```
 
 - Utviklingsdatabasen kan slettes når programmet er stoppet; den lages på nytt ved neste start.
-- Ny migrering: `dotnet tool restore`, deretter `dotnet ef migrations add <Navn> --project src/SameieHub.Infrastructure --output-dir Persistence/Migrations`.
+- Ny migrering: `dotnet tool restore`, deretter `dotnet ef migrations add <Navn> --project src/SameieHub.Infrastructure --output-dir Persistence/Migrations`. Ikke bruk `--startup-project`; Web-prosjektet har ikke designpakken. En migrering som er tatt i bruk, endres aldri.
 
 ## Pakkeversjoner
 EF Core-pakker pinnes til 10.0.x så lenge prosjektet målretter `net10.0`.

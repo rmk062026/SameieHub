@@ -135,7 +135,7 @@ public class ChargingService
 
         subMeter.ChangeCabinetNumber(cabinetNumber);
 
-        await _meterRepository.UpdateAsync(subMeter);
+        await _meterRepository.UpdateCabinetNumberAsync(subMeter);
     }
 
     public Task<IReadOnlyList<Meter>> GetMetersAsync()
@@ -143,18 +143,20 @@ public class ChargingService
         return _meterRepository.GetAllAsync();
     }
 
+    /// <summary>The main meter in service.</summary>
     public async Task<Meter?> GetMainMeterAsync()
     {
         var meters = await _meterRepository.GetAllAsync();
 
-        return meters.FirstOrDefault(meter => meter.IsMain);
+        return meters.FirstOrDefault(meter => meter.IsMain && meter.IsInService);
     }
 
+    /// <summary>The sub meter in service of a charger.</summary>
     public async Task<Meter?> GetSubMeterAsync(int evChargerId)
     {
         var meters = await _meterRepository.GetAllAsync();
 
-        return meters.FirstOrDefault(meter => meter.EvChargerId == evChargerId);
+        return meters.FirstOrDefault(meter => meter.EvChargerId == evChargerId && meter.IsInService);
     }
 
     // Readings
@@ -178,17 +180,16 @@ public class ChargingService
     /// <exception cref="KeyNotFoundException">No meter has the given Id.</exception>
     /// <exception cref="ArgumentException">
     /// A value is invalid, or the time is in the future or already has a reading (ParamName "ReadAt", "Kwh" or "Notes").
+    /// A <see cref="MeterNotInServiceException"/> when the physical meter was not in service at the time.
     /// </exception>
     /// <exception cref="MeterReadingSequenceException">The value does not fit the chronology.</exception>
     public async Task<MeterReading> RegisterReadingAsync(int meterId, MeterReadingDetails details)
     {
-        if (await _meterRepository.GetByIdAsync(meterId) == null)
-        {
-            throw new KeyNotFoundException($"Meter {meterId} was not found.");
-        }
+        var meter = await GetExistingMeterAsync(meterId);
 
         var reading = new MeterReading(meterId, details, GetUtcNow());
         EnsureNotInTheFuture(reading.ReadAt);
+        meter.EnsureInServiceAt(reading.ReadAt);
         MeterHistory.EnsureFits(await _readingRepository.GetByMeterIdAsync(meterId), reading.ReadAt, reading.Kwh);
 
         await _readingRepository.AddAsync(reading);
@@ -212,12 +213,15 @@ public class ChargingService
     {
         await GetExistingFacilityAsync();
 
-        var meters = (await _meterRepository.GetAllAsync()).OrderBy(meter => !meter.IsMain).ThenBy(meter => meter.Id).ToList();
-        var valuesByMeterId = CollectValues(details, meters);
+        var allMeters = (await _meterRepository.GetAllAsync()).OrderBy(meter => !meter.IsMain).ThenBy(meter => meter.Id).ToList();
+        var valuesByMeterId = CollectValues(details, allMeters);
         if (valuesByMeterId.Count == 0)
         {
             throw new ArgumentException("At least one meter must have a value.", nameof(MeterReadingSetDetails.SubMeterKwh));
         }
+
+        // The set covers the meters in service at the time. A meter given a value is included, so it is refused if it was not.
+        var meters = allMeters.Where(meter => meter.WasInServiceAt(details.ReadAt) || valuesByMeterId.ContainsKey(meter.Id)).ToList();
 
         // Check everything before anything is stored.
         var now = GetUtcNow();
@@ -232,6 +236,7 @@ public class ChargingService
             {
                 var reading = CreateReading(meter, details, kwh, now);
                 EnsureNotInTheFuture(reading.ReadAt);
+                meter.EnsureInServiceAt(reading.ReadAt);
                 EnsureFitsForMeter(meter, readingsBefore[meter.Id], reading);
                 newReadings[meter.Id] = reading;
             }
@@ -264,6 +269,14 @@ public class ChargingService
         // A copy is checked first, so the stored reading is untouched if a check fails.
         var candidate = new MeterReading(reading.MeterId, details, GetUtcNow());
         EnsureNotInTheFuture(candidate.ReadAt);
+
+        var meters = await _meterRepository.GetAllAsync();
+        var meter = meters.First(existing => existing.Id == reading.MeterId);
+        meter.EnsureInServiceAt(candidate.ReadAt);
+        if (candidate.ReadAt != reading.ReadAt && IsReplacementTime(meter, meters, reading.ReadAt))
+        {
+            throw new MeterReplacementTimeException();
+        }
 
         var others = (await _readingRepository.GetByMeterIdAsync(reading.MeterId)).Where(other => other.Id != readingId);
         MeterHistory.EnsureFits(others, candidate.ReadAt, candidate.Kwh);
@@ -312,6 +325,7 @@ public class ChargingService
         }
 
         EnsureAsSeen(reading, seen);
+        (await GetExistingMeterAsync(reading.MeterId)).EnsureInServiceAt(reading.ReadAt);
         MeterHistory.EnsureFits(await _readingRepository.GetByMeterIdAsync(reading.MeterId), reading.ReadAt, reading.Kwh);
 
         var revision = await CaptureRevisionAsync(reading, MeterReadingChangeKind.Restored, reason);
@@ -352,13 +366,7 @@ public class ChargingService
     /// </summary>
     public async Task<ChargingReconciliation?> ReconcileLatestPeriodAsync()
     {
-        var main = await GetMainMeterAsync();
-        if (main == null)
-        {
-            return null;
-        }
-
-        var periods = ChargingReconciler.MainMeterPeriods(await _readingRepository.GetByMeterIdAsync(main.Id));
+        var periods = await GetMainMeterPeriodsAsync();
         if (periods.Count == 0)
         {
             return null;
@@ -367,6 +375,15 @@ public class ChargingService
         var latest = periods[^1];
 
         return await ReconcileAsync(latest.From, latest.To);
+    }
+
+    /// <summary>The periods between consecutive readings of the main meter, also across a replacement of it.</summary>
+    public async Task<List<ReconciliationPeriod>> GetMainMeterPeriodsAsync()
+    {
+        var mainMeterIds = (await _meterRepository.GetAllAsync()).Where(meter => meter.IsMain).Select(meter => meter.Id).ToHashSet();
+        var readings = await _readingRepository.GetAllAsync();
+
+        return ChargingReconciler.MainMeterPeriods(readings.Where(reading => mainMeterIds.Contains(reading.MeterId)));
     }
 
     /// <summary>Compares the main meter with the sub meters between two times (UTC).</summary>
@@ -385,7 +402,9 @@ public class ChargingService
     {
         var values = new Dictionary<int, decimal>();
 
-        var main = meters.FirstOrDefault(meter => meter.IsMain);
+        // At the time of a main meter replacement two main meters qualify. The value is then for the new one.
+        var main = meters.LastOrDefault(meter => meter.IsMain && meter.WasInServiceAt(details.ReadAt))
+            ?? meters.LastOrDefault(meter => meter.IsMain && meter.IsInService);
         if (details.MainMeterKwh != null && main != null)
         {
             values[main.Id] = details.MainMeterKwh.Value;
@@ -450,10 +469,14 @@ public class ChargingService
         }
 
         ChargingReconciliation? reconciliation = null;
-        var mainLine = lines.FirstOrDefault(line => line.Meter.IsMain);
-        if (mainLine is { WasRead: true, PreviousReading: not null })
+        if (lines.Any(line => line.Meter.IsMain && line.WasRead))
         {
-            reconciliation = await ReconcileAsync(mainLine.PreviousReading.ReadAt, readAt);
+            // The earlier main reading can be of a main meter that has been replaced.
+            var period = (await GetMainMeterPeriodsAsync()).FirstOrDefault(existing => existing.To == readAt);
+            if (period != null)
+            {
+                reconciliation = await ReconcileAsync(period.From, period.To);
+            }
         }
 
         return new ReadingSetResult { ReadAt = readAt, Lines = lines, MetersNotRead = notRead, Reconciliation = reconciliation };
@@ -470,6 +493,24 @@ public class ChargingService
             // The form can then show the message at the field of this meter.
             throw exception.ForMeter(meter.Id);
         }
+    }
+
+    /// <summary>True when the meter was replaced at the time, or replaced another meter then.</summary>
+    private static bool IsReplacementTime(Meter meter, IReadOnlyList<Meter> meters, DateTime time)
+    {
+        if (meter.RetiredAt == time)
+        {
+            return true;
+        }
+
+        return meter.InstalledAt == time
+            && meters.Any(other => other.Id != meter.Id && other.IsSamePlace(meter) && other.RetiredAt == time && !other.IsAnnulled);
+    }
+
+    private async Task<Meter> GetExistingMeterAsync(int meterId)
+    {
+        return await _meterRepository.GetByIdAsync(meterId)
+            ?? throw new KeyNotFoundException($"Meter {meterId} was not found.");
     }
 
     private async Task<MeterReading> GetActiveReadingAsync(int readingId)

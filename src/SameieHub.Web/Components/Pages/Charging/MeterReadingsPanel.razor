@@ -188,6 +188,10 @@
     [Parameter, EditorRequired]
     public int MeterId { get; set; }
 
+    /// <summary>Raised after a reading has been corrected, deleted or restored.</summary>
+    [Parameter]
+    public EventCallback OnReadingsChanged { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
         await LoadAsync();
@@ -292,10 +296,19 @@
             _correcting = null;
             _message = changed ? "Avlesningen er korrigert." : "Ingenting var endret, så ingenting er lagret.";
             await LoadAsync();
+            await OnReadingsChanged.InvokeAsync();
         }
         catch (MeterReadingSequenceException exception)
         {
             _kwhError = ChargingErrorText.Sequence(exception);
+        }
+        catch (MeterNotInServiceException exception)
+        {
+            _timeError = ChargingErrorText.NotInService(exception);
+        }
+        catch (MeterReplacementTimeException)
+        {
+            _timeError = ChargingErrorText.ReplacementTime;
         }
         catch (ArgumentException exception) when (ChargingErrorText.ForReadingField(exception.ParamName) != null)
         {
@@ -402,6 +415,7 @@
         }
 
         await LoadAsync();
+        await OnReadingsChanged.InvokeAsync();
     }
 
     private async Task ReadingRestoredAsync()
@@ -409,5 +423,6 @@
         _errorMessage = null;
         _message = "Avlesningen er gjenopprettet.";
         await LoadAsync();
+        await OnReadingsChanged.InvokeAsync();
     }
 }

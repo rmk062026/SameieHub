@@ -41,7 +41,30 @@ public interface IMeterRepository
 
     Task<IReadOnlyList<Meter>> GetAllAsync();
 
-    Task UpdateAsync(Meter meter);
+    /// <summary>Stores the cabinet number of a meter, and nothing else, so a replacement made meanwhile is not undone.</summary>
+    Task UpdateCabinetNumberAsync(Meter meter);
+}
+
+/// <summary>
+/// Changes that involve several meter tables. Each method reads the register and stores the planned change in one database
+/// transaction, so the plan is made from what is stored at that moment: either the whole change is stored, or nothing. An
+/// exception thrown while planning stores nothing.
+/// </summary>
+public interface IMeterRegisterRepository
+{
+    Task<MeterRegister> ReadAsync();
+
+    /// <summary>Stores both meters, the readings, the record of the replacement and the changed links.</summary>
+    Task<MeterReplacement> ReplaceAsync(Func<MeterRegister, MeterReplacementPlan> plan);
+
+    /// <summary>Stores the annulled replacement with its meters, deleted readings, revisions and links.</summary>
+    Task AnnulAsync(Func<MeterRegister, MeterReplacementAnnulment> plan);
+
+    /// <summary>Stores the serial number and installation time of a meter.</summary>
+    Task SaveMeterAsync(Func<MeterRegister, Meter> plan);
+
+    /// <summary>Stores a new link (Id 0) or a changed one. There is deliberately no way to remove a row.</summary>
+    Task<MeterExternalId> SaveExternalIdAsync(Func<MeterRegister, MeterExternalId> plan);
 }
 
 public interface IMeterReadingRepository

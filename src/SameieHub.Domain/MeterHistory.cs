@@ -112,14 +112,21 @@ public static class MeterHistory
 
     public static MeterConsumption ConsumptionBetween(IEnumerable<MeterReading> readings, DateTime from, DateTime to, TimeSpan tolerance)
     {
+        return ConsumptionBetween(readings, from, to, tolerance, tolerance);
+    }
+
+    /// <summary>The same, with a tolerance of its own for each end of the period.</summary>
+    public static MeterConsumption ConsumptionBetween(
+        IEnumerable<MeterReading> readings, DateTime from, DateTime to, TimeSpan fromTolerance, TimeSpan toTolerance)
+    {
         var all = readings.ToList();
         if (all.Count == 0)
         {
             return new MeterConsumption(MeterConsumptionState.NoReadings, null, null);
         }
 
-        var start = FindNearest(all, from, tolerance);
-        var end = FindNearest(all, to, tolerance);
+        var start = FindNearest(all, from, fromTolerance);
+        var end = FindNearest(all, to, toTolerance);
 
         if (start == null && end == null)
         {
