@@ -46,7 +46,19 @@ Antallet viser ikke hvor godt testene dekker virkelig bruk.
 
 `Fixtures/v1.0.0-kodehode.sql` er en database laget av **koden i taggen `v1.0.0-kodehode`**: de egne migreringene, demodataene og møtetjenesten, skrevet ut som SQL-tekst. Alt innhold er oppdiktet. Filen redigeres ikke og lages ikke på nytt av nyere kode, siden den er beviset på hva versjon 1 lagret. Testene kontrollerer migreringshistorikken, at migreringene fra versjon 1 fortsatt gir nøyaktig samme skjema, at hver rad og kolonne er uendret etter oppgradering med samme klasse som Windows-versjonen bruker (`DatabaseUpgrader`), integritet og fremmednøkler, og at boenheter, saker, oppgaver, møter og elbillading leses med koblingene.
 
-Så lenge versjon 2 ikke har nye migreringer, endrer oppgraderingen ingenting. Testen får sin fulle verdi fra M2.
+Den første nye migreringen i versjon 2 (`AddMeterReadingHistory`, M2a) kontrolleres mot den samme filen.
+
+## Sporbare målerdata (M2a)
+
+| Fil | Dekker |
+|---|---|
+| `Domain/MeterReadingPrecisionAndIdentityTests` | seks desimaler og grensene, `PublicId`, sletting og gjenoppretting på selve avlesningen |
+| `Domain/MeterReadingHistoryServiceTests` | revisjoner, obligatorisk begrunnelse, logisk sletting, kronologi ved gjenoppretting |
+| `Infrastructure/MeterReadingHistoryPersistenceTests` | eksakt lagring, unike ID-er, delvis indeks, fremmednøkler, feil midt i lagringen og samtidige endringer |
+| `Infrastructure/MeterReadingHistoryUpgradeTests` | rader fra versjon 1 får `PublicId`, kan korrigeres og slettes, og kopien fra før oppgraderingen finnes |
+| `Web/ReadingHistoryPagesTests` | inntasting og visning av desimaler, bevarte sekunder, begrunnelser, historikk og gjenoppretting |
+
+`Startup/DatabaseStartTests` kontrollerer i tillegg at en utviklingsstart oppgraderer bare sin egen database når den ordinære (i en oppdiktet brukermappe) er fra versjon 1, og `Infrastructure/DatabaseRestoreTests` at en sikkerhetskopi fra før M2a kan gjenopprettes.
 
 ### Lenker, andre navn og installasjonsfiler
 - `Startup/DatabaseLinkTests` lager junctions, harde lenker, brutte lenker, korte 8.3-navn og spesielle skrivemåter i en midlertidig mappe, der «den ordinære databasen» er en oppdiktet fil. Testen for korte navn krever at stasjonen med den midlertidige mappen har 8.3-navn, og feiler ellers.

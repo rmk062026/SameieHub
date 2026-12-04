@@ -58,6 +58,9 @@ Registrere, vise, redigere, søke etter, deaktivere/reaktivere og slette. Bare a
 - Ett felles ladeanlegg med én hovedmåler og høyst én lader med egen undermåler per boenhet, fordelt på to sikringsskap. Anlegget i kravet har åtte undermålere.
 - Målerstander registreres manuelt som akkumulerte verdier. Forbruk er differansen mellom to avlesninger.
 - Et tomt felt i en avlesningsrunde betyr «ikke avlest», aldri 0. Tid skrives som norsk tid og lagres som UTC. Korrigering og sletting kontrollerer kronologien.
+- Målerstander lagres med inntil seks desimaler og rundes aldri; flere desimaler avvises.
+- Korrigering, sletting og gjenoppretting krever begrunnelse, og tidligere verdier bevares i en endringshistorikk. Sletting er logisk: avlesningen tas ut av beregningene, men fjernes ikke.
+- Målere og avlesninger har stabile offentlige ID-er.
 - **Avstemming:** differanse = hovedmålerens forbruk − summen av undermålernes. Den er bare fullstendig med hovedmåler og åtte undermålere med dokumentert forbruk; ellers vises hva som mangler. Manglende verdier estimeres aldri.
 
 ## Møter
