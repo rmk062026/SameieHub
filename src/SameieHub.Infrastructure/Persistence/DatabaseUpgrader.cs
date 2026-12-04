@@ -16,6 +16,7 @@ public sealed class DatabaseUpgrader
 {
     public const string BackupFolderName = "pre-migration";
     public const string BackupFilePrefix = "sameiehub-before-upgrade-";
+    public const string LockRemovalBackupPrefix = "sameiehub-before-lock-removal-";
 
     private const int BackupsToKeep = 3;
 
@@ -48,16 +49,16 @@ public sealed class DatabaseUpgrader
         using var migrationLock = await AcquireMigrationLockAsync(cancellationToken);
 
         var status = Inspect();
-        var backupPath = status == BackupFileStatus.Older ? CreateBackup() : null;
+        var backupPath = status == BackupFileStatus.Older ? CreateBackup(BackupFilePrefix, status.Value) : null;
         var lastMigrationBefore = File.Exists(_databasePath) && status != null ? DatabaseBackupValidator.FindLastMigrationId(_databasePath) : null;
 
         try
         {
             // After the backup, so the copy is made before anything in the database is touched.
-            await LeftOverMigrationLock.RemoveAsync(_databasePath, _limits.ObserveLeftOverLock, _logger, cancellationToken);
+            await LeftOverMigrationLock.RemoveOwnAsync(_databasePath, migrationLock, _logger, cancellationToken);
 
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            await _limits.RunAsync(token => context.Database.MigrateAsync(token), cancellationToken);
+            await GuardedMigration.RunAsync(context, migrationLock, _limits, cancellationToken);
         }
         catch (MigrationBlockedException exception)
         {
@@ -84,6 +85,40 @@ public sealed class DatabaseUpgrader
         }
     }
 
+    /// <summary>
+    /// The controlled recovery for a lock row SameieHub cannot show to be its own. Only for a person who has made sure that
+    /// no other program works with the database. A backup is made first.
+    /// </summary>
+    /// <returns>The backup made before the row was removed, or null when there was no row.</returns>
+    /// <exception cref="DatabaseUpgradeException">Nothing was removed. <see cref="DatabaseUpgradeException.Reason"/> says why.</exception>
+    public async Task<string?> RemoveMigrationLockAsync(CancellationToken cancellationToken = default)
+    {
+        using var migrationLock = await AcquireMigrationLockAsync(cancellationToken);
+        var status = Inspect();
+        string? backupPath = null;
+
+        try
+        {
+            var row = await LeftOverMigrationLock.FindAsync(_databasePath, cancellationToken);
+            if (row == null || status == null)
+            {
+                return null;
+            }
+
+            backupPath = CreateBackup(LockRemovalBackupPrefix, status.Value);
+            await LeftOverMigrationLock.DeleteAsync(_databasePath, row, cancellationToken);
+            _logger.LogWarning("A migration lock was removed on request.");
+
+            return backupPath;
+        }
+        catch (MigrationBlockedException exception)
+        {
+            _logger.LogError("The migration lock was not removed: {Reason}.", exception.Reason);
+
+            throw Blocked(exception, backupPath);
+        }
+    }
+
     private async Task<MigrationFileLock> AcquireMigrationLockAsync(CancellationToken cancellationToken)
     {
         try
@@ -103,6 +138,7 @@ public sealed class DatabaseUpgrader
         var reason = exception.Reason switch
         {
             MigrationBlock.OtherProgramMigrating => DatabaseUpgradeFailure.OtherProgramMigrating,
+            MigrationBlock.LockOfUnknownOrigin => DatabaseUpgradeFailure.LockOfUnknownOrigin,
             MigrationBlock.DatabaseInUse => DatabaseUpgradeFailure.DatabaseInUse,
             _ => DatabaseUpgradeFailure.MigrationTimedOut
         };
@@ -148,18 +184,18 @@ public sealed class DatabaseUpgrader
     /// Copies with SQLite's backup API from a read-only connection, so the copy is consistent even when a WAL file exists. The
     /// normal backup engine cannot be used here: it only accepts a database that already has every migration, and this copy is
     /// by definition of an older schema. The copy is written under a temporary name and only gets its final name when it is a
-    /// readable, consistent copy of an older SameieHub database.
+    /// readable, consistent copy of a SameieHub database of the expected schema.
     /// </summary>
-    private string CreateBackup()
+    private string CreateBackup(string prefix, BackupFileStatus expected)
     {
-        var destination = Path.Combine(BackupFolder, $"{BackupFilePrefix}{_timeProvider.GetUtcNow().UtcDateTime:yyyyMMdd-HHmmss}.db");
+        var destination = Path.Combine(BackupFolder, $"{prefix}{_timeProvider.GetUtcNow().UtcDateTime:yyyyMMdd-HHmmss}.db");
         var temporaryFile = Path.Combine(BackupFolder, $".{Path.GetFileName(destination)}.{Guid.NewGuid():N}.partial");
 
         try
         {
             Directory.CreateDirectory(BackupFolder);
             CopyDatabase(temporaryFile);
-            if (BackupFileInspector.Inspect(temporaryFile).Status != BackupFileStatus.Older)
+            if (BackupFileInspector.Inspect(temporaryFile).Status != expected)
             {
                 throw new IOException("The copy failed its checks.");
             }
@@ -273,6 +309,9 @@ public enum DatabaseUpgradeFailure
 
     /// <summary>Another SameieHub program is migrating the same database, so nothing was done.</summary>
     OtherProgramMigrating,
+
+    /// <summary>EF Core's lock row is there and cannot be shown to be SameieHub's own, so it was not removed.</summary>
+    LockOfUnknownOrigin,
 
     /// <summary>EF Core's lock row is there, and something is using the database, so the row was not removed.</summary>
     DatabaseInUse,

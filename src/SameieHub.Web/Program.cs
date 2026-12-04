@@ -81,12 +81,35 @@ if (!database.IsAllowed)
     return 1;
 }
 
+var migrationLimits = MigrationTimeoutSetting.Read(builder.Configuration);
+if (migrationLimits == null)
+{
+    var invalid = StartupMessages.For(StartupFailureReason.InvalidMigrationTimeout);
+    if (windowsHost)
+    {
+        WindowsConsole.ShowFailure(invalid, unattended);
+    }
+    else
+    {
+        Console.Error.WriteLine(invalid.Message);
+    }
+
+    return 1;
+}
+
 WebAppSetup.AddServices(builder, databasePath, windowsHost);
+builder.Services.AddSingleton(migrationLimits);
 
 // Told to the installer from the very start, so an update never replaces files under a program that is still starting up.
 using var runningMarker = windowsHost ? RunningMarker.Create() : null;
 
 var app = builder.Build();
+
+// Run by a person after a start that refused to remove a lock by itself. Nothing else is started.
+if (args.Contains(MigrationLockRemoval.SwitchName))
+{
+    return await MigrationLockRemoval.RunAsync(databasePath, app.Services.GetRequiredService<DatabaseUpgrader>(), Console.Out);
+}
 
 InstanceLock? instanceLock = null;
 if (windowsHost)

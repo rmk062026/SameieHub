@@ -48,7 +48,8 @@ public static class ServiceCollectionExtensions
             databasePath,
             provider.GetRequiredService<IDbContextFactory<SameieHubDbContext>>(),
             provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<ILogger<DatabaseUpgrader>>()));
+            provider.GetRequiredService<ILogger<DatabaseUpgrader>>(),
+            provider.GetService<MigrationLimits>()));
 
         return services;
     }
@@ -59,7 +60,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="MigrationBlockedException">It was not safe to migrate, or it took too long.</exception>
     public static async Task MigrateSameieHubDatabaseAsync(this IServiceProvider services, MigrationLimits? limits = null)
     {
-        limits ??= MigrationLimits.Default;
+        limits ??= services.GetService<MigrationLimits>() ?? MigrationLimits.Default;
         var factory = services.GetRequiredService<IDbContextFactory<SameieHubDbContext>>();
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger(nameof(LeftOverMigrationLock)) ?? NullLogger.Instance;
 
@@ -67,7 +68,7 @@ public static class ServiceCollectionExtensions
         var databasePath = new SqliteConnectionStringBuilder(context.Database.GetConnectionString()).DataSource;
 
         using var migrationLock = await MigrationFileLock.AcquireAsync(databasePath, limits.WaitForOtherProgram);
-        await LeftOverMigrationLock.RemoveAsync(databasePath, limits.ObserveLeftOverLock, logger);
-        await limits.RunAsync(token => context.Database.MigrateAsync(token));
+        await LeftOverMigrationLock.RemoveOwnAsync(databasePath, migrationLock, logger);
+        await GuardedMigration.RunAsync(context, migrationLock, limits);
     }
 }

@@ -1,5 +1,7 @@
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using SameieHub.Infrastructure;
@@ -18,7 +20,7 @@ public class AbandonedMigrationLockTests
     /// <summary>Long enough for any machine, and short enough to show that a start is not waiting for ever.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
-    private static readonly MigrationLimits ShortLimits = new(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(30));
+    private static readonly MigrationLimits ShortLimits = new(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(30));
 
     private static async Task CompletesAsync(Task task)
     {
@@ -34,11 +36,22 @@ public class AbandonedMigrationLockTests
         return await Assert.ThrowsAsync<DatabaseUpgradeException>(() => upgrade);
     }
 
-    private static async Task UpgradeAsync(SqliteTestDatabase database, MigrationLimits limits)
+    private static Task UpgradeAsync(SqliteTestDatabase database, MigrationLimits limits)
+    {
+        return WithUpgraderAsync(database, limits, async upgrader =>
+        {
+            await upgrader.UpgradeAsync();
+
+            return true;
+        });
+    }
+
+    private static async Task<T> WithUpgraderAsync<T>(SqliteTestDatabase database, MigrationLimits limits, Func<DatabaseUpgrader, Task<T>> use)
     {
         await using var provider = new ServiceCollection().AddSameieHubInfrastructure(database.DatabasePath).BuildServiceProvider();
         var factory = provider.GetRequiredService<IDbContextFactory<SameieHubDbContext>>();
-        await new DatabaseUpgrader(database.DatabasePath, factory, database.Clock, NullLogger<DatabaseUpgrader>.Instance, limits).UpgradeAsync();
+
+        return await use(new DatabaseUpgrader(database.DatabasePath, factory, database.Clock, NullLogger<DatabaseUpgrader>.Instance, limits));
     }
 
     private static async Task<SqliteConnection> OpenOtherProgramAsync(SqliteTestDatabase database, params string[] statements)
@@ -75,7 +88,7 @@ public class AbandonedMigrationLockTests
         }
 
         var before = await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns);
-        await LeaveLockRowAsync(database);
+        await LeaveOwnLockRowAsync(database);
 
         await CompletesAsync(Task.Run(() => database.UpgradeAsync()));
 
@@ -88,7 +101,7 @@ public class AbandonedMigrationLockTests
     public async Task TheDevelopmentStart_RemovesAnAbandonedLock()
     {
         await using var database = await CreateV1DatabaseAsync();
-        await LeaveLockRowAsync(database);
+        await LeaveOwnLockRowAsync(database);
 
         await CompletesAsync(Task.Run(() => database.MigrateToLatestAsync()));
 
@@ -102,7 +115,7 @@ public class AbandonedMigrationLockTests
         await using var database = await CreateV1DatabaseAsync();
         var columns = await V1UpgradeTests.ReadColumnsAsync(database);
         var before = await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns);
-        await LeaveLockRowAsync(database);
+        await LeaveOwnLockRowAsync(database);
 
         for (var start = 0; start < 3; start++)
         {
@@ -121,7 +134,7 @@ public class AbandonedMigrationLockTests
         await using var database = await CreateV1DatabaseAsync();
         var columns = await V1UpgradeTests.ReadColumnsAsync(database);
         var before = await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns);
-        await LeaveLockRowAsync(database);
+        await LeaveOwnLockRowAsync(database);
 
         await CompletesAsync(Task.WhenAll(
             Task.Run(() => UpgradeAsync(database, MigrationLimits.Default)),
@@ -147,7 +160,7 @@ public class AbandonedMigrationLockTests
         Assert.Equal(V1UpgradeTests.V1Migrations, await database.GetAppliedMigrationsAsync());
     }
 
-    /// <summary>A program without the file lock, for example an older SameieHub or the EF tools, that is using the database.</summary>
+    /// <summary>Even a row that is SameieHub's own is not deleted while something else uses the database.</summary>
     [Theory]
     [InlineData("BEGIN IMMEDIATE")]
     [InlineData("BEGIN", "SELECT COUNT(*) FROM MeterReadings")]
@@ -157,7 +170,7 @@ public class AbandonedMigrationLockTests
         await using var database = await CreateV1DatabaseAsync();
         var columns = await V1UpgradeTests.ReadColumnsAsync(database);
         var before = await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns);
-        await LeaveLockRowAsync(database);
+        await LeaveOwnLockRowAsync(database);
         SqliteConnection.ClearAllPools();
 
         DatabaseUpgradeException exception;
@@ -173,20 +186,191 @@ public class AbandonedMigrationLockTests
         Assert.Equal(before, await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns));
     }
 
+    /// <summary>No record at all, or the record of an earlier row: either way SameieHub cannot know who holds this one.</summary>
+    [Theory]
+    [InlineData(null, "WAL")]
+    [InlineData(null, "DELETE")]
+    [InlineData("2026-11-30 07:00:00+00:00", "WAL")]
+    [InlineData("2026-11-30 07:00:00+00:00", "DELETE")]
+    public async Task ALockRowOfUnknownOrigin_IsNeverRemovedAutomatically(string? recorded, string journalMode)
+    {
+        await using var database = await CreateV1DatabaseAsync();
+        await database.ExecuteSqlAsync($"PRAGMA journal_mode = {journalMode}");
+        var columns = await V1UpgradeTests.ReadColumnsAsync(database);
+        var before = await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns);
+        await LeaveLockRowAsync(database);
+        if (recorded != null)
+        {
+            await RecordAsync(database, recorded);
+        }
+
+        for (var start = 0; start < 2; start++)
+        {
+            var exception = await UpgradeIsRefusedAsync(database, ShortLimits);
+            Assert.Equal(DatabaseUpgradeFailure.LockOfUnknownOrigin, exception.Reason);
+            Assert.True(File.Exists(exception.BackupPath));
+            database.Clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        var development = await Assert.ThrowsAsync<MigrationBlockedException>(() => database.MigrateToLatestAsync());
+
+        Assert.Equal(MigrationBlock.LockOfUnknownOrigin, development.Reason);
+        Assert.Equal(LockRowTimestamp, await database.QueryTextAsync("SELECT Timestamp FROM __EFMigrationsLock"));
+        Assert.Equal(V1UpgradeTests.V1Migrations, await database.GetAppliedMigrationsAsync());
+        Assert.Equal(before, await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns));
+    }
+
+    /// <summary>
+    /// A real EF Core migration by a program without SameieHub's protection, paused right after it took its lock. In a
+    /// database without WAL, SQLite sees nothing of it, however long one waits.
+    /// </summary>
+    [Theory]
+    [InlineData("WAL", true)]
+    [InlineData("WAL", false)]
+    [InlineData("DELETE", true)]
+    [InlineData("DELETE", false)]
+    public async Task TheLockOfALivingForeignMigration_IsLeftAloneAndThatMigrationFinishes(string journalMode, bool pooling)
+    {
+        await using var database = await CreateV1DatabaseAsync();
+        await database.ExecuteSqlAsync($"PRAGMA journal_mode = {journalMode}");
+        SqliteConnection.ClearAllPools();
+        var pause = new PauseAfterTheLock();
+        var options = new DbContextOptionsBuilder<SameieHubDbContext>()
+            .UseSqlite($"Data Source={database.DatabasePath};Pooling={pooling}")
+            .AddInterceptors(pause)
+            .Options;
+        await using var foreign = new SameieHubDbContext(options);
+        var migration = Task.Run(() => foreign.Database.MigrateAsync());
+        await pause.Reached.Task.WaitAsync(Patience);
+
+        var exception = await UpgradeIsRefusedAsync(database, ShortLimits);
+        pause.Continue.SetResult();
+        await CompletesAsync(migration);
+
+        // In WAL the open connection of the other program may be noticed first. Either way nothing is removed.
+        Assert.Contains(exception.Reason, new[] { DatabaseUpgradeFailure.LockOfUnknownOrigin, DatabaseUpgradeFailure.DatabaseInUse });
+        Assert.Equal(database.GetKnownMigrations(), await database.GetAppliedMigrationsAsync());
+    }
+
+    /// <summary>If a new version of EF Core words its command differently, this fails.</summary>
     [Fact]
-    public async Task ALockRowThatChangesWhileItIsObserved_BelongsToALivingProgramAndIsKept()
+    public async Task AMigration_RecordsTheLockRowItTook()
+    {
+        await using var database = await CreateV1DatabaseAsync();
+
+        await database.MigrateToLatestAsync();
+
+        using var fileLock = await MigrationFileLock.AcquireAsync(database.DatabasePath, TimeSpan.Zero);
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?\+00:00$", fileLock.ReadRecordedLockRow());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheControlledRemoval_BacksUpFirstAndThenRemovesTheRow(bool needsUpgrade)
+    {
+        await using var database = await CreateV1DatabaseAsync();
+        var columns = await V1UpgradeTests.ReadColumnsAsync(database);
+        if (!needsUpgrade)
+        {
+            await database.UpgradeAsync();
+        }
+
+        var before = await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns);
+        var migrations = await database.GetAppliedMigrationsAsync();
+        await LeaveLockRowAsync(database);
+        database.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        var backup = await WithUpgraderAsync(database, ShortLimits, upgrader => upgrader.RemoveMigrationLockAsync());
+
+        Assert.StartsWith(DatabaseUpgrader.LockRemovalBackupPrefix, Path.GetFileName(backup));
+        Assert.Equal(before, await V1UpgradeTests.ReadRowsAsync(sql => DatabaseTestFiles.ScalarAsync(backup!, sql), columns));
+        Assert.Equal("0", await LockRowsAsync(database));
+        Assert.Equal(migrations, await database.GetAppliedMigrationsAsync());
+        Assert.Equal(before, await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns));
+        Assert.Null(await WithUpgraderAsync(database, ShortLimits, upgrader => upgrader.RemoveMigrationLockAsync()));
+    }
+
+    [Fact]
+    public async Task TheControlledRemoval_IsRefusedWhileTheDatabaseIsBeingWritten()
     {
         await using var database = await CreateV1DatabaseAsync();
         await LeaveLockRowAsync(database);
-        var limits = ShortLimits with { ObserveLeftOverLock = TimeSpan.FromSeconds(3) };
-
-        var refused = UpgradeIsRefusedAsync(database, limits);
-        await Task.Delay(TimeSpan.FromSeconds(1.5));
-        await database.ExecuteSqlAsync("UPDATE __EFMigrationsLock SET Timestamp = '2026-12-01 09:00:00+00:00'");
         SqliteConnection.ClearAllPools();
 
-        Assert.Equal(DatabaseUpgradeFailure.DatabaseInUse, (await refused).Reason);
-        Assert.Equal("2026-12-01 09:00:00+00:00", await database.QueryTextAsync("SELECT Timestamp FROM __EFMigrationsLock"));
+        DatabaseUpgradeException exception;
+        await using (await OpenOtherProgramAsync(database, "BEGIN IMMEDIATE"))
+        {
+            exception = await Assert.ThrowsAsync<DatabaseUpgradeException>(
+                () => WithUpgraderAsync(database, ShortLimits, upgrader => upgrader.RemoveMigrationLockAsync()));
+        }
+
+        Assert.Equal(DatabaseUpgradeFailure.DatabaseInUse, exception.Reason);
+        Assert.Equal("1", await LockRowsAsync(database));
+    }
+
+    [Fact]
+    public async Task DatabasesThatDifferOnlyInTheirExtension_HaveTheirOwnLocks()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "SameieHubLockNameTests", Guid.NewGuid().ToString());
+        try
+        {
+            var first = Path.Combine(folder, "sameiehub.db");
+            var second = Path.Combine(folder, "sameiehub.sqlite");
+            using var firstLock = await MigrationFileLock.AcquireAsync(first, TimeSpan.Zero);
+            using var secondLock = await MigrationFileLock.AcquireAsync(second, TimeSpan.Zero);
+            firstLock.RecordLockRow("first");
+            secondLock.RecordLockRow("second");
+
+            Assert.NotEqual(MigrationFileLock.PathFor(first), MigrationFileLock.PathFor(second));
+            Assert.Equal("first", firstLock.ReadRecordedLockRow());
+            Assert.Equal("second", secondLock.ReadRecordedLockRow());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, 5)]
+    [InlineData("", 5)]
+    [InlineData("1", 1)]
+    [InlineData("240", 240)]
+    public void TheMigrationTime_CanBeChosenWithinItsBounds(string? setting, int minutes)
+    {
+        Assert.Equal(TimeSpan.FromMinutes(minutes), MigrationLimits.FromMinutes(setting)!.Migration);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("241")]
+    [InlineData("1.5")]
+    [InlineData("99999999999")]
+    [InlineData("uendelig")]
+    public void AMigrationTimeThatWouldBeWrongOrEndless_IsNotAccepted(string setting)
+    {
+        Assert.Null(MigrationLimits.FromMinutes(setting));
+    }
+
+    private sealed class PauseAfterTheLock : DbCommandInterceptor
+    {
+        public TaskCompletionSource Reached { get; } = new();
+
+        public TaskCompletionSource Continue { get; } = new();
+
+        public override async ValueTask<object?> ScalarExecutedAsync(
+            DbCommand command, CommandExecutedEventData eventData, object? result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("INSERT OR IGNORE INTO \"__EFMigrationsLock\""))
+            {
+                Reached.TrySetResult();
+                await Continue.Task;
+            }
+
+            return result;
+        }
     }
 
     [Fact]
@@ -237,7 +421,7 @@ public class AbandonedMigrationLockTests
         await using var database = await CreateV1DatabaseAsync();
         var columns = await V1UpgradeTests.ReadColumnsAsync(database);
         var before = await V1UpgradeTests.ReadRowsAsync(database.QueryTextAsync, columns);
-        await LeaveLockRowAsync(database);
+        await LeaveOwnLockRowAsync(database);
         await database.ExecuteSqlAsync("CREATE TABLE MeterReadingRevisions (InTheWay INTEGER)");
 
         var exception = await UpgradeIsRefusedAsync(database, ShortLimits);

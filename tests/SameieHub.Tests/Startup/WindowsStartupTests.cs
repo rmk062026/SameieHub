@@ -299,6 +299,7 @@ public class WindowsStartupTests : IDisposable
 
     [Theory]
     [InlineData(DatabaseUpgradeFailure.OtherProgramMigrating, "OtherProgramMigrating", "En annen utgave")]
+    [InlineData(DatabaseUpgradeFailure.LockOfUnknownOrigin, "MigrationLockOfUnknownOrigin", "kan ikke bevise")]
     [InlineData(DatabaseUpgradeFailure.DatabaseInUse, "DatabaseInUseDuringUpgrade", "i bruk av et annet program")]
     [InlineData(DatabaseUpgradeFailure.MigrationTimedOut, "MigrationTimedOut", "innen tidsgrensen")]
     public async Task ABlockedMigration_StopsTheStartWithAClearMessage_AndReleasesTheLock(DatabaseUpgradeFailure failure, string reason, string text)
@@ -318,6 +319,7 @@ public class WindowsStartupTests : IDisposable
 
     [Theory]
     [InlineData(MigrationBlock.OtherProgramMigrating, "OtherProgramMigrating")]
+    [InlineData(MigrationBlock.LockOfUnknownOrigin, "MigrationLockOfUnknownOrigin")]
     [InlineData(MigrationBlock.DatabaseInUse, "DatabaseInUseDuringUpgrade")]
     [InlineData(MigrationBlock.TimedOut, "MigrationTimedOut")]
     public void ABlockedDevelopmentStart_HasTheSameMessages(MigrationBlock block, string reason)

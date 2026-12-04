@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -113,8 +114,34 @@ public class InterruptedMigrationTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// Right after a process has been killed, Windows can still be letting go of its view of the database's shared memory
+    /// file, and SQLite then answers with an I/O error (seen on the build server). The check waits for that to pass.
+    /// </summary>
+    private async Task WaitUntilReadableAsync()
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                await using var connection = await OpenAsync();
+                await ExecuteAsync(connection, "SELECT COUNT(*) FROM MeterReadings");
+
+                return;
+            }
+            catch (SqliteException exception) when (exception.SqliteErrorCode == 10)
+            {
+                Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30),
+                    $"The database could not be read after the program was killed: {exception.Message} ({exception.SqliteExtendedErrorCode}).");
+                await Task.Delay(200);
+            }
+        }
+    }
+
     private async Task AssertUpgradedWithEveryRowAsync()
     {
+        await WaitUntilReadableAsync();
         Assert.Equal(_before, await ReadRowsAsync());
         Assert.Equal(_database.GetKnownMigrations(), await _database.GetAppliedMigrationsAsync());
         Assert.Equal("0", await LockRowsAsync(_database));
@@ -140,6 +167,7 @@ public class InterruptedMigrationTests : IAsyncLifetime
         });
 
         // Nothing of the interrupted migration is left, only the lock row.
+        await WaitUntilReadableAsync();
         Assert.Equal(V1UpgradeTests.V1Migrations, await _database.GetAppliedMigrationsAsync());
         Assert.Equal("1", await LockRowsAsync(_database));
         Assert.Equal(_before, await ReadRowsAsync());
@@ -149,7 +177,7 @@ public class InterruptedMigrationTests : IAsyncLifetime
         try
         {
             var output = await ReadUntilAsync(next, Running);
-            Assert.Contains("migration lock left over", output);
+            Assert.Contains("migration lock left over from a SameieHub program", output);
         }
         finally
         {
@@ -160,14 +188,14 @@ public class InterruptedMigrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Killed while it works, at different points. Wherever in the upgrade the process
-    /// was, the next start must succeed.
+    /// Killed while it works, at different points. Wherever in the upgrade the process was, the next start either succeeds,
+    /// or, if it was killed before it could record its lock, refuses and succeeds after the controlled removal.
     /// </summary>
     [Theory]
     [InlineData(0)]
     [InlineData(50)]
     [InlineData(300)]
-    public async Task AProgramKilledWhileItUpgrades_CanSimplyBeStartedAgain(int millisecondsAfterTheLock)
+    public async Task AProgramKilledWhileItUpgrades_CanBeStartedAgain(int millisecondsAfterTheLock)
     {
         await WaitForLockRowAsync(StartWindowsProgram, async (program, _) =>
         {
@@ -175,25 +203,49 @@ public class InterruptedMigrationTests : IAsyncLifetime
             await StopAsync(program);
         });
 
-        using var next = StartWindowsProgram();
-        try
+        if (!await TryStartAsync())
         {
-            await ReadUntilAsync(next, Running);
-        }
-        finally
-        {
-            await StopAsync(next);
+            Assert.Equal(0, millisecondsAfterTheLock);
+            await RemoveTheLockOnRequestAsync();
+            Assert.True(await TryStartAsync());
         }
 
         await AssertUpgradedWithEveryRowAsync();
     }
 
     [Fact]
-    public async Task TwoProgramsStartedTogetherOnADatabaseWithAnAbandonedLock_BothStart()
+    public async Task ALockOfUnknownOrigin_StopsTheProgramUntilAPersonAsksForItToBeRemoved()
     {
         await LeaveLockRowAsync(_database);
         SqliteConnection.ClearAllPools();
 
+        Assert.False(await TryStartAsync());
+        Assert.Equal("1", await LockRowsAsync(_database));
+        Assert.Equal(_before, await ReadRowsAsync());
+        SqliteConnection.ClearAllPools();
+
+        await RemoveTheLockOnRequestAsync();
+        Assert.True(await TryStartAsync());
+
+        await AssertUpgradedWithEveryRowAsync();
+    }
+
+    [Fact]
+    public async Task AnInvalidMigrationTime_StopsTheStartWithoutTouchingTheDatabase()
+    {
+        var before = await File.ReadAllBytesAsync(_database.DatabasePath);
+
+        var (exitCode, output) = await RunToEndAsync("--windows-host", "--unattended", "--Database:MigrationTimeoutMinutes=0");
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("MigrationTimeoutMinutes", output);
+        Assert.Equal(before, await File.ReadAllBytesAsync(_database.DatabasePath));
+        Assert.False(File.Exists(MigrationFileLock.PathFor(_database.DatabasePath)));
+    }
+
+    [Fact]
+    public async Task TwoProgramsStartedTogether_BothStartAndUpgradeOnce()
+    {
         using var first = Start(_profile, _database.DatabasePath, "--urls", "http://127.0.0.1:0");
         using var second = Start(_profile, _database.DatabasePath, "--urls", "http://127.0.0.1:0");
         try
@@ -207,6 +259,62 @@ public class InterruptedMigrationTests : IAsyncLifetime
         }
 
         await AssertUpgradedWithEveryRowAsync();
+    }
+
+    /// <summary>Starts the Windows program and ends it again.</summary>
+    /// <returns>False when it refused because the lock is of unknown origin. Any other end fails the test.</returns>
+    private async Task<bool> TryStartAsync()
+    {
+        using var program = StartWindowsProgram();
+        var output = new StringBuilder();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            while (await program.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+            {
+                output.AppendLine(line);
+                if (line.Contains(Running))
+                {
+                    return true;
+                }
+            }
+        }
+        finally
+        {
+            await StopAsync(program);
+        }
+
+        Assert.Contains("MigrationLockOfUnknownOrigin", output.ToString());
+
+        return false;
+    }
+
+    private async Task RemoveTheLockOnRequestAsync()
+    {
+        await WaitUntilReadableAsync();
+        var (exitCode, output) = await RunToEndAsync("--windows-host", "--unattended", "--remove-migration-lock");
+
+        Assert.True(exitCode == 0, output);
+        Assert.Equal("0", await LockRowsAsync(_database));
+        SqliteConnection.ClearAllPools();
+    }
+
+    private async Task<(int ExitCode, string Output)> RunToEndAsync(params string[] args)
+    {
+        using var program = Start(_profile, _database.DatabasePath, args);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            var output = program.StandardOutput.ReadToEndAsync(timeout.Token);
+            var errors = program.StandardError.ReadToEndAsync(timeout.Token);
+            await program.WaitForExitAsync(timeout.Token);
+
+            return (program.ExitCode, await output + await errors);
+        }
+        finally
+        {
+            await StopAsync(program);
+        }
     }
 
     private async Task UpgradeFromThisProcessAsync()

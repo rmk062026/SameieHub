@@ -26,8 +26,10 @@ internal enum StartupFailureReason
     DatabasePathNotAFile,
     DatabasePathCannotBeVerified,
     OtherProgramMigrating,
+    MigrationLockOfUnknownOrigin,
     DatabaseInUseDuringUpgrade,
-    MigrationTimedOut
+    MigrationTimedOut,
+    InvalidMigrationTimeout
 }
 
 /// <param name="Reason">What stopped the start. Only this is logged, never the message, which can contain a path.</param>
@@ -237,11 +239,19 @@ internal static class StartupMessages
                 + "eller en databasefil som har flere navn (hard lenke). Ingenting er åpnet eller endret. Velg en vanlig databasefil i en vanlig mappe.",
             StartupFailureReason.OtherProgramMigrating =>
                 "En annen utgave av SameieHub holder på å oppgradere databasen. Denne starten har ikke endret den. Vent til den andre er ferdig, og start SameieHub på nytt.",
+            StartupFailureReason.MigrationLockOfUnknownOrigin =>
+                "SameieHub startet ikke: databasen har en lås etter en databaseoppgradering, og SameieHub kan ikke bevise at den er etterlatt. "
+                + "En eldre utgave av SameieHub eller et utviklerverktøy kan fortsatt arbeide med databasen, så låsen er ikke fjernet og dataene er ikke endret. "
+                + "Start PC-en på nytt, og følg deretter «Fjerne en etterlatt migreringslås» i brukerveiledningen.",
             StartupFailureReason.DatabaseInUseDuringUpgrade =>
-                "SameieHub startet ikke: databasen har spor etter en oppgradering som ikke ble avsluttet, men den er i bruk av et annet program, så sporet er ikke fjernet. "
-                + "Dataene er ikke endret. Lukk andre programmer som bruker databasen (også andre vinduer med SameieHub), eller start PC-en på nytt, og prøv igjen.",
+                "Databasen har en lås etter en oppgradering som ikke ble avsluttet, men den er i bruk av et annet program. Låsen er ikke fjernet, og dataene er ikke endret. "
+                + "Lukk andre programmer som bruker databasen (også andre vinduer med SameieHub), eller start PC-en på nytt, og prøv igjen.",
             StartupFailureReason.MigrationTimedOut =>
-                "Oppgraderingen av databasen ble ikke ferdig innen tidsgrensen og er avbrutt. Lukk andre programmer som bruker databasen, og start SameieHub på nytt.",
+                "Oppgraderingen av databasen ble ikke ferdig innen tidsgrensen og er avbrutt. Lukk andre programmer som bruker databasen, og start SameieHub på nytt. "
+                + $"Trenger oppgraderingen mer enn {MigrationLimits.DefaultMigrationMinutes} minutter, kan grensen økes med innstillingen {MigrationTimeoutSetting.Name} (se brukerveiledningen).",
+            StartupFailureReason.InvalidMigrationTimeout =>
+                $"SameieHub startet ikke: innstillingen {MigrationTimeoutSetting.Name} må være et helt tall fra 1 til {MigrationLimits.LongestMigrationMinutes} (minutter). "
+                + "Ingenting er åpnet eller endret. Rett eller fjern innstillingen, og start på nytt.",
             _ => "SameieHub kunne ikke starte."
         });
     }
@@ -262,6 +272,7 @@ internal static class StartupMessages
         return exception.Reason switch
         {
             MigrationBlock.OtherProgramMigrating => For(StartupFailureReason.OtherProgramMigrating),
+            MigrationBlock.LockOfUnknownOrigin => For(StartupFailureReason.MigrationLockOfUnknownOrigin),
             MigrationBlock.DatabaseInUse => For(StartupFailureReason.DatabaseInUseDuringUpgrade),
             _ => For(StartupFailureReason.MigrationTimedOut)
         };
@@ -283,6 +294,8 @@ internal static class StartupMessages
                 return For(StartupFailureReason.BackupBeforeUpgradeFailed);
             case DatabaseUpgradeFailure.OtherProgramMigrating:
                 return For(StartupFailureReason.OtherProgramMigrating);
+            case DatabaseUpgradeFailure.LockOfUnknownOrigin:
+                return WithBackup(For(StartupFailureReason.MigrationLockOfUnknownOrigin), exception.BackupPath);
             case DatabaseUpgradeFailure.DatabaseInUse:
                 return WithBackup(For(StartupFailureReason.DatabaseInUseDuringUpgrade), exception.BackupPath);
             case DatabaseUpgradeFailure.MigrationTimedOut:
@@ -296,7 +309,7 @@ internal static class StartupMessages
     {
         return backupPath == null
             ? failure
-            : failure with { Message = failure.Message + $" En sikkerhetskopi fra før oppgraderingen er lagret her: {backupPath}. Ikke slett den." };
+            : failure with { Message = failure.Message + $" En sikkerhetskopi av databasen er lagret her: {backupPath}. Ikke slett den." };
     }
 
     private static StartupFailure MigrationFailed(DatabaseUpgradeException exception)
@@ -306,7 +319,7 @@ internal static class StartupMessages
             ? " Databasen er kontrollert etter feilen: den består SQLites egne kontroller og har samme versjon som før. Innholdet er ikke sammenlignet rad for rad."
             : " Databasen kunne ikke bekreftes uendret etter feilen.";
         message += exception.BackupPath != null
-            ? $" En sikkerhetskopi fra før oppgraderingen er lagret her: {exception.BackupPath} (mappen «{DatabaseUpgrader.BackupFolderName}»). Ikke slett den. Programmet gjenoppretter ikke noe automatisk."
+            ? $" En sikkerhetskopi av databasen er lagret her: {exception.BackupPath} (mappen «{DatabaseUpgrader.BackupFolderName}»). Ikke slett den. Programmet gjenoppretter ikke noe automatisk."
             : " Det finnes ingen sikkerhetskopi fra før oppgraderingen.";
 
         return new StartupFailure(StartupFailureReason.MigrationFailed, message);
