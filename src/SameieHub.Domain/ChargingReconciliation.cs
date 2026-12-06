@@ -36,9 +36,25 @@ public record ReconciliationLine(Meter Meter, EvCharger? Charger, PlaceConsumpti
 public record ReconciliationPeriod(DateTime From, DateTime To);
 
 /// <summary>
-/// Compares what the main meter measured with the sum of the sub meters in the same period.
-/// Nothing is estimated: when a meter has no reading near the start or the end of the period, the
-/// reconciliation is incomplete and has no difference. A meter without readings is missing, never zero.
+/// A stretch of a reconciliation period in which the count stated for the facility and the number of registered places with a
+/// sub meter in service are compared. A new stretch starts when the statement changes or a meter is installed or taken out.
+/// </summary>
+/// <param name="Setup">The statement that holds in the stretch, or null when none covers it.</param>
+/// <param name="RegisteredPlaces">The places with a sub meter in service in the stretch.</param>
+/// <param name="IsTolerated">A short difference inside the period, at most the tolerance, for example while a meter is put in.</param>
+public record SetupInterval(DateTime From, DateTime To, FacilitySetup? Setup, int RegisteredPlaces, bool IsTolerated)
+{
+    public int? DeclaredCount => Setup?.SubMeterCount;
+
+    public bool IsCovered => Setup != null;
+
+    public bool Matches => IsTolerated || DeclaredCount == RegisteredPlaces;
+}
+
+/// <summary>
+/// Compares what the main meter measured with the sum of the sub meters in the same period. Only the places that had a meter in
+/// service in the period take part. Nothing is estimated: when a meter has no reading near the start or the end of the period,
+/// the reconciliation is incomplete and has no difference. A meter without readings is missing, never zero.
 /// </summary>
 public record ChargingReconciliation
 {
@@ -52,6 +68,7 @@ public record ChargingReconciliation
 
     public ReconciliationLine? Main { get; init; }
 
+    /// <summary>The places with a sub meter that had a meter in service in the period.</summary>
     public IReadOnlyList<ReconciliationLine> SubMeters { get; init; } = [];
 
     /// <summary>The consumption of the main meter, or null when it is not documented.</summary>
@@ -65,11 +82,27 @@ public record ChargingReconciliation
 
     /// <summary>
     /// True when the main meter and all expected sub meters are set up and documented in the period. It is never true
-    /// just because the configured sub meters happen to have readings: fewer sub meters than expected is incomplete.
+    /// just because the registered sub meters happen to have readings: the registered places must also match the count that
+    /// has been stated for the facility.
     /// </summary>
     public bool IsComplete { get; init; }
 
-    /// <summary>How many places with a sub meter the facility should have (eight). A replaced meter is not a new place.</summary>
+    /// <summary>The stretches of the period where the stated and the registered count are compared.</summary>
+    public IReadOnlyList<SetupInterval> Intervals { get; init; } = [];
+
+    /// <summary>True when a statement of the sub meter count covers the whole period.</summary>
+    public bool HasDeclaration { get; init; }
+
+    /// <summary>
+    /// True when every statement that holds in the period has been checked by counting the meters at the facility. The count is
+    /// otherwise an assumption, and the reconciliation can be complete without it.
+    /// </summary>
+    public bool IsCountPhysicallyVerified { get; init; }
+
+    /// <summary>
+    /// The places with a sub meter that should have consumption in the period: the registered ones, and those that were stated
+    /// but are not registered. It is the registered ones alone when no count has been stated.
+    /// </summary>
     public int ExpectedSubMeterCount { get; init; }
 
     /// <summary>
@@ -78,11 +111,20 @@ public record ChargingReconciliation
     /// </summary>
     public int ConfiguredSubMeterCount { get; init; }
 
-    /// <summary>True when exactly the expected number of sub meters is set up, each with its own charger.</summary>
+    /// <summary>The expected places with a documented consumption.</summary>
+    public int ReadSubMeterCount { get; init; }
+
+    /// <summary>
+    /// True when a count covers the whole period, the registered places match it all through the period, and each place has its
+    /// own charger.
+    /// </summary>
     public bool HasAllExpectedSubMeters { get; init; }
 
-    /// <summary>How many expected sub meters are not set up at all (they are not listed in <see cref="MissingMeters"/>).</summary>
-    public int MissingSubMeterCount => Math.Max(0, ExpectedSubMeterCount - ConfiguredSubMeterCount);
+    /// <summary>How many places the stated count has beyond the registered ones. They are not listed in <see cref="MissingMeters"/>.</summary>
+    public int MissingSubMeterCount { get; init; }
+
+    /// <summary>How many places are registered beyond the stated count. It is a mistake in the set-up.</summary>
+    public int ExtraSubMeterCount { get; init; }
 
     /// <summary>
     /// True when at least one documented meter was read at a time other than exactly the start or end of the period.
@@ -100,27 +142,30 @@ public record ChargingReconciliation
 public static class ChargingReconciler
 {
     /// <summary>
-    /// Difference = main meter consumption − sum of the sub meter consumption. The result is only complete when
-    /// <paramref name="expectedSubMeters"/> sub meters (by default the eight of the facility) are set up and documented.
+    /// Difference = main meter consumption − sum of the sub meter consumption. The result is only complete when the places with
+    /// a sub meter in service match the count stated in <paramref name="setups"/> throughout the period, and every one of them
+    /// is documented. A charger that is not in use keeps its meter, so it still counts.
     /// Percent = difference / main meter consumption × 100, when the main meter consumption is not zero.
     /// Every meter uses the reading nearest to the start and the end of the period, within the tolerance.
     /// <para>
     /// A place whose meter was replaced in the period is the sum of what each physical meter measured: the old one from the
     /// start to the replacement, the new one from the replacement to the end. At the replacement only a reading at exactly
-    /// that time counts.
+    /// that time counts. A meter put in during the period is read at exactly its installation, and one taken out at exactly
+    /// the time it was taken out.
     /// </para>
     /// </summary>
     public static ChargingReconciliation Reconcile(
         IEnumerable<Meter> meters,
         IEnumerable<EvCharger> chargers,
         IEnumerable<MeterReading> readings,
+        IEnumerable<FacilitySetup> setups,
         DateTime from,
         DateTime to,
-        TimeSpan tolerance,
-        int expectedSubMeters = ChargingFacility.ExpectedSubMeterCount)
+        TimeSpan tolerance)
     {
         var chargerById = chargers.ToDictionary(charger => charger.Id);
         var readingList = readings.ToList();
+        var setupList = setups.ToList();
         var lines = new List<ReconciliationLine>();
 
         foreach (var metersAtPlace in GroupByPlace(meters, from, to))
@@ -157,8 +202,20 @@ public static class ChargingReconciler
             }
         }
 
-        var configuredSubMeters = configuredChargers.Count;
-        var hasAllExpectedSubMeters = configuredSubMeters == expectedSubMeters && subMeters.Count == expectedSubMeters;
+        var intervals = CompareWithStatedCount(subMeters, setupList, from, to, tolerance);
+        var hasDeclaration = intervals.All(interval => interval.IsCovered);
+        var notRegistered = 0;
+        var extra = 0;
+        foreach (var interval in intervals.Where(interval => interval.IsCovered && !interval.IsTolerated))
+        {
+            notRegistered = Math.Max(notRegistered, interval.DeclaredCount!.Value - interval.RegisteredPlaces);
+            extra = Math.Max(extra, interval.RegisteredPlaces - interval.DeclaredCount!.Value);
+        }
+
+        var hasAllExpectedSubMeters = hasDeclaration
+            && intervals.All(interval => interval.Matches)
+            && configuredChargers.Count == subMeters.Count;
+        var documentedSubMeters = subMeters.Count(line => line.Consumption.State == MeterConsumptionState.Documented);
 
         var mainKwh = main?.Consumption.Kwh;
         var isComplete = mainLines.Count == 1 && hasAllExpectedSubMeters && missing.Count == 0;
@@ -179,9 +236,15 @@ public static class ChargingReconciler
             SubMeterKwh = subMeterKwh,
             MissingMeters = missing,
             IsComplete = isComplete,
-            ExpectedSubMeterCount = expectedSubMeters,
-            ConfiguredSubMeterCount = configuredSubMeters,
+            Intervals = intervals,
+            HasDeclaration = hasDeclaration,
+            IsCountPhysicallyVerified = hasDeclaration && intervals.All(interval => interval.Setup!.IsPhysicallyVerified),
+            ExpectedSubMeterCount = subMeters.Count + notRegistered,
+            ConfiguredSubMeterCount = configuredChargers.Count,
+            ReadSubMeterCount = documentedSubMeters,
             HasAllExpectedSubMeters = hasAllExpectedSubMeters,
+            MissingSubMeterCount = notRegistered,
+            ExtraSubMeterCount = extra,
             HasApproximateReadings = hasApproximateReadings,
             Difference = difference,
             DifferencePercent = percent
@@ -207,7 +270,8 @@ public static class ChargingReconciler
 
     /// <summary>
     /// The meters of each place that were there in the period, oldest first. Meters that do not follow each other through
-    /// replacements are not merged: each is listed by itself, and the facility then has one place too many.
+    /// replacements are not merged: each is listed by itself, and the facility then has one place too many. A sub meter place
+    /// that had no meter in the period (removed before it, or installed after it) is not part of the period.
     /// </summary>
     private static List<List<Meter>> GroupByPlace(IEnumerable<Meter> meters, DateTime from, DateTime to)
     {
@@ -222,19 +286,28 @@ public static class ChargingReconciler
             var inOrder = place.OrderBy(meter => meter.InstalledAt ?? DateTime.MinValue).ThenBy(meter => meter.Id).ToList();
             if (!FollowEachOther(inOrder))
             {
-                groups.AddRange(inOrder.Select(meter => new List<Meter> { meter }));
+                groups.AddRange(inOrder.Select(meter => new List<Meter> { meter }).Where(group => IsInPeriod(group[0], from, to) || group[0].IsMain));
                 continue;
             }
 
-            var inPeriod = inOrder
-                .Where(meter => (meter.RetiredAt == null || meter.RetiredAt > from) && (meter.InstalledAt == null || meter.InstalledAt < to))
-                .ToList();
-
-            // A place without a meter in the period is still listed, as missing.
-            groups.Add(inPeriod.Count > 0 ? inPeriod : [inOrder[^1]]);
+            var inPeriod = inOrder.Where(meter => IsInPeriod(meter, from, to)).ToList();
+            if (inPeriod.Count > 0)
+            {
+                groups.Add(inPeriod);
+            }
+            else if (inOrder[0].IsMain)
+            {
+                // The main meter is always listed, as missing.
+                groups.Add([inOrder[^1]]);
+            }
         }
 
         return groups;
+    }
+
+    private static bool IsInPeriod(Meter meter, DateTime from, DateTime to)
+    {
+        return (meter.RetiredAt == null || meter.RetiredAt > from) && (meter.InstalledAt == null || meter.InstalledAt < to);
     }
 
     private static bool FollowEachOther(List<Meter> inOrder)
@@ -261,20 +334,74 @@ public static class ChargingReconciler
             var isFirst = index == 0;
             var isLast = index == meters.Count - 1;
 
-            var segmentFrom = isFirst ? from : meter.InstalledAt!.Value;
-            var segmentTo = isLast ? to : meter.RetiredAt!.Value;
+            // A meter put in after the start is read at exactly its installation, and one taken out before the end at exactly
+            // its removal. Only a meter that was there at the start or the end can use a reading near it.
+            var putInDuringPeriod = isFirst && meter.InstalledAt > from;
+            var takenOutDuringPeriod = isLast && meter.RetiredAt < to;
+
+            var segmentFrom = isFirst && !putInDuringPeriod ? from : meter.InstalledAt!.Value;
+            var segmentTo = isLast && !takenOutDuringPeriod ? to : meter.RetiredAt!.Value;
 
             // Between two meters the time is known exactly, so no reading near it can stand in for a missing one.
             var consumption = MeterHistory.ConsumptionBetween(
                 readings.Where(reading => reading.MeterId == meter.Id),
                 segmentFrom,
                 segmentTo,
-                isFirst ? tolerance : TimeSpan.Zero,
-                isLast ? tolerance : TimeSpan.Zero);
+                isFirst && !putInDuringPeriod ? tolerance : TimeSpan.Zero,
+                isLast && !takenOutDuringPeriod ? tolerance : TimeSpan.Zero);
 
             segments.Add(new MeterSegment(meter, segmentFrom, segmentTo, consumption));
         }
 
         return new PlaceConsumption(segments);
+    }
+
+    /// <summary>
+    /// Splits the period where the statement or the places in service change, and compares the stated count with the number of
+    /// registered places with a sub meter in service in each stretch.
+    /// </summary>
+    private static List<SetupInterval> CompareWithStatedCount(
+        List<ReconciliationLine> subMeters, List<FacilitySetup> setups, DateTime from, DateTime to, TimeSpan tolerance)
+    {
+        var times = new SortedSet<DateTime> { from, to };
+        foreach (var setup in setups)
+        {
+            AddInside(times, setup.ValidFrom, from, to);
+        }
+
+        foreach (var segment in subMeters.SelectMany(line => line.Consumption.Segments))
+        {
+            AddInside(times, segment.Meter.InstalledAt, from, to);
+            AddInside(times, segment.Meter.RetiredAt, from, to);
+        }
+
+        var boundaries = times.ToList();
+        var intervals = new List<SetupInterval>();
+        for (var index = 0; index < boundaries.Count - 1; index++)
+        {
+            var start = boundaries[index];
+            var end = boundaries[index + 1];
+            var setup = FacilitySetupHistory.EffectiveAt(setups, start);
+            var registered = subMeters.Count(line => line.Consumption.Segments.Any(segment => IsInServiceAt(segment.Meter, start)));
+            var isInside = start > from && end < to;
+            var differs = setup != null && setup.SubMeterCount != registered;
+
+            intervals.Add(new SetupInterval(start, end, setup, registered, differs && isInside && end - start <= tolerance));
+        }
+
+        return intervals;
+    }
+
+    private static void AddInside(SortedSet<DateTime> times, DateTime? time, DateTime from, DateTime to)
+    {
+        if (time > from && time < to)
+        {
+            times.Add(time.Value);
+        }
+    }
+
+    private static bool IsInServiceAt(Meter meter, DateTime time)
+    {
+        return (meter.InstalledAt == null || meter.InstalledAt <= time) && (meter.RetiredAt == null || time < meter.RetiredAt);
     }
 }

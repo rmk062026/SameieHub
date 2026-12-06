@@ -1,6 +1,6 @@
 # SameieHub 2.0 – utviklingsplan
 
-**Status 4. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er implementert og venter på gjennomgang**; se [M2b-status](#m2b-status). M2c, M2d og M3–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
+**Status 6. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er ferdig og flettet til `main`**; se [M2b-status](#m2b-status). **M2c er implementert og venter på gjennomgang**; se [M2c-status](#m2c-status). M2d og M3–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
 
 SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
 
@@ -487,7 +487,7 @@ M7 deles i egne godkjenninger for a–d, og ingen tjeneste opprettes før a er g
 
 ### M2 – krav
 
-Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2a og M2b er implementert (se [M2a-status](#m2a-status) og [M2b-status](#m2b-status)). M2c og M2d er **ikke** påbegynt og krever egen godkjenning.
+Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2a, M2b og M2c er implementert (se [M2a-status](#m2a-status), [M2b-status](#m2b-status) og [M2c-status](#m2c-status)). M2d er **ikke** påbegynt og krever egen godkjenning.
 
 **Målere og historikk** (I4 og I8, prinsipielt godkjent):
 
@@ -536,9 +536,33 @@ Kjent og gjenstående:
 - Drepes programmet mens en migrering kjører, blir EF Cores migreringslås liggende. Det ble ikke rettet i M2a, men i en egen pull request etterpå: se [ARCHITECTURE.md](ARCHITECTURE.md#oppstart-etter-en-avbrutt-migrering).
 - Målerbytte kom i M2b. Antall undermålere og avlesningsrunder hører til M2c og M2d.
 
+### M2c-status
+
+Status 6. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.** Eieren godkjente tre valg før implementasjonen: skapnummer som heltall uten fast antall skap, overføring fra versjon 1 bare når åtte er registrert, og at en avstemming kan være fullstendig med et oppgitt, men ikke fysisk kontrollert antall (tydelig merket).
+
+| Del | Resultat |
+|---|---|
+| Antall undermålere | `FacilitySetups`: en erklæring med gyldig fra, antall (0–1000), bekreftet, valgfri fysisk kontroll, begrunnelse og kilde. Bare tillegg; en ny erklæring gjelder fra sitt tidspunkt og de tidligere blir historikk |
+| Boenheter, ladere og målere | tre ulike tall på siden «Anlegg» (`/elbillading/anlegg`); antallet regnes aldri ut av dem |
+| Sikringsskap | `CabinetNumber` er et heltall fra 1 til 99 på undermåleren; ingen skaptabell og ingen fast fordeling |
+| Avstemming | erklært antall holdes mot registrerte plasser i hvert delintervall av perioden; forventet, avlest og manglende vises hver for seg; ingen differanse når noe mangler; en måler som er installert, men ubrukt, teller med |
+| Fysisk kontroll | en erklæring uten kontroll gir fullstendig avstemming, men merket «ikke kontrollert ved anlegget». Fysisk kontroll kreves først ved godkjenning (M4) |
+| Migrering | `AddFacilitySetups`: ny tabell, `Meters` bygges om én gang for å endre sjekkregelen for skap, og en erklæring på 8 fra 2000-01-01 («overført fra versjon 1», ikke kontrollert) legges inn bare når nøyaktig åtte plasser med undermåler er registrert |
+| Tester | regelen om åtte er fjernet; testene som trengte den, erklærer nå åtte (se under) |
+
+Bevisste testendringer: testene som tidligere forutsatte at åtte var fast, erklærer nå åtte i oppsettet i stedet. Skapnummertestene godtar nå 1–99 (nummer 3 var tidligere ugyldig; 0 og 100 avvises). Avstemmingsvisningen har fått egne tellefelt, så noen sider- og tekstkontroller er justert.
+
+Kjent og gjenstående:
+
+- M2b-begrensningen om annullering av koblinger til eksterne målere berører ikke M2c: avstemmingen leser ikke koblinger.
+- Tilbakedaterte erklæringer er tillatt (ikke i fremtiden). Et kort avvik på under 24 timer ved en endring tolereres.
+- Fysisk kontroll er en påstand fra bruker; programmet kan ikke etterprøve den. **Besluttet av eieren 6. desember 2026:** en avstemming kan være fullstendig uten fysisk kontroll, men det vises som eget merke og egen melding, atskilt fra fysisk verifisering. Økonomisk godkjenning (M4) skal kreve fysisk kontroll av forventet antall undermålere.
+- Samtidige erklæringer: SQLite skriver én om gangen, hver får egen `Id`, og gjeldende erklæring er den med seneste «gjelder fra» og, ved lik tid, høyeste `Id` (den som ble lagret sist). Historikken sorteres etter samme regel. Testet med samtidige registreringer.
+- En database som er oppgradert, kan ikke brukes av en eldre programversjon.
+
 ### M2b-status
 
-Status 4. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.** Datamodellen og reglene for manglende verdi, tidspunkt og annullering ble godkjent av eieren før implementasjonen.
+Status 6. desember 2026: **ferdig, godkjent og flettet til `main`** (pull request 10). Datamodellen og reglene for manglende verdi, tidspunkt og annullering ble godkjent av eieren før implementasjonen.
 
 | Del | Resultat |
 |---|---|

@@ -55,7 +55,7 @@ Registrere, vise, redigere, søke etter, deaktivere/reaktivere og slette. Bare a
 
 ## Elbillading
 
-- Ett felles ladeanlegg med én hovedmåler og høyst én lader med egen undermåler per boenhet, fordelt på to sikringsskap. Anlegget i kravet har åtte undermålere.
+- Ett felles ladeanlegg med én hovedmåler og høyst én lader med egen undermåler per boenhet, fordelt på sikringsskap. Antallet undermålere og skap er ikke fast: eieren oppgir hvor mange som er installert, med gyldighetsdato og begrunnelse, og tidligere oppgaver bevares. Anlegget i versjon 1 hadde åtte undermålere.
 - Målerstander registreres manuelt som akkumulerte verdier. Forbruk er differansen mellom to avlesninger.
 - Et tomt felt i en avlesningsrunde betyr «ikke avlest», aldri 0. Tid skrives som norsk tid og lagres som UTC. Korrigering og sletting kontrollerer kronologien.
 - Målerstander lagres med inntil seks desimaler og rundes aldri; flere desimaler avvises.
@@ -64,7 +64,7 @@ Registrere, vise, redigere, søke etter, deaktivere/reaktivere og slette. Bare a
 - **Fysiske målere:** hver måler har egen identitet, serienummer og periode i drift. Ukjente opplysninger står som ukjent. Et målerbytte krever begrunnelse, lagres alt eller ingenting og beholder den gamle målerens historikk. Et feil bytte annulleres med begrunnelse. Annulleringen sletter eller endrer aldri en avlesning som er registrert utenom byttet.
 - Forbruk regnes aldri mellom målerstander fra to fysiske målere. Mangler slutt- eller startavlesning ved et bytte, er perioden ufullstendig.
 - Koblinger til andre kilders måler-ID-er har gyldighetsperiode og overlapper ikke.
-- **Avstemming:** differanse = hovedmålerens forbruk − summen av undermålernes. Den er bare fullstendig med hovedmåler og åtte undermålere med dokumentert forbruk; ellers vises hva som mangler. Manglende verdier estimeres aldri.
+- **Avstemming:** differanse = hovedmålerens forbruk − summen av undermålernes. Den er bare fullstendig med hovedmåler og alle undermålere som er oppgitt i perioden, med dokumentert forbruk; ellers vises forventet, avlest og manglende, og differansen vises ikke. Et antall som ikke er kontrollert ved anlegget, er merket. Manglende verdier estimeres aldri.
 
 ## Møter
 

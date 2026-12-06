@@ -460,7 +460,7 @@ Bare **endrede** koblinger kontrolleres (`details.HousingUnitId != task.HousingU
 
 Domenelaget og testene ble laget i M4E-A. Lagringen (database, migrering, repositories og atomiske transaksjoner) kom i M4E-B, beskrevet i neste avsnitt. Brukergrensesnittet (M4E-C) er beskrevet i avsnittet «Elbillading: brukergrensesnitt (M4E-C)». Demodata for ladeanlegget kom i M4E-D (se «Demodata»); før det sto laderne bare som merknader på boenhetene.
 
-**Det fysiske anlegget:** én felles hovedmåler, to sikringsskap med fire undermålere («minusmålere») i hvert, altså åtte undermålere, én til hver boenhets elbillader. Undermålerne er ikke innebygd i ladeboksene. Alle målerstander registreres for hånd. Ingen fjernstyring, API-integrasjon eller automatisk avlesning.
+**Det fysiske anlegget:** én felles hovedmåler og undermålere («minusmålere») fordelt på sikringsskap, én til hver boenhets elbillader. Antallet er ikke fast (se [M2c](#m2c-fleksibelt-antall-undermålere)); versjon 1 hadde åtte, fire i hvert av to skap. Undermålerne er ikke innebygd i ladeboksene. Alle målerstander registreres for hånd. Ingen fjernstyring, API-integrasjon eller automatisk avlesning.
 
 ```mermaid
 graph TD
@@ -500,7 +500,7 @@ graph TD
 |---|---|---|
 | Ett `Meter`-objekt for både hoved- og undermåler | Egne klasser | Felles regler og beregninger i `MeterHistory`; ingen duplisering. |
 | Avlesningstidspunkt som UTC `DateTime` (dato og klokkeslett) | Bare dato | Kravet er dato og klokkeslett, og to avlesninger på samme dag kan være ulike. Brukeren skriver norsk tid som konverteres i brukergrensesnittet (M4E-C). |
-| Sikringsskap som `CabinetNumber` (1 eller 2) på undermåleren | Eget skapregister | Enkelt, og dekker behovet. |
+| Sikringsskap som `CabinetNumber` (heltall 1–99, fra M2c) på undermåleren | Eget skapregister | Enkelt, og dekker behovet uten fast antall skap. |
 | Avlesningssett lagres ikke som egen post | `ReadingSet`-tabell | Enklere skjema og database; sett kan fullføres og korrigeres per avlesning. |
 | Toleranse på 24 timer for «samme tidspunkt» | Krav om identisk tidspunkt | Håndavlesninger skjer sjelden på minuttet. Toleransen kan endres ved kall. |
 | Ingen proratering av forbruk på kalenderdager | Fordele forbruk | Ville gitt anslag som ser ut som målinger. Eventuelt senere som eksplisitt valg. |
@@ -732,7 +732,7 @@ graph LR
 
 Sidene ligger i `Web/Components/Pages/Charging/`. Razor-sidene bruker bare `ChargingService`, `HousingUnitService` og `ChargingOverview`/`ChargingReconciler` fra Domain; ingen side kaller et repository direkte.
 
-**Domeneendring før UI:** en avstemming er bare **fullstendig** når hovedmåleren og nøyaktig åtte *ulike* undermålere (`ChargingFacility.ExpectedSubMeterCount`) er satt opp og har dokumentert forbruk. Med sju eller færre undermålere er avstemmingen ufullstendig, og differansen beregnes ikke. Regelen ligger i `ChargingReconciler` (testbar), ikke i Razor. `ChargingOverview` (tall og rader for oversikten) beregnes også i Domain.
+**Domeneendring før UI:** en avstemming er bare **fullstendig** når hovedmåleren og alle undermålere som er erklært i perioden er satt opp og har dokumentert forbruk (fra M2c; i M5D var antallet fast åtte, `ChargingFacility.ExpectedSubMeterCount`, som er fjernet). Med sju eller færre undermålere er avstemmingen ufullstendig, og differansen beregnes ikke. Regelen ligger i `ChargingReconciler` (testbar), ikke i Razor. `ChargingOverview` (tall og rader for oversikten) beregnes også i Domain.
 
 **Samlet registrering:** `ReadingSetCreate` leser skjemaet, kontrollerer hver målerstand med `MeterReading.CheckKwh` (så regelen finnes ett sted) og kaller `ChargingService.RegisterReadingSetAsync`. `MeterReadingSequenceException` har `MeterId`, så feilen vises ved riktig felt. Et avlesningssett lagres ikke som egen post; settet er avlesninger med samme `ReadAt`, og et delvis sett kan fullføres senere.
 
@@ -1093,3 +1093,27 @@ Krav og tabeller står i [MEETING_REQUIREMENTS.md](MEETING_REQUIREMENTS.md). Lag
 - **Referatversjonen er en kopi, ikke en visning.** Ved godkjenning lagres hele møtet som JSON (`MeetingSnapshot`) i samme transaksjon som statusen. Alternativet, å versjonere hver tabell, er mye mer komplisert.
 - **Hver lagring er én transaksjon:** endringen og møtets `UpdatedAt` lagres med ett kall til `SaveChanges`.
 - **Fremmednøkler er `RESTRICT`**, unntatt koblingen mellom vedtak og oppfølgingsoppgave.
+
+## M2c: fleksibelt antall undermålere
+
+**Beslutninger (eieren, 6. desember 2026):** (1) skapnummer er et heltall 1–99 på undermåleren, uten skaptabell; (2) versjon 1 overføres som en erklæring på åtte bare når nøyaktig åtte plasser med undermåler er registrert; (3) en avstemming kan være fullstendig med et oppgitt, men ikke fysisk kontrollert antall, og er da merket.
+
+```mermaid
+flowchart LR
+    S[FacilitySetup: erklært antall med gyldig fra] --> R[ChargingReconciler]
+    M[Meters: plasser og fysiske målere i perioden] --> R
+    L[MeterReadings] --> R
+    R --> V[ChargingReconciliation: forventet, avlest, manglende, differanse]
+    S --> O[FacilityOverview: skap, tall og avvik]
+    M --> O
+```
+
+| Valg | Alternativ | Begrunnelse |
+|---|---|---|
+| Egen tabell `FacilitySetups`, bare tillegg | felt på anlegget som overskrives | historikk bevares, og en tidligere periode kan avstemmes etter regelen som gjaldt da |
+| Antallet erklæres, regnes ikke ut | avledet fra ladere eller målere | en installert måler som ikke er registrert, kan bare oppdages mot et oppgitt tall |
+| Skap som tall på måleren | skaptabell | ingen nytt lag; tabellen `Meters` bygges om én gang for å endre sjekkregelen |
+| Avvik mellom erklæring og registrering i delintervaller | én sammenligning for hele perioden | en måler som installeres eller tas ut midt i perioden, gir ikke falsk feil; avvik på under 24 timer tolereres |
+| Eksisterende `IChargingFacilityRepository` utvidet | nytt grensesnitt | ingen nytt grensesnitt uten godkjenning |
+
+Begreper: *plass* er hovedmåleren eller undermåleren til en lader; *fysisk måler* er en enkelt installert måler (M2b) som kan bytte ut en annen på samme plass. Forbruk regnes per fysisk måler og summeres per plass. En måler uten avlesning er aldri 0; en avlest måler som ikke brukte noe, er 0. Differansen forklares ikke som tap eller standby. Klassene ligger i `Domain/FacilitySetup.cs`, `Domain/FacilityOverview.cs` og `Domain/ChargingReconciliation.cs`; siden i `Web/Components/Pages/Charging/FacilitySetupPage.razor`.

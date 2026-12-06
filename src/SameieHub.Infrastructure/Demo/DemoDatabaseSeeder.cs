@@ -509,6 +509,9 @@ public class DemoDatabaseSeeder
             subMeterIds[plan.UnitNumber] = (await _charging.GetSubMeterAsync(charger.Id))!.Id;
         }
 
+        await _charging.RegisterFacilitySetupAsync(
+            ReadingTime(119), DemoChargingPlan.Chargers.Length, ReadingTime(119), "Fiktive demodata: undermålerne er talt opp ved oppsettet.");
+
         var mainValues = DemoChargingPlan.MainValues();
         for (var round = 0; round < DemoChargingPlan.RoundDaysAgo.Length; round++)
         {

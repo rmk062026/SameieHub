@@ -63,7 +63,7 @@ public class ChargingExpectedSubMetersTests
             Read(AddSub(unit), 100m, 197m);
         }
 
-        return ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance);
+        return ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(8), Start, End, Tolerance);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class ChargingExpectedSubMetersTests
             Read(AddSub(unit), 100m, 197m);
         }
 
-        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance);
+        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(8), Start, End, Tolerance);
 
         Assert.False(result.IsComplete);
         Assert.Null(result.Main);
@@ -134,7 +134,7 @@ public class ChargingExpectedSubMetersTests
             Read(AddSub(unit), 100m, 197m);
         }
 
-        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance);
+        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(8), Start, End, Tolerance);
 
         Assert.False(result.IsComplete);
         Assert.True(result.Main!.Meter.IsMain);
@@ -152,7 +152,7 @@ public class ChargingExpectedSubMetersTests
 
         Read(AddSub(7, sharedCharger: _chargers[6]), 100m, 197m);
 
-        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance);
+        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(8), Start, End, Tolerance);
 
         Assert.Equal(8, result.SubMeters.Count);
         Assert.Equal(7, result.ConfiguredSubMeterCount);
@@ -175,7 +175,7 @@ public class ChargingExpectedSubMetersTests
         _meters.Add(orphan);
         Read(orphan, 100m, 197m);
 
-        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance);
+        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(8), Start, End, Tolerance);
 
         Assert.Equal(7, result.ConfiguredSubMeterCount);
         Assert.False(result.IsComplete);
@@ -203,7 +203,7 @@ public class ChargingExpectedSubMetersTests
 
         AddSub(8);
 
-        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance);
+        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(8), Start, End, Tolerance);
 
         Assert.True(result.HasAllExpectedSubMeters);
         Assert.False(result.IsComplete);
@@ -216,7 +216,7 @@ public class ChargingExpectedSubMetersTests
         Read(AddMain(), 5000m, 5300m);
         Read(AddSub(1), 100m, 200m);
 
-        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance, expectedSubMeters: 1);
+        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(1), Start, End, Tolerance);
 
         Assert.True(result.IsComplete);
         Assert.Equal(200m, result.Difference);
@@ -232,6 +232,7 @@ public class ChargingExpectedSubMetersTests
         var service = new ChargingService(new Fakes.FakeChargingFacilityRepository(meters), new Fakes.FakeEvChargerRepository(meters), meters, readings, housingUnits, clock);
         var units = new HousingUnitService(housingUnits);
         await service.SetUpFacilityAsync("Ladeanlegg");
+        await service.DeclareAsync(8);
         var main = (await service.GetMainMeterAsync())!;
         var from = new DateTime(2026, 10, 1, 8, 0, 0, DateTimeKind.Utc);
         var to = new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc);

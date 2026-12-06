@@ -150,7 +150,7 @@ public class ChargingPagesTests : ChargingUiTestBase
         {
             var messages = string.Join(" ", cut.FindAll(".validation-message").Select(element => element.TextContent));
             Assert.Contains("Velg boenheten", messages);
-            Assert.Contains("Velg sikringsskap", messages);
+            Assert.Contains("Oppgi sikringsskapet som et tall fra 1 til 99", messages);
         });
         Assert.Empty(await Charging.GetChargersAsync());
     }

@@ -44,6 +44,21 @@ public class EfChargingFacilityRepository : IChargingFacilityRepository
 
         return await context.ChargingFacilities.AsNoTracking().OrderBy(facility => facility.Id).FirstOrDefaultAsync();
     }
+
+    public async Task AddSetupAsync(FacilitySetup setup)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        context.FacilitySetups.Add(setup);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task<IReadOnlyList<FacilitySetup>> GetSetupsAsync()
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        return await context.FacilitySetups.AsNoTracking().OrderBy(setup => setup.Id).ToListAsync();
+    }
 }
 
 public class EfEvChargerRepository : IEvChargerRepository

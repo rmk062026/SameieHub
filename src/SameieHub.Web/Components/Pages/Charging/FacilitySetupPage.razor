@@ -1,0 +1,411 @@
+@page "/elbillading/anlegg"
+@inject ChargingService ChargingService
+@inject TimeProvider TimeProvider
+@inject ILogger<FacilitySetupPage> Logger
+
+<PageTitle>Anlegg – SameieHub</PageTitle>
+
+<PageHeader Title="Anlegg"
+            Description="Hvor mange undermålere som er installert, og hvordan de er fordelt på sikringsskap. Antallet oppgir du selv. Det regnes aldri ut fra boenheter, ladere eller avlesninger." />
+
+<ChargingTabs Selected="setup" />
+
+@if (_isLoading)
+{
+    <div class="surface-card" role="status">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Laster anlegget …
+    </div>
+}
+else if (_loadError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_loadError</p>
+        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="LoadAsync">Prøv igjen</button>
+    </div>
+}
+else if (_overview == null)
+{
+    <section class="surface-card empty-state">
+        <h2>Ladeanlegget er ikke satt opp</h2>
+        <p>Sett opp ladeanlegget før du oppgir antall undermålere.</p>
+        <a class="btn btn-primary" href="/elbillading">Til elbillading</a>
+    </section>
+}
+else
+{
+    @if (_savedNotice != null)
+    {
+        <div class="alert alert-success" role="status" data-testid="saved-notice">@_savedNotice</div>
+    }
+
+    <section class="surface-card" aria-labelledby="counts-title" data-testid="facility-counts">
+        <h2 id="counts-title">Boenheter, ladere og målere</h2>
+        <p class="text-muted">Dette er tre ulike tall. En boenhet kan mangle lader, og en lader beholder måleren selv om den ikke er i bruk.</p>
+        <dl class="detail-list">
+            <div class="detail-item">
+                <dt>Boenheter</dt>
+                <dd data-testid="unit-count">@_overview.HousingUnitCount</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Ladere</dt>
+                <dd data-testid="charger-count">@_overview.ChargerCount</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Undermålere i drift (registrert)</dt>
+                <dd data-testid="registered-count">@_overview.RegisteredSubMeterCount</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Oppgitt antall undermålere</dt>
+                <dd data-testid="stated-count">
+                    @if (_overview.CurrentSetup is { } current)
+                    {
+                        <strong>@current.SubMeterCount</strong>
+                        <span> (fra @ChargingText.Time(current.ValidFrom))</span>
+                        @SetupBadge(current)
+                    }
+                    else
+                    {
+                        <span class="text-muted">Ikke oppgitt</span>
+                    }
+                </dd>
+            </div>
+            <div class="detail-item">
+                <dt>Sist kontrollert ved anlegget</dt>
+                <dd data-testid="checked-count">
+                    @if (_overview.LatestPhysicalCheck is { } check)
+                    {
+                        <strong>@check.SubMeterCount</strong>
+                        <span> undermålere, talt opp @ChargingText.Time(check.PhysicallyVerifiedAt!.Value)</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Målerne er aldri talt opp ved anlegget.</span>
+                    }
+                </dd>
+            </div>
+        </dl>
+
+        @StatusMessage()
+    </section>
+
+    <section class="surface-card" aria-labelledby="cabinets-title" data-testid="cabinets">
+        <h2 id="cabinets-title">Sikringsskap og undermålere</h2>
+        @if (_overview.Cabinets.Count == 0)
+        {
+            <p class="text-muted mb-0">Ingen undermålere er registrert. Registrer laderne under <a href="/elbillading">Elbillading</a>.</p>
+        }
+        else
+        {
+            @foreach (var cabinet in _overview.Cabinets)
+            {
+                <div class="mb-3" data-testid="cabinet">
+                    <h3 class="h6 mt-3">Sikringsskap @cabinet.Number <span class="text-muted">(@cabinet.Meters.Count undermåler@(cabinet.Meters.Count == 1 ? "" : "e"))</span></h3>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var item in cabinet.Meters)
+                        {
+                            <li data-testid="cabinet-meter">
+                                <a class="unit-link" href="/elbillading/@item.Meter.EvChargerId">@ChargingText.MeterLabel(item.Meter, item.Charger, item.Unit)</a>
+                                @if (item.Charger != null && item.Charger.Status != ChargerStatus.InUse)
+                                {
+                                    <span class="text-muted"> – @ChargingText.StatusText(item.Charger.Status).ToLowerInvariant(), måleren teller likevel med</span>
+                                }
+                                @if (item.Meter.SerialNumber != null)
+                                {
+                                    <span class="text-muted"> – serienummer @item.Meter.SerialNumber</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        }
+    </section>
+
+    <section class="surface-card form-section" aria-labelledby="form-title">
+        <h2 id="form-title">Oppgi antall undermålere</h2>
+        <p class="text-muted">
+            Oppgi hvor mange undermålere som er installert og i drift fra et tidspunkt. Tidligere oppgaver blir stående som historikk,
+            og den nye gjelder fra tidspunktet du velger. Har du talt målerne i skapene, oppgir du når.
+        </p>
+        <form @onsubmit="SaveAsync" novalidate aria-label="Oppgi antall undermålere">
+            @if (_summaryError != null)
+            {
+                <div class="alert alert-danger" role="alert">@_summaryError</div>
+            }
+
+            <label for="subMeterCount" class="form-label">Antall undermålere <span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="subMeterCount" class="form-control" inputmode="numeric" autocomplete="off" aria-required="true"
+                   @bind="_countText" @bind:event="oninput" />
+            @if (_countError != null)
+            {
+                <div class="validation-message" role="alert">@_countError</div>
+            }
+
+            <div class="mt-3">
+                <ReadingTimeField Id="validFrom" Label="Gjelder fra" @bind-Value="_validFromText"
+                                  @bind-AmbiguousIsDaylightTime="_validFromAmbiguous" Error="@_validFromError" />
+            </div>
+
+            <div class="form-check mt-3">
+                <input id="wasChecked" type="checkbox" class="form-check-input" @bind="_wasChecked" />
+                <label for="wasChecked" class="form-check-label">Jeg har talt målerne ved anlegget</label>
+            </div>
+            @if (_wasChecked)
+            {
+                <div class="mt-2">
+                    <ReadingTimeField Id="checkedAt" Label="Når ble målerne talt opp?" @bind-Value="_checkedAtText"
+                                      @bind-AmbiguousIsDaylightTime="_checkedAtAmbiguous" Error="@_checkedAtError" />
+                </div>
+            }
+
+            <label for="setupReason" class="form-label mt-3">Begrunnelse <span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="setupReason" class="form-control" autocomplete="off" aria-required="true"
+                   @bind="_reason" @bind:event="oninput" maxlength="@FacilitySetup.MaxReasonLength" />
+            <div class="form-text">For eksempel «Talt opp i begge skapene» eller «To nye ladere installert».</div>
+            @if (_reasonError != null)
+            {
+                <div class="validation-message" role="alert">@_reasonError</div>
+            }
+
+            <div class="form-actions mt-3">
+                <button type="submit" class="btn btn-primary" disabled="@_isSaving">@(_isSaving ? "Lagrer …" : "Lagre antallet")</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="surface-card" aria-labelledby="history-title" data-testid="setup-history">
+        <h2 id="history-title">Historikk for antallet</h2>
+        @if (_overview.History.Count == 0)
+        {
+            <p class="text-muted mb-0">Antallet er ikke oppgitt ennå.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table data-table">
+                    <caption class="visually-hidden">Oppgitt antall undermålere</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Gjelder fra</th>
+                            <th scope="col">Antall</th>
+                            <th scope="col">Kontroll ved anlegget</th>
+                            <th scope="col">Registrert</th>
+                            <th scope="col">Begrunnelse</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _overview.History)
+                        {
+                            <tr data-testid="setup-row">
+                                <td>@ChargingText.Time(row.Setup.ValidFrom)</td>
+                                <td>@row.Setup.SubMeterCount</td>
+                                <td>@(row.Setup.PhysicallyVerifiedAt is { } checkedAt ? $"Talt opp {ChargingText.Time(checkedAt)}" : "Ikke kontrollert")</td>
+                                <td>@ChargingText.Time(row.Setup.ConfirmedAt)</td>
+                                <td>@row.Setup.Reason</td>
+                                <td>@RowStatus(row)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private FacilityOverview? _overview;
+    private bool _isLoading = true;
+    private string? _loadError;
+    private bool _isSaving;
+    private string? _savedNotice;
+
+    private string? _countText;
+    private string? _validFromText;
+    private bool? _validFromAmbiguous;
+    private bool _wasChecked;
+    private string? _checkedAtText;
+    private bool? _checkedAtAmbiguous;
+    private string? _reason;
+
+    private string? _countError;
+    private string? _validFromError;
+    private string? _checkedAtError;
+    private string? _reasonError;
+    private string? _summaryError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+
+        try
+        {
+            _overview = await ChargingService.GetFacilityAsync() == null ? null : await ChargingService.GetFacilityOverviewAsync();
+            var now = ChargingInput.ToInputValue(TimeProvider.GetUtcNow().UtcDateTime);
+            _validFromText ??= now;
+            _checkedAtText ??= now;
+            _countText ??= _overview?.RegisteredSubMeterCount.ToString();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the facility set-up.");
+            _loadError = "Kunne ikke hente anlegget. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _savedNotice = null;
+        _countError = _validFromError = _checkedAtError = _reasonError = _summaryError = null;
+
+        try
+        {
+            if (!ReadForm(out var count, out var validFrom, out DateTime? checkedAt))
+            {
+                _summaryError = "Rett feilene som er markert og prøv på nytt. Ingenting er lagret.";
+
+                return;
+            }
+
+            await ChargingService.RegisterFacilitySetupAsync(validFrom, count, checkedAt, _reason!);
+            _reason = null;
+            _savedNotice = $"Antallet {count} undermålere er lagret fra {ChargingText.Time(validFrom)}.";
+            await LoadAsync();
+        }
+        catch (ArgumentException exception)
+        {
+            ShowArgumentError(exception.ParamName);
+            _summaryError = "Rett feilene som er markert og prøv på nytt. Ingenting er lagret.";
+        }
+        catch (InvalidOperationException)
+        {
+            _summaryError = "Ladeanlegget er ikke satt opp. Ingenting er lagret.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not register the sub meter count.");
+            _summaryError = "Kunne ikke lagre antallet. Ingenting er lagret. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private bool ReadForm(out int count, out DateTime validFrom, out DateTime? checkedAt)
+    {
+        checkedAt = null;
+        if (!int.TryParse(_countText?.Trim(), out count) || count < 0 || count > FacilitySetup.MaxSubMeterCount)
+        {
+            _countError = $"Oppgi antallet som et heltall fra 0 til {FacilitySetup.MaxSubMeterCount}.";
+        }
+
+        _validFromError = ChargingInput.TryConvertToUtc(_validFromText, _validFromAmbiguous, out validFrom);
+        if (_wasChecked)
+        {
+            _checkedAtError = ChargingInput.TryConvertToUtc(_checkedAtText, _checkedAtAmbiguous, out var checkedUtc);
+            checkedAt = checkedUtc;
+        }
+
+        _reasonError = string.IsNullOrWhiteSpace(_reason) ? ChargingErrorText.ReasonRequired : null;
+
+        return _countError == null && _validFromError == null && _checkedAtError == null && _reasonError == null;
+    }
+
+    private void ShowArgumentError(string? paramName)
+    {
+        switch (paramName)
+        {
+            case nameof(FacilitySetup.SubMeterCount):
+                _countError = $"Oppgi antallet som et heltall fra 0 til {FacilitySetup.MaxSubMeterCount}.";
+                break;
+            case nameof(FacilitySetup.ValidFrom):
+                _validFromError = "Tidspunktet kan ikke være i fremtiden eller før år 2000.";
+                break;
+            case nameof(FacilitySetup.PhysicallyVerifiedAt):
+                _checkedAtError = "Tidspunktet kan ikke være i fremtiden eller før år 2000.";
+                break;
+            default:
+                _reasonError = $"Begrunnelsen må fylles ut og kan ha maks {FacilitySetup.MaxReasonLength} tegn.";
+                break;
+        }
+    }
+
+    private RenderFragment SetupBadge(FacilitySetup setup) => builder =>
+    {
+        var (css, text) = setup.Source == FacilitySetupSource.TransferredFromVersion1
+            ? ("status-new", "Overført fra versjon 1 – ikke kontrollert")
+            : setup.IsPhysicallyVerified ? ("status-decided", "Kontrollert ved anlegget") : ("status-in-progress", "Ikke kontrollert ved anlegget");
+
+        builder.OpenElement(0, "span");
+        builder.AddAttribute(1, "class", $"status-badge {css} ms-2");
+        builder.AddContent(2, text);
+        builder.CloseElement();
+    };
+
+    private RenderFragment StatusMessage() => builder =>
+    {
+        var (css, text) = _overview!.Status switch
+        {
+            SubMeterCountStatus.NotStated => ("alert-warning", "Antall undermålere er ikke oppgitt. Avstemmingen blir ufullstendig til du oppgir det."),
+            SubMeterCountStatus.Matches => ("alert-success", "Antallet som er oppgitt, stemmer med de registrerte undermålerne."),
+            SubMeterCountStatus.FewerRegistered =>
+                ("alert-warning", $"Oppgitt antall er {_overview.CurrentSetup!.SubMeterCount}, men bare {_overview.RegisteredSubMeterCount} er registrert. "
+                    + "En installert måler kan mangle i SameieHub, eller en måler er tatt ut uten at antallet er oppdatert. Avstemmingen er ufullstendig."),
+            _ =>
+                ("alert-warning", $"{_overview.RegisteredSubMeterCount} undermålere er registrert, men oppgitt antall er {_overview.CurrentSetup!.SubMeterCount}. "
+                    + "Rett antallet, eller kontroller laderne. Avstemmingen er ufullstendig.")
+        };
+
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", $"alert {css}");
+        builder.AddAttribute(2, "role", "status");
+        builder.AddAttribute(3, "data-testid", "count-status");
+        builder.AddContent(4, text);
+        builder.CloseElement();
+
+        if (_overview.CheckedCountDiffersFromRegistered)
+        {
+            builder.OpenElement(5, "div");
+            builder.AddAttribute(6, "class", "alert alert-info");
+            builder.AddAttribute(7, "role", "status");
+            builder.AddAttribute(8, "data-testid", "checked-differs");
+            builder.AddContent(9, $"Ved siste opptelling ved anlegget ({ChargingText.Time(_overview.LatestPhysicalCheck!.PhysicallyVerifiedAt!.Value)}) var det "
+                + $"{_overview.LatestPhysicalCheck.SubMeterCount} undermålere. Nå er {_overview.RegisteredSubMeterCount} registrert. Tell målerne på nytt hvis noe er endret.");
+            builder.CloseElement();
+        }
+    };
+
+    private static string RowStatus(FacilitySetupRow row)
+    {
+        if (row.IsSuperseded)
+        {
+            return "Erstattet av en senere oppgave for samme tidspunkt";
+        }
+
+        var source = row.Setup.Source == FacilitySetupSource.TransferredFromVersion1 ? "Overført fra versjon 1. " : string.Empty;
+
+        if (row.IsCurrent)
+        {
+            return $"{source}Gjelder nå";
+        }
+
+        return row.ValidUntil is { } until ? $"{source}Gjaldt til {ChargingText.Time(until)}" : $"{source}Gjelder fra et senere tidspunkt";
+    }
+}

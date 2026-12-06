@@ -1,4 +1,5 @@
 using SameieHub.Domain;
+using SameieHub.Tests.Domain;
 
 namespace SameieHub.Tests.Web;
 
@@ -11,10 +12,14 @@ public abstract class ChargingUiTestBase : UiTestBase
 
     protected Meter MainMeter { get; private set; } = default!;
 
-    /// <summary>Sets up the facility with <paramref name="chargerCount"/> chargers: the first four in cabinet 1, the rest in cabinet 2.</summary>
-    protected async Task SeedFacilityAsync(int chargerCount = 8)
+    /// <summary>
+    /// Sets up the facility with <paramref name="chargerCount"/> chargers: the first four in cabinet 1, the rest in cabinet 2.
+    /// The owner has stated <paramref name="statedCount"/> sub meters, which is the eight of version 1 unless a test says otherwise.
+    /// </summary>
+    protected async Task SeedFacilityAsync(int chargerCount = 8, int statedCount = 8)
     {
         await Charging.SetUpFacilityAsync("Ladeanlegg");
+        await Charging.DeclareAsync(statedCount);
         MainMeter = (await Charging.GetMainMeterAsync())!;
 
         for (var index = 1; index <= chargerCount; index++)

@@ -851,7 +851,7 @@ Konsekvenser:
 | **M2c** | **erklært antall, ny avstemmingsregel, tellingen i visningene, skap uten fast antall** (bygger på M2b) |
 | M2d | avlesningsrunder |
 
-Testene i M2c kjøres for anlegg med **2, 5 og 8** undermålere (parameterisert), med oppdiktede data:
+Testene i M2c kjøres for anlegg med **2, 5 og 8** undermålere (parameterisert), med oppdiktede data. *(Implementert i M2c med 1, 4, 8 og 12 i domenetestene etter eierens oppdrag; se [V2_PLAN.md](V2_PLAN.md#m2c-status).)*
 
 | Nr | Scenario, for hver av 2, 5 og 8 | Forventet | Nivå |
 |---|---|---|---|

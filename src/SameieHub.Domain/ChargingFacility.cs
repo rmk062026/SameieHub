@@ -2,19 +2,13 @@ namespace SameieHub.Domain;
 
 /// <summary>
 /// The shared charging facility of the housing cooperative. It has one main meter for the whole facility,
-/// and one charger with its own sub meter for each housing unit that has a carport charger.
-/// Only one facility is supported in this version.
+/// and one charger with its own sub meter for each housing unit that has a carport charger. How many sub meters it
+/// should have is stated with <see cref="FacilitySetup"/>. Only one facility is supported in this version.
 /// </summary>
 public class ChargingFacility
 {
     public const int MaxNameLength = 100;
     public const int MaxNotesLength = 2000;
-
-    /// <summary>
-    /// The facility has one charger with its own sub meter for each of eight housing units. A reconciliation is
-    /// only complete when all eight sub meters are set up and documented.
-    /// </summary>
-    public const int ExpectedSubMeterCount = 8;
 
     public int Id { get; private set; }
 

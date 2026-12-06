@@ -191,6 +191,45 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                     b.ToTable("EvChargers");
                 });
 
+            modelBuilder.Entity("SameieHub.Domain.FacilitySetup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ChargingFacilityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ConfirmedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PhysicallyVerifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SubMeterCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChargingFacilityId", "ValidFrom");
+
+                    b.ToTable("FacilitySetups", t =>
+                        {
+                            t.HasCheckConstraint("CK_FacilitySetups_Count", "\"SubMeterCount\" BETWEEN 0 AND 1000");
+                        });
+                });
+
             modelBuilder.Entity("SameieHub.Domain.HousingUnit", b =>
                 {
                     b.Property<int>("Id")
@@ -439,7 +478,7 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Meters", t =>
                         {
-                            t.HasCheckConstraint("CK_Meters_KindFields", "(\"Kind\" = 'Main' AND \"EvChargerId\" IS NULL AND \"CabinetNumber\" IS NULL) OR (\"Kind\" = 'Sub' AND \"EvChargerId\" IS NOT NULL AND \"CabinetNumber\" IS NOT NULL AND \"CabinetNumber\" IN (1, 2))");
+                            t.HasCheckConstraint("CK_Meters_KindFields", "(\"Kind\" = 'Main' AND \"EvChargerId\" IS NULL AND \"CabinetNumber\" IS NULL) OR (\"Kind\" = 'Sub' AND \"EvChargerId\" IS NOT NULL AND \"CabinetNumber\" IS NOT NULL AND \"CabinetNumber\" BETWEEN 1 AND 99)");
                         });
                 });
 
@@ -735,6 +774,15 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                     b.HasOne("SameieHub.Domain.HousingUnit", null)
                         .WithMany()
                         .HasForeignKey("HousingUnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.FacilitySetup", b =>
+                {
+                    b.HasOne("SameieHub.Domain.ChargingFacility", null)
+                        .WithMany()
+                        .HasForeignKey("ChargingFacilityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

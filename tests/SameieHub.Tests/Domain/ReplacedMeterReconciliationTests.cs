@@ -29,7 +29,7 @@ public class ReplacedMeterReconciliationTests
     {
         return ChargingReconciler.Reconcile(
             _register.Meters, _register.Chargers, _register.Readings.Where(reading => !reading.IsDeleted),
-            from ?? Start, to ?? End, MeterHistory.DefaultTolerance, expected);
+            TestSetups.Only(expected), from ?? Start, to ?? End, MeterHistory.DefaultTolerance);
     }
 
     private void ReadTheOthersAtTheEnd()

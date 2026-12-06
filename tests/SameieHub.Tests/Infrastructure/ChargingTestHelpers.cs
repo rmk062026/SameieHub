@@ -1,4 +1,5 @@
 using SameieHub.Domain;
+using SameieHub.Tests.Domain;
 
 namespace SameieHub.Tests.Infrastructure;
 
@@ -20,9 +21,11 @@ internal sealed class ChargingSetup
 
     public static DateTime At(int daysAgo, int hour = 8) => Now.Date.AddDays(-daysAgo).AddHours(hour);
 
-    public static async Task<ChargingSetup> CreateAsync(SqliteTestDatabase database, int chargerCount = 8)
+    /// <summary>Sets up the facility. The owner has stated <paramref name="statedCount"/> sub meters, the eight of version 1 unless a test says otherwise.</summary>
+    public static async Task<ChargingSetup> CreateAsync(SqliteTestDatabase database, int chargerCount = 8, int statedCount = 8)
     {
         var facility = await database.Charging.SetUpFacilityAsync("Felles ladeanlegg");
+        await database.Charging.DeclareAsync(statedCount);
         var main = (await database.Charging.GetMainMeterAsync())!;
 
         var units = new List<HousingUnit>();

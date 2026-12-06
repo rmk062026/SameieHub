@@ -11,7 +11,7 @@ public static class ChargerFieldMessages
     private static readonly Dictionary<string, string> Messages = new()
     {
         ["HousingUnitId"] = "Boenheten finnes ikke. Velg en boenhet fra listen.",
-        ["CabinetNumber"] = "Sikringsskapet må være 1 eller 2.",
+        ["CabinetNumber"] = $"Sikringsskapet må være et tall fra {Meter.MinCabinetNumber} til {Meter.MaxCabinetNumber}.",
         ["ChargerNumber"] = $"Ladernummer kan ha maks {EvCharger.MaxChargerNumberLength} tegn.",
         ["Manufacturer"] = $"Produsent kan ha maks {EvCharger.MaxManufacturerLength} tegn.",
         ["Model"] = $"Modell kan ha maks {EvCharger.MaxModelLength} tegn.",

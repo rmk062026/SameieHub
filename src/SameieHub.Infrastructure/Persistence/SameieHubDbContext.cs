@@ -19,6 +19,8 @@ public class SameieHubDbContext : DbContext
 
     public DbSet<ChargingFacility> ChargingFacilities => Set<ChargingFacility>();
 
+    public DbSet<FacilitySetup> FacilitySetups => Set<FacilitySetup>();
+
     public DbSet<EvCharger> EvChargers => Set<EvCharger>();
 
     public DbSet<Meter> Meters => Set<Meter>();
@@ -65,11 +67,12 @@ public class SameieHubDbContext : DbContext
     public const string OneFacilityConstraint = "CK_ChargingFacilities_OneFacility";
     public const string MeterKindConstraint = "CK_Meters_KindFields";
     public const string NonNegativeKwhConstraint = "CK_MeterReadings_NonNegativeKwh";
+    public const string SetupCountConstraint = "CK_FacilitySetups_Count";
 
     /// <summary>
     /// The charging tables. The rules the database enforces itself: one facility, one charger per housing unit,
     /// one main meter in service per facility, one sub meter in service per charger, one serial number among the meters
-    /// in service, cabinet 1 or 2, no duplicate reading times for a meter, and restricted foreign keys everywhere
+    /// in service, cabinet 1 to 99, no duplicate reading times for a meter, and restricted foreign keys everywhere
     /// (nothing is ever deleted by cascade).
     /// </summary>
     private static void ConfigureCharging(ModelBuilder modelBuilder)
@@ -81,6 +84,23 @@ public class SameieHubDbContext : DbContext
 
         // Autoincrement ids start at 1 and are never reused, so a second facility would get Id 2 and is refused.
         facility.ToTable(table => table.HasCheckConstraint(OneFacilityConstraint, "\"Id\" = 1"));
+
+        // Statements of the sub meter count are only ever added.
+        var setup = modelBuilder.Entity<FacilitySetup>();
+        setup.HasKey(entity => entity.Id);
+        setup.Ignore(entity => entity.IsPhysicallyVerified);
+        setup.Property(entity => entity.Reason).IsRequired();
+        setup.Property(entity => entity.Source).HasConversion<string>();
+        setup.Property(entity => entity.ValidFrom).HasConversion(UtcDateTimeConverter);
+        setup.Property(entity => entity.ConfirmedAt).HasConversion(UtcDateTimeConverter);
+        setup.Property(entity => entity.PhysicallyVerifiedAt).HasConversion(UtcDateTimeConverter);
+        setup.HasOne<ChargingFacility>()
+            .WithMany()
+            .HasForeignKey(entity => entity.ChargingFacilityId)
+            .OnDelete(DeleteBehavior.Restrict);
+        setup.HasIndex(entity => new { entity.ChargingFacilityId, entity.ValidFrom });
+        setup.ToTable(table => table.HasCheckConstraint(
+            SetupCountConstraint, $"\"SubMeterCount\" BETWEEN 0 AND {FacilitySetup.MaxSubMeterCount}"));
 
         var charger = modelBuilder.Entity<EvCharger>();
         charger.HasKey(entity => entity.Id);
@@ -123,7 +143,7 @@ public class SameieHubDbContext : DbContext
         meter.ToTable(table => table.HasCheckConstraint(
             MeterKindConstraint,
             "(\"Kind\" = 'Main' AND \"EvChargerId\" IS NULL AND \"CabinetNumber\" IS NULL) "
-            + "OR (\"Kind\" = 'Sub' AND \"EvChargerId\" IS NOT NULL AND \"CabinetNumber\" IS NOT NULL AND \"CabinetNumber\" IN (1, 2))"));
+            + "OR (\"Kind\" = 'Sub' AND \"EvChargerId\" IS NOT NULL AND \"CabinetNumber\" IS NOT NULL AND \"CabinetNumber\" BETWEEN 1 AND 99)"));
 
         // Kwh is stored as exact TEXT by the SQLite provider, for example '1234.567', so no decimals are lost.
         var reading = modelBuilder.Entity<MeterReading>();

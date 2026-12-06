@@ -11,6 +11,12 @@ public interface IChargingFacilityRepository
 
     /// <summary>The one charging facility, or null when none is set up.</summary>
     Task<ChargingFacility?> GetAsync();
+
+    /// <summary>Stores a statement of the sub meter count. Statements are never changed or removed. The Id is assigned.</summary>
+    Task AddSetupAsync(FacilitySetup setup);
+
+    /// <summary>All statements of the sub meter count, oldest registered first.</summary>
+    Task<IReadOnlyList<FacilitySetup>> GetSetupsAsync();
 }
 
 public interface IEvChargerRepository

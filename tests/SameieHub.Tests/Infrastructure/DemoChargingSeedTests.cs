@@ -257,6 +257,7 @@ public class DemoChargingSeedTests : IAsyncLifetime
         await _database.ExecuteSqlAsync("DELETE FROM MeterReadings");
         await _database.ExecuteSqlAsync("DELETE FROM Meters");
         await _database.ExecuteSqlAsync("DELETE FROM EvChargers");
+        await _database.ExecuteSqlAsync("DELETE FROM FacilitySetups");
         await _database.ExecuteSqlAsync("DELETE FROM ChargingFacilities");
     }
 
