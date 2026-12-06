@@ -967,6 +967,19 @@ a:focus-visible,
         border-bottom-color: var(--sh-accent);
     }
 
+/* Five tabs do not fit in a row on a phone, and a tab scrolled out of sight would hide which page this is. They wrap instead. */
+@media (max-width: 575.98px) {
+    .quick-tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+
+    .quick-tab {
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
+    }
+}
+
 /* The answer to an action, shown where it was done */
 .action-feedback {
     display: flex;
