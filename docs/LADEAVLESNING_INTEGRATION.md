@@ -849,7 +849,7 @@ Konsekvenser:
 | M2a | `PublicId`, korreksjonshistorikk med begrunnelse, logisk sletting (B8), bevarte sekunder, presisjon (I3) |
 | M2b | fysiske målere, `InstalledAt` og `RetiredAt`, målerbytte, koblinger med periode |
 | **M2c** | **erklært antall, ny avstemmingsregel, tellingen i visningene, skap uten fast antall** (bygger på M2b) |
-| M2d | avlesningsrunder |
+| M2d | avlesningsrunder (implementert 6. desember 2026; se [V2_PLAN.md](V2_PLAN.md#m2d-status)) |
 
 Testene i M2c kjøres for anlegg med **2, 5 og 8** undermålere (parameterisert), med oppdiktede data. *(Implementert i M2c med 1, 4, 8 og 12 i domenetestene etter eierens oppdrag; se [V2_PLAN.md](V2_PLAN.md#m2c-status).)*
 

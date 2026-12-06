@@ -1117,3 +1117,39 @@ flowchart LR
 | Eksisterende `IChargingFacilityRepository` utvidet | nytt grensesnitt | ingen nytt grensesnitt uten godkjenning |
 
 Begreper: *plass* er hovedmåleren eller undermåleren til en lader; *fysisk måler* er en enkelt installert måler (M2b) som kan bytte ut en annen på samme plass. Forbruk regnes per fysisk måler og summeres per plass. En måler uten avlesning er aldri 0; en avlest måler som ikke brukte noe, er 0. Differansen forklares ikke som tap eller standby. Klassene ligger i `Domain/FacilitySetup.cs`, `Domain/FacilityOverview.cs` og `Domain/ChargingReconciliation.cs`; siden i `Web/Components/Pages/Charging/FacilitySetupPage.razor`.
+
+## M2d: avlesningsrunder
+
+En runde samler avlesningene av alle målere som skal leses av på ett tidspunkt. Modellen følger Ladeavlesning (tilstandene `Draft`, `Completed` og `Cancelled`; én avlesning per måler og runde; alle avlesninger har rundens tidspunkt), uten import og synkronisering.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: åpne runde
+    Draft --> Draft: registrer, knytt, korriger, kontroller
+    Draft --> Completed: fullfør (alt avlest og kontrollert)
+    Draft --> Cancelled: avbryt med begrunnelse
+    Completed --> [*]
+    Cancelled --> [*]
+```
+
+```mermaid
+erDiagram
+    ReadingRounds ||--o{ ReadingRoundReadings : "knytter"
+    MeterReadings ||--o| ReadingRoundReadings : "høyst én runde"
+    ReadingRounds ||--o{ ReadingRoundMeters : "forventet ved avslutning"
+    Meters ||--o{ ReadingRoundMeters : ""
+    Meters ||--o{ MeterReadings : ""
+```
+
+| Valg | Alternativ | Begrunnelse |
+|---|---|---|
+| Koblingstabell `ReadingRoundReadings` | kolonne `ReadingRoundId` på `MeterReadings` | en ny kolonne med fremmednøkkel hadde bygd om `MeterReadings`, som flere tabeller peker på. Med en egen tabell er ingen eksisterende rad eller tabell endret |
+| Tre tilstander | flere (for eksempel «Kontrollert» eller «Åpnet på nytt») | samme tilstander som Ladeavlesning. «Kontrollert» er et tidspunkt på utkastet som fjernes ved endring, og en fullført runde åpnes aldri på nytt: rettelser er revisjoner av avlesningene |
+| Forventede målere beregnes for utkast og lagres ved avslutning | lagre ved opprettelse | et utkast må følge et målerbytte som skjer mens det er åpent, mens en avsluttet runde ikke skal endres av byttet |
+| Planlegg i transaksjonen (som M2b) | les først, lagre etterpå | alle regler leser det som er lagret i samme transaksjon som lagrer resultatet. Eget `IReadingRoundRepository` med to metoder, ingen ny tjeneste mot databasen |
+| `Revision` på runden, sendt med fullfør, kontroller og avbryt | låse runden, eller la siste skriver vinne | to faner kan ikke avgjøre ut fra ulike tilstander. Registrering av en måler trenger ikke nummeret, for to ulike målere kan registreres samtidig og samme måler avvises |
+| Avbrutt runde sletter avlesningene logisk | beholde dem som vanlige avlesninger | ellers ville tall fra en avbrutt runde stå i avstemmingen. Revisjonen har begrunnelsen |
+| Tidspunktet til en avlesning i en runde er låst | tillate å flytte den | alle avlesninger i en runde har samme tidspunkt, slik Ladeavlesning forutsetter |
+| Eksisterende avlesninger knyttes når en runde åpnes eller på forespørsel | knytte alle automatisk i migreringen | en gjetning på hvilke avlesninger som hører sammen kan være feil, og ingenting skal skrives i migreringen |
+
+Reglene ligger i `Domain/ReadingRoundRules.cs` (ingen lagring), tilstanden i `Domain/ReadingRound.cs`, og `Domain/ReadingRoundService.cs` kaller dem. `Infrastructure/Persistence/EfReadingRoundRepository.cs` leser registeret, kaller planen og lagrer alt i én transaksjon. Endringer av en avlesning som hører til en runde (`EfMeterReadingRepository.SaveChangeAsync`) øker i samme transaksjon rundens `Revision`, fjerner kontrollen i et utkast, og avviser flytting av tidspunktet og gjenoppretting i en avbrutt runde. Databasen har egne sperrer: ett utkast om gangen, ett tidspunkt per runde som ikke er avbrutt, én runde per avlesning, og restriktive fremmednøkler.
