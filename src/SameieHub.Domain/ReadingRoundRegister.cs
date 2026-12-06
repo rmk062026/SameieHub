@@ -29,11 +29,14 @@ public record ReadingRoundPlan
     /// <summary>A new reading to store and link to the round.</summary>
     public MeterReading? NewReading { get; init; }
 
-    /// <summary>Stored readings to link to the round.</summary>
+    /// <summary>Stored readings the user has asked to tie to the round. They are linked as <see cref="ReadingRoundLinkOrigin.LinkedLater"/>.</summary>
     public IReadOnlyList<int> LinkReadingIds { get; init; } = [];
 
     /// <summary>Readings to delete logically, each with the revision that keeps what it said.</summary>
     public IReadOnlyList<(MeterReading Reading, MeterReadingRevision Revision)> Deletions { get; init; } = [];
+
+    /// <summary>Links of readings that were tied to the round later, released because the round was cancelled.</summary>
+    public IReadOnlyList<ReadingRoundReading> ReleasedLinks { get; init; } = [];
 
     /// <summary>The meters that were expected when the round ended. Empty while the round is a draft.</summary>
     public IReadOnlyList<int> ExpectedMeterIds { get; init; } = [];

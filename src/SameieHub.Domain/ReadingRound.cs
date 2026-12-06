@@ -170,7 +170,20 @@ public class ReadingRound
     }
 }
 
-/// <summary>Ties an ordinary reading to a round. A reading belongs to at most one round, and the link is never removed.</summary>
+/// <summary>Where a reading in a round came from. It decides what happens to the reading if the round is cancelled.</summary>
+public enum ReadingRoundLinkOrigin
+{
+    /// <summary>The round registered the reading. If the round is cancelled, the reading is deleted logically.</summary>
+    CreatedByRound = 1,
+
+    /// <summary>A reading that existed on its own was tied to the round on request. If the round is cancelled, it is released and stays as it was.</summary>
+    LinkedLater = 2
+}
+
+/// <summary>
+/// Ties an ordinary reading to a round. A reading belongs to at most one round at a time. The link is never removed: when a
+/// round is cancelled, the links of readings that were linked later are released, so the history of the link stays.
+/// </summary>
 public class ReadingRoundReading
 {
     public int Id { get; private set; }
@@ -182,19 +195,42 @@ public class ReadingRoundReading
     /// <summary>UTC.</summary>
     public DateTime LinkedAt { get; private set; }
 
+    public ReadingRoundLinkOrigin Origin { get; private set; }
+
+    /// <summary>UTC. Set when the round was cancelled and the reading went back to being an ordinary reading.</summary>
+    public DateTime? ReleasedAt { get; private set; }
+
+    public bool IsActive => ReleasedAt == null;
+
     private ReadingRoundReading()
     {
     }
 
-    public ReadingRoundReading(int readingRoundId, int readingId, DateTime linkedAt)
+    public ReadingRoundReading(int readingRoundId, int readingId, DateTime linkedAt, ReadingRoundLinkOrigin origin)
     {
         TextRules.EnsurePositiveId(readingRoundId, nameof(readingRoundId));
         TextRules.EnsurePositiveId(readingId, nameof(readingId));
         TextRules.EnsureUtc(linkedAt, nameof(linkedAt));
+        if (!Enum.IsDefined(origin))
+        {
+            throw new ArgumentOutOfRangeException(nameof(origin));
+        }
 
         ReadingRoundId = readingRoundId;
         ReadingId = readingId;
         LinkedAt = linkedAt;
+        Origin = origin;
+    }
+
+    public void Release(DateTime releasedAt)
+    {
+        if (Origin != ReadingRoundLinkOrigin.LinkedLater || ReleasedAt != null)
+        {
+            throw new InvalidOperationException("Only a reading that was linked later is released, and only once.");
+        }
+
+        TextRules.EnsureUtc(releasedAt, nameof(releasedAt));
+        ReleasedAt = releasedAt;
     }
 }
 

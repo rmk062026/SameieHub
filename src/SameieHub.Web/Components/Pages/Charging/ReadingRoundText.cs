@@ -39,6 +39,8 @@ public static class ReadingRoundText
         {
             ReadingRoundLineState.Read => "Avlest",
             ReadingRoundLineState.DeletedAfterwards => "Slettet etter at runden var avsluttet",
+            ReadingRoundLineState.DeletedWithTheRound => "Slettet ved avbrudd",
+            ReadingRoundLineState.KeptOutsideTheRound => "Beholdt som egen avlesning",
             _ => "Mangler"
         };
     }

@@ -208,9 +208,13 @@ public class SameieHubDbContext : DbContext
         var roundReading = modelBuilder.Entity<ReadingRoundReading>();
         roundReading.HasKey(entity => entity.Id);
         roundReading.Property(entity => entity.LinkedAt).HasConversion(UtcDateTimeConverter);
+        roundReading.Property(entity => entity.ReleasedAt).HasConversion(UtcDateTimeConverter);
+        roundReading.Property(entity => entity.Origin).HasConversion<string>().HasDefaultValue(ReadingRoundLinkOrigin.LinkedLater);
+        roundReading.Ignore(entity => entity.IsActive);
         roundReading.HasOne<ReadingRound>().WithMany().HasForeignKey(entity => entity.ReadingRoundId).OnDelete(DeleteBehavior.Restrict);
         roundReading.HasOne<MeterReading>().WithMany().HasForeignKey(entity => entity.ReadingId).OnDelete(DeleteBehavior.Restrict);
-        roundReading.HasIndex(entity => entity.ReadingId).IsUnique();
+        // A reading is in one round at a time. A released link is history and does not count.
+        roundReading.HasIndex(entity => entity.ReadingId).IsUnique().HasFilter("\"ReleasedAt\" IS NULL");
         roundReading.HasIndex(entity => entity.ReadingRoundId);
 
         var roundMeter = modelBuilder.Entity<ReadingRoundMeter>();

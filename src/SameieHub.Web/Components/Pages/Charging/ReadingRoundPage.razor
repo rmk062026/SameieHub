@@ -166,6 +166,18 @@ else
                                     {
                                         <div class="unit-sub">Verdien var @ChargingText.Kwh(line.Reading.Kwh) før den ble slettet</div>
                                     }
+                                    else if (line.State == ReadingRoundLineState.DeletedWithTheRound)
+                                    {
+                                        <div class="unit-sub">Verdien var @ChargingText.Kwh(line.Reading.Kwh). Den er slettet, men bevart i historikken.</div>
+                                    }
+                                    else if (line.State == ReadingRoundLineState.KeptOutsideTheRound)
+                                    {
+                                        <div class="unit-sub">Avlesningen fantes før runden og er uendret.</div>
+                                    }
+                                    @if (line.Origin == ReadingRoundLinkOrigin.LinkedLater && line.State == ReadingRoundLineState.Read)
+                                    {
+                                        <div class="unit-sub" data-testid="line-linked-later">Knyttet til runden i etterkant. Den beholdes hvis runden avbrytes.</div>
+                                    }
                                 }
                                 else
                                 {
@@ -205,7 +217,10 @@ else
     {
         <section class="surface-card" aria-labelledby="link-title" data-testid="linkable">
             <h2 id="link-title">Avlesninger som allerede finnes</h2>
-            <p class="text-muted">Disse avlesningene er registrert på nøyaktig dette tidspunktet, men hører ikke til noen runde.</p>
+            <p class="text-muted">
+                Disse avlesningene er registrert på nøyaktig dette tidspunktet, men hører ikke til noen runde. De blir ikke endret før du knytter dem til runden,
+                og de beholdes som de er hvis runden senere avbrytes.
+            </p>
             <ul class="list-unstyled mb-0">
                 @foreach (var reading in _overview.LinkableReadings)
                 {
@@ -234,7 +249,8 @@ else
             {
                 <form class="mt-3" @onsubmit="CancelAsync" novalidate aria-label="Avbryt runden">
                     <p class="text-muted">
-                        Avlesningene i runden tas ut av alle beregninger. De slettes ikke: de og begrunnelsen blir stående i historikken.
+                        Avlesningene som denne runden har registrert tas ut av alle beregninger. De slettes ikke: de og begrunnelsen blir stående i historikken.
+                        Avlesninger som fantes fra før og ble knyttet til runden, blir ikke endret. De er vanlige avlesninger igjen.
                     </p>
                     <label for="cancelReason" class="form-label">Begrunnelse <span class="required-mark" aria-hidden="true">*</span></label>
                     <input id="cancelReason" class="form-control" autocomplete="off" aria-required="true" maxlength="@ReadingRound.MaxReasonLength"
@@ -277,7 +293,7 @@ else
     {
         ReadingRoundStatus.Draft => "Registrer avlesningene, kontroller verdiene og fullfør runden. Du kan lagre underveis og fortsette senere.",
         ReadingRoundStatus.Completed => "Runden er fullført. Avlesningene kan bare rettes med begrunnelse, og alle endringer er bevart.",
-        ReadingRoundStatus.Cancelled => "Runden er avbrutt. Avlesningene er tatt ut av beregningene, men bevart i historikken.",
+        ReadingRoundStatus.Cancelled => "Runden er avbrutt. Avlesningene den registrerte er tatt ut av beregningene, men bevart i historikken. Avlesninger som fantes fra før er uendret.",
         _ => null
     };
 

@@ -22,12 +22,13 @@ public static class ReadingRoundRules
 
     public static ReadingRoundOverview Review(ReadingRoundRegister register, ReadingRound round)
     {
-        var linkedIds = register.Links.Where(link => link.ReadingRoundId == round.Id).Select(link => link.ReadingId).ToHashSet();
+        var links = register.Links.Where(link => link.ReadingRoundId == round.Id).ToList();
+        var linkedIds = links.Select(link => link.ReadingId).ToHashSet();
         var linked = register.Readings.Where(reading => linkedIds.Contains(reading.Id)).ToList();
         var expected = ExpectedFor(register, round);
         var expectedIds = expected.Select(meter => meter.Id).ToHashSet();
 
-        var lines = expected.Select(meter => LineFor(register, round, meter, linked)).ToList();
+        var lines = expected.Select(meter => LineFor(register, round, meter, linked, links)).ToList();
         var unexpected = linked.Where(reading => !reading.IsDeleted && !expectedIds.Contains(reading.MeterId)).ToList();
         var setupCheck = new ReadingRoundSetupCheck(
             FacilitySetupHistory.EffectiveAt(register.Setups, round.ReadAt),
@@ -61,11 +62,8 @@ public static class ReadingRoundRules
             throw new ReadingRoundException(ReadingRoundProblem.ReadAtIsTaken);
         }
 
-        // Readings that were registered earlier at exactly this time belong to the round. They keep their Ids and history.
-        var expectedIds = ExpectedMeters(register.Meters, readAt).Select(meter => meter.Id).ToHashSet();
-        var adopted = FindLinkable(register, round, expectedIds).Select(reading => reading.Id).ToList();
-
-        return new ReadingRoundPlan { Round = round, Now = now, LinkReadingIds = adopted };
+        // Readings that already exist at this time are not touched. They are offered, and tied to the round only on request.
+        return new ReadingRoundPlan { Round = round, Now = now };
     }
 
     /// <exception cref="KeyNotFoundException">No round has the Id.</exception>
@@ -84,7 +82,7 @@ public static class ReadingRoundRules
         var existing = register.Readings.FirstOrDefault(reading => reading.MeterId == meterId && !reading.IsDeleted && reading.ReadAt == round.ReadAt);
         if (existing != null)
         {
-            var isInThisRound = register.Links.Any(link => link.ReadingRoundId == roundId && link.ReadingId == existing.Id);
+            var isInThisRound = register.Links.Any(link => link.ReadingRoundId == roundId && link.IsActive && link.ReadingId == existing.Id);
 
             throw new ReadingRoundException(isInThisRound
                 ? ReadingRoundProblem.AlreadyRegistered
@@ -165,7 +163,10 @@ public static class ReadingRoundRules
         };
     }
 
-    /// <summary>Cancels a draft. Its readings are deleted logically with the reason; they and their history are kept.</summary>
+    /// <summary>
+    /// Cancels a draft. The readings the round registered are deleted logically with the reason, and they and their history
+    /// are kept. Readings that were tied to the round later are released and not changed.
+    /// </summary>
     /// <exception cref="ArgumentException">The reason is missing or too long (ParamName "Reason").</exception>
     /// <exception cref="ReadingRoundException">The round is not a draft, or is out of date.</exception>
     public static ReadingRoundPlan PlanCancel(ReadingRoundRegister register, int roundId, int expectedRevision, string reason, DateTime now)
@@ -177,10 +178,14 @@ public static class ReadingRoundRules
         var expectedIds = ExpectedMeters(register.Meters, round.ReadAt).Select(meter => meter.Id).ToList();
         round.Cancel(reason, now);
 
-        var linkedIds = register.Links.Where(link => link.ReadingRoundId == roundId).Select(link => link.ReadingId).ToHashSet();
+        // The round deletes only what it registered itself. A reading that existed on its own and was tied to the round later
+        // is released and stays exactly as it was.
+        var activeLinks = register.Links.Where(link => link.ReadingRoundId == roundId && link.IsActive).ToList();
+        var createdIds = activeLinks.Where(link => link.Origin == ReadingRoundLinkOrigin.CreatedByRound).Select(link => link.ReadingId).ToHashSet();
+        var released = activeLinks.Where(link => link.Origin == ReadingRoundLinkOrigin.LinkedLater).ToList();
         var deletions = new List<(MeterReading, MeterReadingRevision)>();
 
-        foreach (var reading in register.Readings.Where(existing => linkedIds.Contains(existing.Id) && !existing.IsDeleted))
+        foreach (var reading in register.Readings.Where(existing => createdIds.Contains(existing.Id) && !existing.IsDeleted))
         {
             var number = register.Revisions.Count(revision => revision.ReadingId == reading.Id) + 1;
             var revision = MeterReadingRevision.Capture(reading, number, MeterReadingChangeKind.Deleted, $"Runde avbrutt: {round.CancelReason}", now);
@@ -188,7 +193,12 @@ public static class ReadingRoundRules
             deletions.Add((reading, revision));
         }
 
-        return new ReadingRoundPlan { Round = round, Now = now, Deletions = deletions, ExpectedMeterIds = expectedIds };
+        foreach (var link in released)
+        {
+            link.Release(now);
+        }
+
+        return new ReadingRoundPlan { Round = round, Now = now, Deletions = deletions, ReleasedLinks = released, ExpectedMeterIds = expectedIds };
     }
 
     private static List<Meter> ExpectedFor(ReadingRoundRegister register, ReadingRound round)
@@ -209,23 +219,50 @@ public static class ReadingRoundRules
             .ToList();
     }
 
-    private static ReadingRoundLine LineFor(ReadingRoundRegister register, ReadingRound round, Meter meter, List<MeterReading> linked)
+    private static ReadingRoundLine LineFor(
+        ReadingRoundRegister register, ReadingRound round, Meter meter, List<MeterReading> linked, List<ReadingRoundReading> links)
     {
         var ofMeter = linked.Where(reading => reading.MeterId == meter.Id).OrderBy(reading => reading.Id).ToList();
-        var active = ofMeter.LastOrDefault(reading => !reading.IsDeleted);
+        var last = ofMeter.LastOrDefault();
 
-        if (active != null)
+        if (round.Status == ReadingRoundStatus.Cancelled)
         {
-            return new ReadingRoundLine(meter, active, ReadingRoundLineState.Read, CountCorrections(register, active));
+            return CancelledLine(register, meter, last, links);
         }
 
-        var deleted = ofMeter.LastOrDefault();
-        if (!round.IsDraft && deleted != null)
+        var active = ofMeter.LastOrDefault(reading => !reading.IsDeleted);
+        if (active != null)
         {
-            return new ReadingRoundLine(meter, deleted, ReadingRoundLineState.DeletedAfterwards, CountCorrections(register, deleted));
+            return new ReadingRoundLine(meter, active, ReadingRoundLineState.Read, CountCorrections(register, active), OriginOf(links, active));
+        }
+
+        if (!round.IsDraft && last != null)
+        {
+            return new ReadingRoundLine(meter, last, ReadingRoundLineState.DeletedAfterwards, CountCorrections(register, last), OriginOf(links, last));
         }
 
         return new ReadingRoundLine(meter, null, ReadingRoundLineState.Missing, 0);
+    }
+
+    private static ReadingRoundLine CancelledLine(
+        ReadingRoundRegister register, Meter meter, MeterReading? last, List<ReadingRoundReading> links)
+    {
+        if (last == null)
+        {
+            return new ReadingRoundLine(meter, null, ReadingRoundLineState.Missing, 0);
+        }
+
+        var link = links.First(candidate => candidate.ReadingId == last.Id);
+        var state = link.Origin == ReadingRoundLinkOrigin.LinkedLater
+            ? ReadingRoundLineState.KeptOutsideTheRound
+            : ReadingRoundLineState.DeletedWithTheRound;
+
+        return new ReadingRoundLine(meter, last, state, CountCorrections(register, last), link.Origin);
+    }
+
+    private static ReadingRoundLinkOrigin OriginOf(List<ReadingRoundReading> links, MeterReading reading)
+    {
+        return links.First(link => link.ReadingId == reading.Id).Origin;
     }
 
     private static int CountCorrections(ReadingRoundRegister register, MeterReading reading)
@@ -235,7 +272,7 @@ public static class ReadingRoundRules
 
     private static List<MeterReading> FindLinkable(ReadingRoundRegister register, ReadingRound round, HashSet<int> expectedIds)
     {
-        var linkedIds = register.Links.Select(link => link.ReadingId).ToHashSet();
+        var linkedIds = register.Links.Where(link => link.IsActive).Select(link => link.ReadingId).ToHashSet();
 
         return register.Readings
             .Where(reading => !reading.IsDeleted

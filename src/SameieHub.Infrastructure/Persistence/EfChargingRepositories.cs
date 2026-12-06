@@ -299,7 +299,7 @@ public class EfMeterReadingRepository : IMeterReadingRepository
     private static async Task NoteChangeInRoundAsync(SameieHubDbContext context, MeterReading reading, MeterReadingRevision revision)
     {
         var round = await context.ReadingRounds.FirstOrDefaultAsync(
-            existing => context.ReadingRoundReadings.Any(link => link.ReadingId == reading.Id && link.ReadingRoundId == existing.Id));
+            existing => context.ReadingRoundReadings.Any(link => link.ReadingId == reading.Id && link.ReleasedAt == null && link.ReadingRoundId == existing.Id));
         if (round == null)
         {
             return;

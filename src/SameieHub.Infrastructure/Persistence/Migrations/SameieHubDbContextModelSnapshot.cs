@@ -748,16 +748,26 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("LinkedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("LinkedLater");
+
                     b.Property<int>("ReadingId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("ReadingRoundId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("ReleasedAt")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ReadingId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"ReleasedAt\" IS NULL");
 
                     b.HasIndex("ReadingRoundId");
 

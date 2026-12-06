@@ -99,7 +99,7 @@ else
             <h2 id="new-round-title">Ny runde</h2>
             <p class="text-muted">
                 Velg tidspunktet målerne ble eller blir avlest. Alle avlesningene i runden får dette tidspunktet.
-                Avlesninger du allerede har registrert på nøyaktig dette tidspunktet, blir en del av runden.
+                Avlesninger du allerede har registrert på nøyaktig dette tidspunktet, blir ikke endret. Du får tilbud om å knytte dem til runden på rundesiden.
             </p>
             <form @onsubmit="CreateAsync" novalidate aria-label="Ny avlesningsrunde">
                 <ReadingTimeField Id="roundReadAt" Label="Tidspunkt for avlesningen" @bind-Value="_readAtText"

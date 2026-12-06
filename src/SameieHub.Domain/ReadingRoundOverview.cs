@@ -9,13 +9,21 @@ public enum ReadingRoundLineState
     Missing = 2,
 
     /// <summary>The round ended with a reading that has been deleted since. The line shows what it said.</summary>
-    DeletedAfterwards = 3
+    DeletedAfterwards = 3,
+
+    /// <summary>The round was cancelled and deleted the reading it had registered. The reading and its history are kept.</summary>
+    DeletedWithTheRound = 4,
+
+    /// <summary>The round was cancelled. The reading existed on its own before it was tied to the round, and is unchanged.</summary>
+    KeptOutsideTheRound = 5
 }
 
 /// <param name="Meter">The physical meter that was expected.</param>
 /// <param name="Reading">The registered reading, or null when none is. A deleted reading is shown only after the round ended.</param>
 /// <param name="CorrectionCount">How many times the reading has been corrected.</param>
-public record ReadingRoundLine(Meter Meter, MeterReading? Reading, ReadingRoundLineState State, int CorrectionCount);
+/// <param name="Origin">Whether the round registered the reading or it was tied to the round later. Null when there is no reading.</param>
+public record ReadingRoundLine(
+    Meter Meter, MeterReading? Reading, ReadingRoundLineState State, int CorrectionCount, ReadingRoundLinkOrigin? Origin = null);
 
 /// <summary>The stated count of places with a sub meter at the time of the round, beside the places that are expected.</summary>
 /// <param name="Setup">The statement that holds at the time, or null when none does.</param>

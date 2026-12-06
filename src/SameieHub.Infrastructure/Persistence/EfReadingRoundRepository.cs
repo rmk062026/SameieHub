@@ -65,17 +65,22 @@ public class EfReadingRoundRepository : IReadingRoundRepository
         context.ReadingRounds.Update(change.Round);
         await context.SaveChangesAsync();
 
-        var linkIds = change.LinkReadingIds.ToList();
+        foreach (var readingId in change.LinkReadingIds)
+        {
+            context.ReadingRoundReadings.Add(new ReadingRoundReading(change.Round.Id, readingId, change.Now, ReadingRoundLinkOrigin.LinkedLater));
+        }
+
         if (change.NewReading != null)
         {
             context.MeterReadings.Add(change.NewReading);
             await context.SaveChangesAsync();
-            linkIds.Add(change.NewReading.Id);
+            context.ReadingRoundReadings.Add(
+                new ReadingRoundReading(change.Round.Id, change.NewReading.Id, change.Now, ReadingRoundLinkOrigin.CreatedByRound));
         }
 
-        foreach (var readingId in linkIds)
+        foreach (var link in change.ReleasedLinks)
         {
-            context.ReadingRoundReadings.Add(new ReadingRoundReading(change.Round.Id, readingId, change.Now));
+            context.ReadingRoundReadings.Update(link);
         }
 
         foreach (var (reading, revision) in change.Deletions)
