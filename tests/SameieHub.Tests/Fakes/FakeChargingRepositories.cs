@@ -205,6 +205,11 @@ public class FakeMeterReadingRepository : IMeterReadingRepository
         return Task.FromResult(revisions);
     }
 
+    /// <summary>Every stored reading, also the deleted ones, as the reading round register needs them.</summary>
+    public IReadOnlyList<MeterReading> Everything() => _readings.Values.OrderBy(reading => reading.Id).ToList();
+
+    public IReadOnlyList<MeterReadingRevision> EveryRevision() => _revisions.ToList();
+
     public Task SaveChangeAsync(MeterReading reading, MeterReadingRevision revision)
     {
         revision.AssignId(_revisions.Count + 1);

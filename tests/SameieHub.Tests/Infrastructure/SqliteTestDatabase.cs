@@ -46,6 +46,10 @@ public sealed class SqliteTestDatabase : IAsyncDisposable
 
     public ChargingService Charging => _scope.ServiceProvider.GetRequiredService<ChargingService>();
 
+    public ReadingRoundService Rounds => _scope.ServiceProvider.GetRequiredService<ReadingRoundService>();
+
+    public IReadingRoundRepository RoundRepository => _scope.ServiceProvider.GetRequiredService<IReadingRoundRepository>();
+
     public MeterRegisterService MeterRegister => _scope.ServiceProvider.GetRequiredService<MeterRegisterService>();
 
     public IMeterReadingRepository ReadingRepository => _scope.ServiceProvider.GetRequiredService<IMeterReadingRepository>();
@@ -194,6 +198,7 @@ public sealed class SqliteTestDatabase : IAsyncDisposable
         services.AddScoped<MeetingService>();
         services.AddScoped<ChargingService>();
         services.AddScoped<MeterRegisterService>();
+        services.AddScoped<ReadingRoundService>();
         services.AddSingleton<TimeProvider>(Clock);
 
         return services.BuildServiceProvider(validateScopes: true);

@@ -125,8 +125,8 @@ public class ChargingRedesignTests : ChargingUiTestBase
         var cut = await RenderIndexAsync();
 
         var tabs = cut.FindAll("nav[aria-label=Elbillading] a");
-        Assert.Equal(["Oversikt", "Ny avlesning", "Avstemming", "Anlegg"], tabs.Select(tab => tab.TextContent.Trim()).ToList());
-        Assert.Equal(["/elbillading", "/elbillading/avlesning", "/elbillading/avstemming", "/elbillading/anlegg"], tabs.Select(tab => tab.GetAttribute("href")).ToList());
+        Assert.Equal(["Oversikt", "Ny avlesning", "Runder", "Avstemming", "Anlegg"], tabs.Select(tab => tab.TextContent.Trim()).ToList());
+        Assert.Equal(["/elbillading", "/elbillading/avlesning", "/elbillading/runder", "/elbillading/avstemming", "/elbillading/anlegg"], tabs.Select(tab => tab.GetAttribute("href")).ToList());
         Assert.Equal("page", tabs[0].GetAttribute("aria-current"));
         Assert.Null(tabs[1].GetAttribute("aria-current"));
         var link = cut.FindByTestId("correct-reading-link");
