@@ -350,6 +350,28 @@ public class ReadingRoundPagesTests : ChargingUiTestBase
         Assert.Empty(cut.FindAll("[data-testid=start-cancel]"));
     }
 
+    [Fact]
+    public async Task CancellingARoundWithALinkedReading_KeepsThatReadingAndSaysSo()
+    {
+        await SeedFacilityAsync(2, 2);
+        var round = await OpenRoundAsync();
+        var first = await SubMeterAsync(0);
+        var outside = await Charging.RegisterReadingAsync(first.Id, new MeterReadingDetails { ReadAt = round.ReadAt, Kwh = 40m });
+        await Rounds.LinkReadingAsync(round.Id, outside.Id);
+        var cut = RenderRound(round);
+        Assert.Contains("Knyttet til runden i etterkant", cut.FindByTestId("line-linked-later").TextContent);
+
+        cut.FindByTestId("start-cancel").Click();
+        Assert.Contains("blir ikke endret", cut.Markup);
+        cut.Find("#cancelReason").Input("Feil runde");
+        cut.Find("form[aria-label='Avbryt runden']").Submit();
+
+        cut.WaitForAssertion(() => Assert.Equal("Avbrutt", TextOf(cut, "round-status")));
+        Assert.Contains("Beholdt som egen avlesning", cut.Find($"[data-meter-id='{first.Id}']").TextContent);
+        Assert.Equal(outside.Id, Assert.Single(await Charging.GetAllReadingsAsync()).Id);
+        Assert.Empty(await Charging.GetReadingHistoryAsync(first.Id));
+    }
+
     // After completion
 
     [Fact]

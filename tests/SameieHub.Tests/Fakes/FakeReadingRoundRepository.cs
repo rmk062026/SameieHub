@@ -48,16 +48,15 @@ public class FakeReadingRoundRepository : IReadingRoundRepository
             _rounds[_rounds.FindIndex(round => round.Id == change.Round.Id)] = change.Round;
         }
 
-        var linkIds = change.LinkReadingIds.ToList();
+        foreach (var readingId in change.LinkReadingIds)
+        {
+            _links.Add(new ReadingRoundReading(change.Round.Id, readingId, change.Now, ReadingRoundLinkOrigin.LinkedLater));
+        }
+
         if (change.NewReading != null)
         {
             await _readings.AddAsync(change.NewReading);
-            linkIds.Add(change.NewReading.Id);
-        }
-
-        foreach (var readingId in linkIds)
-        {
-            _links.Add(new ReadingRoundReading(change.Round.Id, readingId, change.Now));
+            _links.Add(new ReadingRoundReading(change.Round.Id, change.NewReading.Id, change.Now, ReadingRoundLinkOrigin.CreatedByRound));
         }
 
         foreach (var (reading, revision) in change.Deletions)

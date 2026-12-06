@@ -285,17 +285,17 @@ public class ReadingRoundTests
         var overview = await OpenAsync(daysAgo: 10);
 
         Assert.Equal(4, overview.ExpectedCount);
-        Assert.Equal(2, overview.ReadCount);
-        var adopted = overview.Lines.Where(line => line.State == ReadingRoundLineState.Read).Select(line => line.Meter.Id).Order();
-        Assert.Equal(new[] { old.Id, replacement.NewMeterId }.Order(), adopted);
-        Assert.Equal(2, overview.MissingCount);
+        Assert.Equal(0, overview.ReadCount);
+        var offered = overview.LinkableReadings.Select(reading => reading.MeterId).Order();
+        Assert.Equal(new[] { old.Id, replacement.NewMeterId }.Order(), offered);
+        Assert.Equal(4, overview.MissingCount);
         Assert.Equal(2, overview.SetupCheck.ExpectedPlaces);
     }
 
     // Existing readings
 
     [Fact]
-    public async Task ReadingsRegisteredBeforeTheRound_AtItsTime_BecomePartOfItWithTheirIdentity()
+    public async Task ReadingsRegisteredBeforeTheRound_AreNotTouchedByCreatingIt_ButAreOffered()
     {
         await SetUpAsync(2);
         var earlier = await _charging.RegisterReadingAsync(_subs[0].Id, new MeterReadingDetails { ReadAt = At(3), Kwh = 40m });
@@ -303,11 +303,39 @@ public class ReadingRoundTests
 
         var overview = await OpenAsync();
 
-        var line = overview.Lines.Single(existing => existing.Meter.Id == _subs[0].Id);
-        Assert.Equal((ReadingRoundLineState.Read, earlier.Id, earlier.PublicId), (line.State, line.Reading!.Id, line.Reading.PublicId));
-        Assert.Equal(ReadingRoundLineState.Missing, overview.Lines.Single(existing => existing.Meter.Id == _subs[1].Id).State);
-        Assert.Equal(1, overview.ReadCount);
+        Assert.Equal(0, overview.ReadCount);
+        Assert.All(overview.Lines, line => Assert.Equal(ReadingRoundLineState.Missing, line.State));
+        Assert.Equal(earlier.Id, Assert.Single(overview.LinkableReadings).Id);
+        var stored = Assert.Single(await _charging.GetReadingsAsync(_subs[0].Id));
+        Assert.Equal((earlier.Id, earlier.PublicId, 40m, false), (stored.Id, stored.PublicId, stored.Kwh, stored.IsDeleted));
+        Assert.Empty(await _charging.GetReadingHistoryAsync(_subs[0].Id));
         Assert.Equal(otherTime.Id, Assert.Single(await _charging.GetReadingsAsync(_subs[1].Id)).Id);
+    }
+
+    [Fact]
+    public async Task ALinkedReading_KeepsItsIdentityAndIsMarkedAsLinkedLater()
+    {
+        await SetUpAsync(2);
+        var earlier = await _charging.RegisterReadingAsync(_subs[0].Id, new MeterReadingDetails { ReadAt = At(3), Kwh = 40m });
+        var overview = await OpenAsync();
+
+        await _rounds.LinkReadingAsync(overview.Round.Id, earlier.Id);
+
+        var line = (await ReviewAsync(overview.Round.PublicId)).Lines.Single(existing => existing.Meter.Id == _subs[0].Id);
+        Assert.Equal((ReadingRoundLineState.Read, earlier.Id, earlier.PublicId, ReadingRoundLinkOrigin.LinkedLater),
+            (line.State, line.Reading!.Id, line.Reading.PublicId, line.Origin));
+    }
+
+    [Fact]
+    public async Task ARegisteredReading_IsMarkedAsCreatedByTheRound()
+    {
+        await SetUpAsync(2);
+        var overview = await OpenAsync();
+        await _rounds.RegisterReadingAsync(overview.Round.Id, _subs[0].Id, 40m, null);
+
+        var line = (await ReviewAsync(overview.Round.PublicId)).Lines.Single(existing => existing.Meter.Id == _subs[0].Id);
+
+        Assert.Equal(ReadingRoundLinkOrigin.CreatedByRound, line.Origin);
     }
 
     [Fact]
@@ -570,7 +598,7 @@ public class ReadingRoundTests
         Assert.Equal((MeterReadingChangeKind.Deleted, 40m), (revision.ChangeKind, revision.Kwh));
         Assert.Contains("Lest på feil dato", revision.Reason);
         var line = overview.Lines.Single(existing => existing.Meter.Id == _subs[0].Id);
-        Assert.Equal((ReadingRoundLineState.DeletedAfterwards, reading.Id), (line.State, line.Reading!.Id));
+        Assert.Equal((ReadingRoundLineState.DeletedWithTheRound, reading.Id), (line.State, line.Reading!.Id));
         Assert.Equal(ReadingRoundLineState.Missing, overview.Lines.Single(existing => existing.Meter.Id == _main.Id).State);
     }
 
@@ -614,5 +642,104 @@ public class ReadingRoundTests
         Assert.Equal(3, overview.ExpectedCount);
         Assert.Equal(3, overview.ReadCount);
         Assert.Contains(overview.Lines, line => line.Meter.Id == _subs[0].Id);
+    }
+
+    // Cancelling and the readings that existed before
+
+    [Fact]
+    public async Task CancellingARound_NeverChangesAReadingThatExistedBeforeItWasLinked()
+    {
+        await SetUpAsync(2);
+        var independent = await _charging.RegisterReadingAsync(_subs[0].Id, new MeterReadingDetails { ReadAt = At(3), Kwh = 40m, Notes = "Opprinnelig" });
+        var overview = await OpenAsync();
+        await _rounds.LinkReadingAsync(overview.Round.Id, independent.Id);
+        overview = await ReviewAsync(overview.Round.PublicId);
+
+        await _rounds.CancelAsync(overview.Round.Id, overview.Round.Revision, "Feil runde");
+
+        var stored = Assert.Single(await _charging.GetReadingsAsync(_subs[0].Id));
+        Assert.Equal((independent.Id, independent.PublicId, 40m, "Opprinnelig", false), (stored.Id, stored.PublicId, stored.Kwh, stored.Notes, stored.IsDeleted));
+        Assert.Empty(await _charging.GetReadingHistoryAsync(_subs[0].Id));
+        overview = await ReviewAsync(overview.Round.PublicId);
+        var line = overview.Lines.Single(existing => existing.Meter.Id == _subs[0].Id);
+        Assert.Equal((ReadingRoundLineState.KeptOutsideTheRound, independent.Id), (line.State, line.Reading!.Id));
+        Assert.Equal(0, overview.ReadCount);
+    }
+
+    [Fact]
+    public async Task CancellingARound_DeletesOnlyWhatTheRoundRegistered()
+    {
+        await SetUpAsync(2);
+        var independent = await _charging.RegisterReadingAsync(_subs[0].Id, new MeterReadingDetails { ReadAt = At(3), Kwh = 40m });
+        var overview = await OpenAsync();
+        await _rounds.LinkReadingAsync(overview.Round.Id, independent.Id);
+        var created = await _rounds.RegisterReadingAsync(overview.Round.Id, _subs[1].Id, 50m, null);
+        overview = await ReviewAsync(overview.Round.PublicId);
+
+        await _rounds.CancelAsync(overview.Round.Id, overview.Round.Revision, "Feil runde");
+
+        Assert.Equal([independent.Id], (await _charging.GetAllReadingsAsync()).Select(reading => reading.Id));
+        var history = Assert.Single(await _charging.GetReadingHistoryAsync(_subs[1].Id));
+        Assert.Equal((created.Id, true), (history.Reading.Id, history.Reading.IsDeleted));
+    }
+
+    [Fact]
+    public async Task AReadingThatWasReleasedByACancellation_CanBeLinkedToANewRoundAtTheSameTime()
+    {
+        await SetUpAsync(2);
+        var independent = await _charging.RegisterReadingAsync(_subs[0].Id, new MeterReadingDetails { ReadAt = At(3), Kwh = 40m });
+        var first = await OpenAsync();
+        await _rounds.LinkReadingAsync(first.Round.Id, independent.Id);
+        await _rounds.CancelAsync(first.Round.Id, (await ReviewAsync(first.Round.PublicId)).Round.Revision, "Feil runde");
+
+        var second = await OpenAsync();
+
+        Assert.Equal(independent.Id, Assert.Single(second.LinkableReadings).Id);
+        await _rounds.LinkReadingAsync(second.Round.Id, independent.Id);
+        Assert.Equal(independent.Id, (await ReviewAsync(second.Round.PublicId)).Lines.Single(line => line.Meter.Id == _subs[0].Id).Reading!.Id);
+    }
+
+    [Fact]
+    public async Task CancellingTwice_ChangesNothingTheSecondTime()
+    {
+        await SetUpAsync(2);
+        var overview = await OpenAsync();
+        await _rounds.RegisterReadingAsync(overview.Round.Id, _subs[0].Id, 40m, null);
+        overview = await ReviewAsync(overview.Round.PublicId);
+        await _rounds.CancelAsync(overview.Round.Id, overview.Round.Revision, "Første");
+        var cancelled = await ReviewAsync(overview.Round.PublicId);
+        var revisionsBefore = (await _charging.GetReadingHistoryAsync(_subs[0].Id)).Single().Revisions.Count;
+
+        var problem = await ProblemOfAsync(() => _rounds.CancelAsync(cancelled.Round.Id, cancelled.Round.Revision, "Andre"));
+
+        Assert.Equal(ReadingRoundProblem.RoundCancelled, problem);
+        var after = await ReviewAsync(overview.Round.PublicId);
+        Assert.Equal(("Første", cancelled.Round.Revision, cancelled.Round.CancelledAt), (after.Round.CancelReason, after.Round.Revision, after.Round.CancelledAt));
+        Assert.Equal(revisionsBefore, (await _charging.GetReadingHistoryAsync(_subs[0].Id)).Single().Revisions.Count);
+    }
+
+    [Fact]
+    public async Task ACancelledRound_CannotLinkReadings()
+    {
+        await SetUpAsync(2);
+        var independent = await _charging.RegisterReadingAsync(_subs[0].Id, new MeterReadingDetails { ReadAt = At(3), Kwh = 40m });
+        var overview = await OpenAsync();
+        await _rounds.CancelAsync(overview.Round.Id, overview.Round.Revision, "Feil runde");
+
+        Assert.Equal(ReadingRoundProblem.RoundCancelled, await ProblemOfAsync(() => _rounds.LinkReadingAsync(overview.Round.Id, independent.Id)));
+    }
+
+    [Fact]
+    public async Task AReadingThatBelongsToAnotherRound_CannotBeLinkedAndIsNotOffered()
+    {
+        await SetUpAsync(2);
+        var first = await OpenAsync();
+        var created = await _rounds.RegisterReadingAsync(first.Round.Id, _subs[0].Id, 40m, null);
+        await _rounds.CancelAsync(first.Round.Id, (await ReviewAsync(first.Round.PublicId)).Round.Revision, "Feil runde");
+
+        var second = await OpenAsync();
+
+        Assert.Empty(second.LinkableReadings);
+        Assert.Equal(ReadingRoundProblem.ReadingCannotBeLinked, await ProblemOfAsync(() => _rounds.LinkReadingAsync(second.Round.Id, created.Id)));
     }
 }
