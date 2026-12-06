@@ -5,6 +5,7 @@ namespace SameieHub.Tests.Fakes;
 public class FakeChargingFacilityRepository : IChargingFacilityRepository
 {
     private readonly FakeMeterRepository _meters;
+    private readonly List<FacilitySetup> _setups = [];
     private ChargingFacility? _facility;
 
     public FakeChargingFacilityRepository(FakeMeterRepository meters)
@@ -23,6 +24,19 @@ public class FakeChargingFacilityRepository : IChargingFacilityRepository
     public Task<ChargingFacility?> GetAsync()
     {
         return Task.FromResult(_facility);
+    }
+
+    public Task AddSetupAsync(FacilitySetup setup)
+    {
+        setup.AssignId(_setups.Count + 1);
+        _setups.Add(setup);
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<FacilitySetup>> GetSetupsAsync()
+    {
+        return Task.FromResult<IReadOnlyList<FacilitySetup>>(_setups.ToList());
     }
 }
 

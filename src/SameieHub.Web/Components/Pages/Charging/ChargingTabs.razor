@@ -1,4 +1,4 @@
-@* The three pages that belong together under Elbillading. The history of a meter, a charger and the forms for chargers are reached from
+@* The pages that belong together under Elbillading. The history of a meter, a charger and the forms for chargers are reached from
    these pages and have their own back link. *@
 <QuickTabs AriaLabel="Elbillading" Tabs="Tabs" Selected="@Selected" />
 
@@ -7,10 +7,11 @@
     [
         new QuickTab("overview", "Oversikt", Href: "/elbillading"),
         new QuickTab("reading", "Ny avlesning", Href: "/elbillading/avlesning"),
-        new QuickTab("reconciliation", "Avstemming", Href: "/elbillading/avstemming")
+        new QuickTab("reconciliation", "Avstemming", Href: "/elbillading/avstemming"),
+        new QuickTab("setup", "Anlegg", Href: "/elbillading/anlegg")
     ];
 
-    /// <summary>"overview", "reading" or "reconciliation".</summary>
+    /// <summary>"overview", "reading", "reconciliation" or "setup".</summary>
     [Parameter, EditorRequired]
     public string Selected { get; set; } = "overview";
 }

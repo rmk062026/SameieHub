@@ -33,11 +33,9 @@
             </div>
             <div class="col-md-6">
                 <label for="cabinetNumber" class="form-label">Sikringsskap for undermåleren <span class="required-mark" aria-hidden="true">*</span></label>
-                <InputSelect id="cabinetNumber" class="form-select" @bind-Value="_model.CabinetNumber" aria-required="true">
-                    <option value="">Velg skap</option>
-                    <option value="1">Sikringsskap 1</option>
-                    <option value="2">Sikringsskap 2</option>
-                </InputSelect>
+                <InputNumber id="cabinetNumber" class="form-control" @bind-Value="_model.CabinetNumber" aria-required="true"
+                             min="@Meter.MinCabinetNumber" max="@Meter.MaxCabinetNumber" inputmode="numeric" />
+                <div class="form-text">Nummeret på skapet, fra @Meter.MinCabinetNumber til @Meter.MaxCabinetNumber. Målere i samme skap får samme nummer.</div>
                 <ValidationMessage For="() => _model.CabinetNumber" role="alert" />
             </div>
             <div class="col-md-6">

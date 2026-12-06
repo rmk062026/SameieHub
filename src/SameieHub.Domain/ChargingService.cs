@@ -55,10 +55,48 @@ public class ChargingService
         return _facilityRepository.GetAsync();
     }
 
-    /// <summary>Registers the charger of a housing unit and creates its sub meter in the given fuse cabinet (1 or 2).</summary>
+    /// <summary>
+    /// States how many places with a sub meter the facility has from a time. Earlier statements are kept as history; this one
+    /// replaces them from <paramref name="validFrom"/>. The count is not compared with what is registered here: a difference is
+    /// shown by the reconciliation and the facility overview.
+    /// </summary>
+    /// <param name="physicallyVerifiedAt">When the meters were counted at the facility, or null when they were not.</param>
     /// <exception cref="InvalidOperationException">No facility is set up.</exception>
     /// <exception cref="ArgumentException">
-    /// A value is invalid, the cabinet is not 1 or 2 (ParamName "CabinetNumber"), or the housing unit does not exist (ParamName "HousingUnitId").
+    /// A value is invalid (ParamName "ValidFrom", "SubMeterCount", "PhysicallyVerifiedAt" or "Reason").
+    /// </exception>
+    public async Task<FacilitySetup> RegisterFacilitySetupAsync(
+        DateTime validFrom, int subMeterCount, DateTime? physicallyVerifiedAt, string reason)
+    {
+        var facility = await GetExistingFacilityAsync();
+        var setup = new FacilitySetup(facility.Id, validFrom, subMeterCount, physicallyVerifiedAt, reason, GetUtcNow());
+
+        await _facilityRepository.AddSetupAsync(setup);
+
+        return setup;
+    }
+
+    /// <summary>All statements of the sub meter count, oldest registered first.</summary>
+    public Task<IReadOnlyList<FacilitySetup>> GetFacilitySetupsAsync()
+    {
+        return _facilityRepository.GetSetupsAsync();
+    }
+
+    /// <summary>The structure of the facility now, with the stated count beside what is registered.</summary>
+    public async Task<FacilityOverview> GetFacilityOverviewAsync()
+    {
+        var units = await _housingUnitRepository.GetAllAsync();
+        var chargers = await _chargerRepository.GetAllAsync();
+        var meters = await _meterRepository.GetAllAsync();
+        var setups = await _facilityRepository.GetSetupsAsync();
+
+        return FacilityOverview.Create(units, chargers, meters, setups, GetUtcNow());
+    }
+
+    /// <summary>Registers the charger of a housing unit and creates its sub meter in the given fuse cabinet (1 to 99).</summary>
+    /// <exception cref="InvalidOperationException">No facility is set up.</exception>
+    /// <exception cref="ArgumentException">
+    /// A value is invalid, the cabinet is not from 1 to 99 (ParamName "CabinetNumber"), or the housing unit does not exist (ParamName "HousingUnitId").
     /// </exception>
     /// <exception cref="EvChargerAlreadyExistsException">The housing unit already has a charger.</exception>
     public async Task<EvCharger> RegisterChargerAsync(int housingUnitId, EvChargerDetails details, int cabinetNumber)
@@ -392,8 +430,9 @@ public class ChargingService
         var meters = await _meterRepository.GetAllAsync();
         var chargers = await _chargerRepository.GetAllAsync();
         var readings = await _readingRepository.GetAllAsync();
+        var setups = await _facilityRepository.GetSetupsAsync();
 
-        return ChargingReconciler.Reconcile(meters, chargers, readings, from, to, tolerance ?? MeterHistory.DefaultTolerance);
+        return ChargingReconciler.Reconcile(meters, chargers, readings, setups, from, to, tolerance ?? MeterHistory.DefaultTolerance);
     }
 
     // Helpers

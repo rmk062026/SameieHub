@@ -60,7 +60,7 @@ public class ChargingReconcilerTests
     {
         var configuredSubMeters = _meters.Count(meter => !meter.IsMain);
 
-        return ChargingReconciler.Reconcile(_meters, _chargers, _readings, from ?? Start, to ?? End, tolerance ?? Tolerance, configuredSubMeters);
+        return ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(configuredSubMeters), from ?? Start, to ?? End, tolerance ?? Tolerance);
     }
 
     private void FillEightSubMeters(decimal kwhEach, decimal startValue = 100m)
@@ -249,7 +249,7 @@ public class ChargingReconcilerTests
     {
         ReadBoth(Main, 5000m, 5100m);
 
-        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, Start, End, Tolerance);
+        var result = ChargingReconciler.Reconcile(_meters, _chargers, _readings, TestSetups.Only(8), Start, End, Tolerance);
 
         Assert.False(result.IsComplete);
         Assert.Null(result.Difference);
@@ -265,7 +265,7 @@ public class ChargingReconcilerTests
         sub.AssignId(2);
         onlySubMeters.Add(sub);
 
-        var result = ChargingReconciler.Reconcile(onlySubMeters, [charger], [], Start, End, Tolerance);
+        var result = ChargingReconciler.Reconcile(onlySubMeters, [charger], [], TestSetups.Only(8), Start, End, Tolerance);
 
         Assert.False(result.IsComplete);
         Assert.Null(result.Main);

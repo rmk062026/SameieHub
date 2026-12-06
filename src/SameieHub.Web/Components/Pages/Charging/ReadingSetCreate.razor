@@ -129,10 +129,7 @@ else
         {
             <section class="surface-card form-section" aria-labelledby="@($"cabinet-{cabinet.Number}")">
                 <h2 id="@($"cabinet-{cabinet.Number}")">Sikringsskap @cabinet.Number</h2>
-                @if (cabinet.Meters.Count != ExpectedPerCabinet)
-                {
-                    <p class="text-muted">@cabinet.Meters.Count av @ExpectedPerCabinet undermålere er registrert i dette skapet.</p>
-                }
+                <p class="text-muted">@cabinet.Meters.Count undermåler@(cabinet.Meters.Count == 1 ? "" : "e") er registrert i dette skapet.</p>
                 @foreach (var meter in cabinet.Meters)
                 {
                     @MeterField(meter)
@@ -169,7 +166,6 @@ else
 }
 
 @code {
-    private const int ExpectedPerCabinet = 4;
 
     private sealed record Cabinet(int Number, List<Meter> Meters);
 
@@ -280,7 +276,8 @@ else
     private void BuildCabinets(IReadOnlyList<Meter> meters)
     {
         _cabinets = [];
-        for (var number = Meter.MinCabinetNumber; number <= Meter.MaxCabinetNumber; number++)
+        var numbers = meters.Where(meter => !meter.IsMain && meter.CabinetNumber != null).Select(meter => meter.CabinetNumber!.Value).Distinct().Order();
+        foreach (var number in numbers)
         {
             var inCabinet = meters.Where(meter => !meter.IsMain && meter.CabinetNumber == number).OrderBy(meter => LabelOf(meter)).ToList();
             _cabinets.Add(new Cabinet(number, inCabinet));

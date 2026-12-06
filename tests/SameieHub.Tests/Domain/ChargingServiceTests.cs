@@ -590,6 +590,7 @@ public class ChargingServiceTests
     public async Task Reconcile_UsesTheMetersAndReadingsOfTheFacility()
     {
         await _service.SetUpFacilityAsync("Ladeanlegg");
+        await _service.DeclareAsync(8);
         var main = (await _service.GetMainMeterAsync())!;
         var (_, sub1) = await NewChargerAsync("Fiktivdalen 10A");
         var (_, sub2) = await NewChargerAsync("Fiktivdalen 10B");
@@ -604,7 +605,7 @@ public class ChargingServiceTests
 
         var result = await _service.ReconcileAsync(from, to);
 
-        // Only two of the eight sub meters are set up, so the reconciliation is incomplete and has no difference.
+        // Eight are stated, and only two of the sub meters are set up, so the reconciliation is incomplete and has no difference.
         Assert.False(result.IsComplete);
         Assert.Equal(300m, result.MainKwh);
         Assert.Equal(240m, result.SubMeterKwh);

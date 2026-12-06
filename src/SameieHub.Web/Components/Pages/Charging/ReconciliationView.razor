@@ -27,9 +27,37 @@
                 <span>Differansen er <strong data-testid="difference">ikke beregnet</strong> fordi grunnlaget er ufullstendig.</span>
             }
         </p>
+        <p class="mb-1" data-testid="counts-summary">
+            Undermålere: @Reconciliation.ReadSubMeterCount av @Reconciliation.ExpectedSubMeterCount forventede er avlest@(MissingCount > 0 ? $", {MissingCount} mangler" : "").
+        </p>
     }
     else
     {
+        <dl class="detail-list reconciliation-summary" data-testid="meter-counts">
+            <div class="detail-item">
+                <dt>Undermålere i perioden</dt>
+                <dd>
+                    <span data-testid="expected-count">Forventet <strong>@Reconciliation.ExpectedSubMeterCount</strong></span> ·
+                    <span data-testid="read-count">avlest <strong>@Reconciliation.ReadSubMeterCount</strong></span> ·
+                    <span data-testid="missing-count">manglende <strong>@MissingCount</strong></span>
+                    @if (MissingCount > 0)
+                    {
+                        <div class="unit-sub" data-testid="missing-breakdown">
+                            @NotReadCount registrert, mangler avlesning · @Reconciliation.MissingSubMeterCount ikke registrert
+                        </div>
+                    }
+                    @if (Reconciliation.ExtraSubMeterCount > 0)
+                    {
+                        <div class="unit-sub" data-testid="extra-count">@Reconciliation.ExtraSubMeterCount flere registrert enn oppgitt (oppsettsfeil)</div>
+                    }
+                </dd>
+            </div>
+            <div class="detail-item">
+                <dt>Oppgitt antall undermålere</dt>
+                <dd data-testid="stated-count">@StatedCountText()</dd>
+            </div>
+        </dl>
+
         <dl class="detail-list reconciliation-summary">
             <div class="detail-item">
                 <dt>Forbruk i perioden målt av hovedmåleren</dt>
@@ -87,13 +115,17 @@
                 {
                     <li>Hovedmåleren er ikke satt opp.</li>
                 }
+                @if (!Reconciliation.HasDeclaration)
+                {
+                    <li data-testid="no-statement">Antall undermålere er ikke oppgitt for hele perioden. <a href="/elbillading/anlegg">Oppgi antallet under Anlegg</a>.</li>
+                }
                 @if (Reconciliation.MissingSubMeterCount > 0)
                 {
-                    <li>Bare @Reconciliation.ConfiguredSubMeterCount av @Reconciliation.ExpectedSubMeterCount undermålere er satt opp. @Reconciliation.MissingSubMeterCount mangler (registrer flere ladere).</li>
+                    <li>Bare @Reconciliation.ConfiguredSubMeterCount av @Reconciliation.ExpectedSubMeterCount undermålere er satt opp. @Reconciliation.MissingSubMeterCount mangler (registrer flere ladere, eller rett antallet under <a href="/elbillading/anlegg">Anlegg</a> hvis det er feil).</li>
                 }
-                @if (Reconciliation.ConfiguredSubMeterCount > Reconciliation.ExpectedSubMeterCount || Reconciliation.SubMeters.Count > Reconciliation.ExpectedSubMeterCount)
+                @if (Reconciliation.ExtraSubMeterCount > 0)
                 {
-                    <li>Det er flere undermålere enn de @Reconciliation.ExpectedSubMeterCount som er forventet. Kontroller oppsettet.</li>
+                    <li>Det er registrert @Reconciliation.ExtraSubMeterCount undermåler@(Reconciliation.ExtraSubMeterCount == 1 ? "" : "e") flere enn oppgitt. Kontroller oppsettet, eller oppdater antallet under <a href="/elbillading/anlegg">Anlegg</a>.</li>
                 }
                 @foreach (var line in Reconciliation.MissingMeters)
                 {
@@ -106,6 +138,17 @@
                     }
                 }
             </ul>
+            <p class="mb-0 mt-2" data-testid="what-to-do">
+                Før perioden kan avstemmes: registrer avlesningene som mangler under <a href="/elbillading/avlesning">Ny avlesning</a>,
+                og kontroller at antallet undermålere stemmer under <a href="/elbillading/anlegg">Anlegg</a>.
+            </p>
+        </div>
+    }
+
+    @if (Reconciliation.IsComplete && !Reconciliation.IsCountPhysicallyVerified && !Compact)
+    {
+        <div class="alert alert-info" role="status" data-testid="not-physically-verified">
+            <strong>Antallet undermålere er ikke kontrollert ved anlegget.</strong> Avstemmingen bygger på antallet som er oppgitt, ikke på en opptelling.
         </div>
     }
 
@@ -199,6 +242,25 @@
     /// <summary>One short line for the overview. The full view explains the numbers.</summary>
     [Parameter]
     public bool Compact { get; set; }
+
+    /// <summary>The expected places without a documented consumption, registered or not.</summary>
+    private int MissingCount => Reconciliation.ExpectedSubMeterCount - Reconciliation.ReadSubMeterCount;
+
+    /// <summary>The registered places that have no documented consumption.</summary>
+    private int NotReadCount => Reconciliation.SubMeters.Count - Reconciliation.ReadSubMeterCount;
+
+    private string StatedCountText()
+    {
+        if (!Reconciliation.HasDeclaration)
+        {
+            return "Ikke oppgitt for hele perioden";
+        }
+
+        var counts = Reconciliation.Intervals.Select(interval => interval.DeclaredCount!.Value).Distinct().ToList();
+        var count = counts.Count == 1 ? counts[0].ToString() : string.Join(" → ", Reconciliation.Intervals.Select(interval => interval.DeclaredCount!.Value).Distinct());
+
+        return Reconciliation.IsCountPhysicallyVerified ? $"{count} (kontrollert ved anlegget)" : $"{count} (ikke kontrollert ved anlegget)";
+    }
 
     private static string DirectionText(decimal difference)
     {

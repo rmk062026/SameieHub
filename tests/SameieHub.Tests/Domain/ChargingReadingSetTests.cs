@@ -46,6 +46,8 @@ public class ChargingReadingSetTests
             _chargers.Add(charger);
             _subMeters.Add((await _service.GetSubMeterAsync(charger.Id))!);
         }
+
+        await _service.DeclareAsync(8);
     }
 
     private static DateTime At(int daysAgo, int hour = 8) => Now.Date.AddDays(-daysAgo).AddHours(hour);
@@ -79,9 +81,9 @@ public class ChargingReadingSetTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(100)]
     [InlineData(-1)]
-    public async Task RegisterCharger_CabinetOtherThan1Or2_IsRejected(int cabinet)
+    public async Task RegisterCharger_CabinetOutsideTheAllowedNumbers_IsRejected(int cabinet)
     {
         await _service.SetUpFacilityAsync("Ladeanlegg");
         var unit = await _unitService.RegisterAsync("Fiktivdalen 1");
@@ -101,7 +103,7 @@ public class ChargingReadingSetTests
         await _service.ChangeCabinetNumberAsync(_chargers[0].Id, 2);
 
         Assert.Equal(2, (await _service.GetSubMeterAsync(_chargers[0].Id))!.CabinetNumber);
-        await Assert.ThrowsAsync<ArgumentException>(() => _service.ChangeCabinetNumberAsync(_chargers[0].Id, 3));
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.ChangeCabinetNumberAsync(_chargers[0].Id, 100));
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.ChangeCabinetNumberAsync(999, 1));
     }
 

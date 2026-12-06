@@ -24,17 +24,17 @@ public class Meter
     public const int MaxNotesLength = 500;
     public const int MaxSerialNumberLength = 50;
 
-    /// <summary>The sub meters sit in two physical fuse cabinets, numbered 1 and 2.</summary>
+    /// <summary>The sub meters sit in fuse cabinets, numbered from 1. A cabinet exists as long as a meter sits in it.</summary>
     public const int MinCabinetNumber = 1;
 
-    public const int MaxCabinetNumber = 2;
+    public const int MaxCabinetNumber = 99;
 
     public int Id { get; private set; }
 
     /// <summary>Identifies the meter outside this database. It never changes.</summary>
     public Guid PublicId { get; private set; }
 
-    /// <summary>The fuse cabinet (1 or 2) the sub meter sits in. Null for the main meter.</summary>
+    /// <summary>The fuse cabinet the sub meter sits in. Null for the main meter.</summary>
     public int? CabinetNumber { get; private set; }
 
     public int ChargingFacilityId { get; private set; }
@@ -96,7 +96,7 @@ public class Meter
         return new Meter(chargingFacilityId, MeterKind.Main, null, null, name, null, createdAt);
     }
 
-    /// <exception cref="ArgumentException">The cabinet number is not 1 or 2 (ParamName "CabinetNumber").</exception>
+    /// <exception cref="ArgumentException">The cabinet number is not from 1 to 99 (ParamName "CabinetNumber").</exception>
     public static Meter CreateSub(int chargingFacilityId, int evChargerId, string name, int cabinetNumber, DateTime createdAt)
     {
         TextRules.EnsurePositiveId(evChargerId, nameof(evChargerId));
@@ -235,13 +235,13 @@ public class Meter
         CabinetNumber = cabinetNumber;
     }
 
-    /// <exception cref="ArgumentException">The cabinet number is not 1 or 2 (ParamName "CabinetNumber").</exception>
+    /// <exception cref="ArgumentException">The cabinet number is not from 1 to 99 (ParamName "CabinetNumber").</exception>
     public static void EnsureCabinetNumber(int cabinetNumber)
     {
         if (cabinetNumber < MinCabinetNumber || cabinetNumber > MaxCabinetNumber)
         {
             throw new ArgumentException(
-                $"CabinetNumber must be {MinCabinetNumber} or {MaxCabinetNumber}.", nameof(CabinetNumber));
+                $"CabinetNumber must be between {MinCabinetNumber} and {MaxCabinetNumber}.", nameof(CabinetNumber));
         }
     }
 

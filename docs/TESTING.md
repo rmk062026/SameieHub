@@ -100,6 +100,9 @@ Testen som holder programmet fast midt i migreringen, må ta skrivelåsen i det 
 | `Domain/MeetingServiceTests` | låsing, referatversjoner, rekkefølge og oppfølging |
 | `Infrastructure/MeetingPersistenceTests` | lagring, omstart, fremmednøkler og migrering uten datatap |
 | `Web/MeetingPagesTests` | sidene |
+| `Domain/FlexibleFacilityReconciliationTests` | avstemming med 1, 4, 8 og 12 undermålere, manglende mot 0, installasjon og uttak midt i perioden, historiske perioder (M2c) |
+| `Infrastructure/FacilitySetupPersistenceTests` | migreringen `AddFacilitySetups`, overføring fra versjon 1, erklæringer i SQLite (M2c) |
+| `Web/FacilitySetupPageTests` | siden Anlegg og avstemmingsvisningen (M2c) |
 
 ## GitHub Actions
 

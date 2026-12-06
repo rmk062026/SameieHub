@@ -125,8 +125,8 @@ public class ChargingRedesignTests : ChargingUiTestBase
         var cut = await RenderIndexAsync();
 
         var tabs = cut.FindAll("nav[aria-label=Elbillading] a");
-        Assert.Equal(["Oversikt", "Ny avlesning", "Avstemming"], tabs.Select(tab => tab.TextContent.Trim()).ToList());
-        Assert.Equal(["/elbillading", "/elbillading/avlesning", "/elbillading/avstemming"], tabs.Select(tab => tab.GetAttribute("href")).ToList());
+        Assert.Equal(["Oversikt", "Ny avlesning", "Avstemming", "Anlegg"], tabs.Select(tab => tab.TextContent.Trim()).ToList());
+        Assert.Equal(["/elbillading", "/elbillading/avlesning", "/elbillading/avstemming", "/elbillading/anlegg"], tabs.Select(tab => tab.GetAttribute("href")).ToList());
         Assert.Equal("page", tabs[0].GetAttribute("aria-current"));
         Assert.Null(tabs[1].GetAttribute("aria-current"));
         var link = cut.FindByTestId("correct-reading-link");
@@ -254,11 +254,11 @@ public class ChargingRedesignTests : ChargingUiTestBase
         var cut = RenderReconciliation();
 
         Assert.Equal("page", cut.Find("nav[aria-label=Elbillading] a[href='/elbillading/avstemming']").GetAttribute("aria-current"));
-        var labels = cut.FindAll(".reconciliation-summary dt").Select(term => term.TextContent).ToList();
+        var labels = cut.FindAll(".reconciliation-summary")[1].QuerySelectorAll("dt").Select(term => term.TextContent).ToList();
         Assert.Equal(
             ["Forbruk i perioden målt av hovedmåleren", "Sum av forbruk i perioden på undermålerne", "Differanse (hovedmåler − undermålere)"],
             labels);
-        var values = cut.FindAll(".reconciliation-summary dd").Select(value => value.TextContent.Trim()).ToList();
+        var values = cut.FindAll(".reconciliation-summary")[1].QuerySelectorAll("dd").Select(value => value.TextContent.Trim()).ToList();
         Assert.Equal("100 kWh", values[0]);
         Assert.Equal("80 kWh", values[1]);
         Assert.StartsWith("+20 kWh", values[2]);
@@ -335,6 +335,6 @@ public class ChargingRedesignTests : ChargingUiTestBase
         Assert.Contains("Differansen vises ikke", explanation);
         Assert.DoesNotContain("positiv", explanation);
         Assert.DoesNotContain("negativ", explanation);
-        Assert.Contains("bare avleste", cut.Find(".reconciliation-summary").TextContent);
+        Assert.Contains("bare avleste", cut.FindAll(".reconciliation-summary")[1].TextContent);
     }
 }

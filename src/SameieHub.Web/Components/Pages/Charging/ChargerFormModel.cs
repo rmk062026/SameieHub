@@ -12,7 +12,7 @@ public class ChargerFormModel
     [Required(ErrorMessage = "Velg boenheten laderen tilhører.")]
     public int? HousingUnitId { get; set; }
 
-    [Required(ErrorMessage = "Velg sikringsskap 1 eller 2.")]
+    [Required(ErrorMessage = "Oppgi sikringsskapet som et tall fra 1 til 99.")]
     public int? CabinetNumber { get; set; }
 
     public string? ChargerNumber { get; set; }
