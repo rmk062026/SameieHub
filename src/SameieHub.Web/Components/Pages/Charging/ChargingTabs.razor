@@ -7,11 +7,12 @@
     [
         new QuickTab("overview", "Oversikt", Href: "/elbillading"),
         new QuickTab("reading", "Ny avlesning", Href: "/elbillading/avlesning"),
+        new QuickTab("rounds", "Runder", Href: "/elbillading/runder"),
         new QuickTab("reconciliation", "Avstemming", Href: "/elbillading/avstemming"),
         new QuickTab("setup", "Anlegg", Href: "/elbillading/anlegg")
     ];
 
-    /// <summary>"overview", "reading", "reconciliation" or "setup".</summary>
+    /// <summary>"overview", "reading", "rounds", "reconciliation" or "setup".</summary>
     [Parameter, EditorRequired]
     public string Selected { get; set; } = "overview";
 }

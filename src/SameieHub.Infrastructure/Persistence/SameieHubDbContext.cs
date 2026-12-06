@@ -21,6 +21,12 @@ public class SameieHubDbContext : DbContext
 
     public DbSet<FacilitySetup> FacilitySetups => Set<FacilitySetup>();
 
+    public DbSet<ReadingRound> ReadingRounds => Set<ReadingRound>();
+
+    public DbSet<ReadingRoundReading> ReadingRoundReadings => Set<ReadingRoundReading>();
+
+    public DbSet<ReadingRoundMeter> ReadingRoundMeters => Set<ReadingRoundMeter>();
+
     public DbSet<EvCharger> EvChargers => Set<EvCharger>();
 
     public DbSet<Meter> Meters => Set<Meter>();
@@ -179,6 +185,38 @@ public class SameieHubDbContext : DbContext
             .HasForeignKey(entity => entity.MeterId)
             .OnDelete(DeleteBehavior.Restrict);
         revision.HasIndex(entity => new { entity.ReadingId, entity.RevisionNumber }).IsUnique();
+
+        // A round is a record of its own. Its readings stay ordinary readings; they are tied to it by a link table, so no
+        // existing table is changed. The restricted keys mean a reading that belongs to a round can never be removed.
+        var round = modelBuilder.Entity<ReadingRound>();
+        round.HasKey(entity => entity.Id);
+        round.Ignore(entity => entity.IsDraft);
+        round.Property(entity => entity.Status).HasConversion<string>();
+        round.Property(entity => entity.ReadAt).HasConversion(UtcDateTimeConverter);
+        round.Property(entity => entity.CreatedAt).HasConversion(UtcDateTimeConverter);
+        round.Property(entity => entity.CheckedAt).HasConversion(UtcDateTimeConverter);
+        round.Property(entity => entity.CompletedAt).HasConversion(UtcDateTimeConverter);
+        round.Property(entity => entity.CancelledAt).HasConversion(UtcDateTimeConverter);
+        round.HasOne<ChargingFacility>().WithMany().HasForeignKey(entity => entity.ChargingFacilityId).OnDelete(DeleteBehavior.Restrict);
+        round.HasIndex(entity => entity.PublicId).IsUnique();
+
+        // At most one open round, and one round that is not cancelled for each time. The rules check this first; these
+        // indexes are what holds if two programs ever write at once.
+        round.HasIndex(entity => entity.ChargingFacilityId).IsUnique().HasFilter("\"Status\" = 'Draft'");
+        round.HasIndex(entity => new { entity.ChargingFacilityId, entity.ReadAt }).IsUnique().HasFilter("\"Status\" <> 'Cancelled'");
+
+        var roundReading = modelBuilder.Entity<ReadingRoundReading>();
+        roundReading.HasKey(entity => entity.Id);
+        roundReading.Property(entity => entity.LinkedAt).HasConversion(UtcDateTimeConverter);
+        roundReading.HasOne<ReadingRound>().WithMany().HasForeignKey(entity => entity.ReadingRoundId).OnDelete(DeleteBehavior.Restrict);
+        roundReading.HasOne<MeterReading>().WithMany().HasForeignKey(entity => entity.ReadingId).OnDelete(DeleteBehavior.Restrict);
+        roundReading.HasIndex(entity => entity.ReadingId).IsUnique();
+        roundReading.HasIndex(entity => entity.ReadingRoundId);
+
+        var roundMeter = modelBuilder.Entity<ReadingRoundMeter>();
+        roundMeter.HasKey(entity => new { entity.ReadingRoundId, entity.MeterId });
+        roundMeter.HasOne<ReadingRound>().WithMany().HasForeignKey(entity => entity.ReadingRoundId).OnDelete(DeleteBehavior.Restrict);
+        roundMeter.HasOne<Meter>().WithMany().HasForeignKey(entity => entity.MeterId).OnDelete(DeleteBehavior.Restrict);
 
         var replacement = modelBuilder.Entity<MeterReplacement>();
         replacement.HasKey(entity => entity.Id);

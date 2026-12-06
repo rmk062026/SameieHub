@@ -1,0 +1,208 @@
+@page "/elbillading/runder"
+@inject ReadingRoundService RoundService
+@inject ChargingService ChargingService
+@inject TimeProvider TimeProvider
+@inject NavigationManager Navigation
+@inject ILogger<ReadingRoundsPage> Logger
+
+<PageTitle>Avlesningsrunder – SameieHub</PageTitle>
+
+<PageHeader Title="Avlesningsrunder"
+            Description="En runde samler avlesningene av alle målere som skal leses av på ett tidspunkt, og viser hvilke som er ferdige og hvilke som mangler." />
+
+<ChargingTabs Selected="rounds" />
+
+@if (_isLoading)
+{
+    <div class="surface-card" role="status">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Laster rundene …
+    </div>
+}
+else if (_loadError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_loadError</p>
+        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="LoadAsync">Prøv igjen</button>
+    </div>
+}
+else if (!_hasFacility)
+{
+    <section class="surface-card empty-state">
+        <h2>Ladeanlegget er ikke satt opp</h2>
+        <p>Sett opp ladeanlegget før du lager avlesningsrunder.</p>
+        <a class="btn btn-primary" href="/elbillading">Til elbillading</a>
+    </section>
+}
+else
+{
+    @if (_summaryError != null)
+    {
+        <div class="alert alert-danger" role="alert" data-testid="create-error">@_summaryError</div>
+    }
+
+    @if (_open != null)
+    {
+        <div class="alert alert-info" role="status" data-testid="open-round">
+            Runden fra @ChargingText.Time(_open.Round.ReadAt) er et utkast: @_open.ReadCount av @_open.ExpectedCount målere er avlest.
+            <a class="alert-link" href="@ReadingRoundText.Href(_open.Round)">Fortsett runden</a>
+        </div>
+    }
+
+    <section class="surface-card" aria-labelledby="rounds-title">
+        <h2 id="rounds-title">Rundene</h2>
+        @if (_rounds.Count == 0)
+        {
+            <p class="text-muted mb-0" data-testid="no-rounds">Det er ingen avlesningsrunder ennå. Lag en under.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table data-table" data-testid="rounds-table">
+                    <caption class="visually-hidden">Avlesningsrunder, nyeste først</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Tidspunkt</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Forventet</th>
+                            <th scope="col">Avlest</th>
+                            <th scope="col">Mangler</th>
+                            <th scope="col">Kontrollert</th>
+                            <th scope="col"><span class="visually-hidden">Handling</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var round in _rounds)
+                        {
+                            <tr data-testid="round-row">
+                                <td>@ChargingText.Time(round.Round.ReadAt)</td>
+                                <td><span class="status-badge @ReadingRoundText.StatusCssClass(round.Round.Status)">@ReadingRoundText.Status(round.Round.Status)</span></td>
+                                <td>@round.ExpectedCount</td>
+                                <td>@round.ReadCount</td>
+                                <td>@(round.Round.Status == ReadingRoundStatus.Cancelled ? "–" : round.MissingCount.ToString())</td>
+                                <td>@(round.IsChecked ? "Ja" : "Nei")</td>
+                                <td>
+                                    <a class="btn btn-outline-primary btn-sm" href="@ReadingRoundText.Href(round.Round)">
+                                        @(round.Round.IsDraft ? "Fortsett" : "Åpne")<span class="visually-hidden"> runden @ChargingText.Time(round.Round.ReadAt)</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @if (_open == null)
+    {
+        <section class="surface-card form-section" aria-labelledby="new-round-title">
+            <h2 id="new-round-title">Ny runde</h2>
+            <p class="text-muted">
+                Velg tidspunktet målerne ble eller blir avlest. Alle avlesningene i runden får dette tidspunktet.
+                Avlesninger du allerede har registrert på nøyaktig dette tidspunktet, blir en del av runden.
+            </p>
+            <form @onsubmit="CreateAsync" novalidate aria-label="Ny avlesningsrunde">
+                <ReadingTimeField Id="roundReadAt" Label="Tidspunkt for avlesningen" @bind-Value="_readAtText"
+                                  @bind-AmbiguousIsDaylightTime="_readAtAmbiguous" Error="@_readAtError" />
+
+                <label for="roundNotes" class="form-label mt-3">Merknad</label>
+                <input id="roundNotes" class="form-control" autocomplete="off" @bind="_notes" @bind:event="oninput" maxlength="@ReadingRound.MaxNotesLength" />
+
+                <div class="form-actions mt-3">
+                    <button type="submit" class="btn btn-primary" disabled="@_isSaving">@(_isSaving ? "Lager …" : "Start runden")</button>
+                </div>
+            </form>
+        </section>
+    }
+}
+
+@code {
+    private IReadOnlyList<ReadingRoundOverview> _rounds = [];
+    private ReadingRoundOverview? _open;
+    private bool _hasFacility;
+    private bool _isLoading = true;
+    private bool _isSaving;
+    private string? _loadError;
+
+    private string? _readAtText;
+    private bool? _readAtAmbiguous;
+    private string? _notes;
+    private string? _readAtError;
+    private string? _summaryError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+
+        try
+        {
+            _hasFacility = await ChargingService.GetFacilityAsync() != null;
+            _rounds = _hasFacility ? await RoundService.GetRoundsAsync() : [];
+            _open = _rounds.FirstOrDefault(round => round.Round.IsDraft);
+            _readAtText ??= ChargingInput.ToInputValue(TimeProvider.GetUtcNow().UtcDateTime);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the reading rounds.");
+            _loadError = "Kunne ikke hente rundene. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _readAtError = _summaryError = null;
+
+        try
+        {
+            _readAtError = ChargingInput.TryConvertToUtc(_readAtText, _readAtAmbiguous, out var readAt);
+            if (_readAtError != null)
+            {
+                _summaryError = "Rett feilene som er markert og prøv på nytt. Ingenting er lagret.";
+
+                return;
+            }
+
+            var round = await RoundService.CreateRoundAsync(readAt, _notes);
+            Navigation.NavigateTo(ReadingRoundText.Href(round));
+        }
+        catch (ReadingRoundException exception)
+        {
+            _summaryError = ReadingRoundText.Problem(exception.Problem) + " Ingenting er lagret.";
+            await LoadAsync();
+        }
+        catch (ArgumentException exception) when (exception.ParamName == nameof(ReadingRound.Notes))
+        {
+            _summaryError = $"Merknaden kan ha maks {ReadingRound.MaxNotesLength} tegn. Ingenting er lagret.";
+        }
+        catch (ArgumentException)
+        {
+            _readAtError = "Tidspunktet kan ikke være i fremtiden eller før år 2000.";
+            _summaryError = "Rett feilene som er markert og prøv på nytt. Ingenting er lagret.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not create the reading round.");
+            _summaryError = "Kunne ikke lage runden. Ingenting er lagret. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMeterRepository, EfMeterRepository>();
         services.AddScoped<IMeterRegisterRepository, EfMeterRegisterRepository>();
         services.AddScoped<IMeterReadingRepository, EfMeterReadingRepository>();
+        services.AddScoped<IReadingRoundRepository, EfReadingRoundRepository>();
         services.AddSingleton<IDatabaseBackup>(provider => new SqliteDatabaseBackup(
             databasePath,
             provider.GetRequiredService<TimeProvider>(),
