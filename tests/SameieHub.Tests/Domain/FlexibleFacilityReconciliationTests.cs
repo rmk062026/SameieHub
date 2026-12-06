@@ -46,7 +46,9 @@ public class FlexibleFacilityReconciliationTests
 
     [Theory]
     [InlineData(1)]
+    [InlineData(2)]
     [InlineData(4)]
+    [InlineData(5)]
     [InlineData(8)]
     [InlineData(12)]
     public void AFacilityWithAnyNumberOfSubMeters_IsCompleteWhenTheyAreAllRead(int count)
@@ -65,7 +67,9 @@ public class FlexibleFacilityReconciliationTests
 
     [Theory]
     [InlineData(1)]
+    [InlineData(2)]
     [InlineData(4)]
+    [InlineData(5)]
     [InlineData(8)]
     [InlineData(12)]
     public void OneSubMeterThatIsNotRead_MakesThePeriodIncompleteAndIsNotCountedAsZero(int count)

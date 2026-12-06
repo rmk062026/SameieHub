@@ -556,7 +556,8 @@ Kjent og gjenstående:
 
 - M2b-begrensningen om annullering av koblinger til eksterne målere berører ikke M2c: avstemmingen leser ikke koblinger.
 - Tilbakedaterte erklæringer er tillatt (ikke i fremtiden). Et kort avvik på under 24 timer ved en endring tolereres.
-- Fysisk kontroll er en påstand fra bruker; programmet kan ikke etterprøve den.
+- Fysisk kontroll er en påstand fra bruker; programmet kan ikke etterprøve den. **Besluttet av eieren 6. desember 2026:** en avstemming kan være fullstendig uten fysisk kontroll, men det vises som eget merke og egen melding, atskilt fra fysisk verifisering. Økonomisk godkjenning (M4) skal kreve fysisk kontroll av forventet antall undermålere.
+- Samtidige erklæringer: SQLite skriver én om gangen, hver får egen `Id`, og gjeldende erklæring er den med seneste «gjelder fra» og, ved lik tid, høyeste `Id` (den som ble lagret sist). Historikken sorteres etter samme regel. Testet med samtidige registreringer.
 - En database som er oppgradert, kan ikke brukes av en eldre programversjon.
 
 ### M2b-status

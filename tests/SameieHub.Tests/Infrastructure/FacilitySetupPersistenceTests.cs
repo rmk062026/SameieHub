@@ -207,4 +207,74 @@ public class FacilitySetupPersistenceTests
         Assert.Equal(2, result.ExpectedSubMeterCount);
         Assert.Equal(60m, result.Difference);
     }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(8)]
+    public async Task N1_AFacilityWithTheStatedNumberOfMeters_ReconcilesCompletelyInSqlite(int meters)
+    {
+        await using var database = await SqliteTestDatabase.CreateAsync();
+        var setup = await ChargingSetup.CreateAsync(database, chargerCount: meters, statedCount: meters);
+        await database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = ChargingSetup.At(20), Kwh = 100m });
+        await database.Charging.RegisterReadingAsync(setup.MainMeter.Id, new MeterReadingDetails { ReadAt = ChargingSetup.At(10), Kwh = 1000m });
+        foreach (var meter in setup.SubMeters)
+        {
+            await database.Charging.RegisterReadingAsync(meter.Id, new MeterReadingDetails { ReadAt = ChargingSetup.At(20), Kwh = 10m });
+            await database.Charging.RegisterReadingAsync(meter.Id, new MeterReadingDetails { ReadAt = ChargingSetup.At(10), Kwh = 30m });
+        }
+
+        var result = await database.Charging.ReconcileAsync(ChargingSetup.At(20), ChargingSetup.At(10));
+
+        Assert.True(result.IsComplete);
+        Assert.Equal((meters, meters, 0), (result.ExpectedSubMeterCount, result.ReadSubMeterCount, result.MissingSubMeterCount));
+        Assert.Equal(900m - 20m * meters, result.Difference);
+        Assert.False(result.IsCountPhysicallyVerified);
+    }
+
+    // Two registrations at the same time
+
+    [Fact]
+    public async Task ManyStatementsRegisteredAtTheSameTime_AreAllStoredWithDistinctIds_AndOneAlwaysHolds()
+    {
+        await using var database = await SqliteTestDatabase.CreateAsync();
+        await ChargingSetup.CreateAsync(database, chargerCount: 1, statedCount: 1);
+        var sameTime = ChargingSetup.At(2);
+
+        await Task.WhenAll(Enumerable.Range(2, 8).Select(count =>
+            database.Charging.RegisterFacilitySetupAsync(sameTime, count, null, $"Samtidig {count}")));
+
+        var all = await database.Charging.GetFacilitySetupsAsync();
+        Assert.Equal(9, all.Count);
+        Assert.Equal(all.Count, all.Select(setup => setup.Id).Distinct().Count());
+        var overview = await database.Charging.GetFacilityOverviewAsync();
+        var expected = all.Where(setup => setup.ValidFrom == sameTime).MaxBy(setup => setup.Id)!;
+        Assert.Equal(expected.Id, overview.CurrentSetup!.Id);
+        Assert.Equal(expected.Id, FacilitySetupHistory.EffectiveAt(all, ChargingSetup.At(1))!.Id);
+        Assert.Single(overview.History, row => row.IsCurrent);
+        Assert.Equal(7, overview.History.Count(row => row.IsSuperseded));
+        Assert.Equal(
+            all.Where(setup => setup.ValidFrom == sameTime).Select(setup => setup.Id).OrderByDescending(id => id),
+            overview.History.Where(row => row.Setup.ValidFrom == sameTime).Select(row => row.Setup.Id));
+    }
+
+    [Fact]
+    public async Task StatementsAtDifferentTimesRegisteredAtTheSameTime_KeepTheOrderOfTheirValidityTimes()
+    {
+        await using var database = await SqliteTestDatabase.CreateAsync();
+        await ChargingSetup.CreateAsync(database, chargerCount: 1, statedCount: 1);
+
+        await Task.WhenAll(
+            database.Charging.RegisterFacilitySetupAsync(ChargingSetup.At(3), 2, null, "Eldre"),
+            database.Charging.RegisterFacilitySetupAsync(ChargingSetup.At(1), 4, null, "Nyere"),
+            database.Charging.RegisterFacilitySetupAsync(ChargingSetup.At(2), 3, null, "Midt i mellom"));
+
+        var all = await database.Charging.GetFacilitySetupsAsync();
+        Assert.Equal(2, FacilitySetupHistory.EffectiveAt(all, ChargingSetup.At(3))!.SubMeterCount);
+        Assert.Equal(3, FacilitySetupHistory.EffectiveAt(all, ChargingSetup.At(2))!.SubMeterCount);
+        Assert.Equal(4, FacilitySetupHistory.EffectiveAt(all, ChargingSetup.At(1))!.SubMeterCount);
+        var overview = await database.Charging.GetFacilityOverviewAsync();
+        Assert.Equal([4, 3, 2, 1], overview.History.Select(row => row.Setup.SubMeterCount));
+        Assert.Equal(4, overview.CurrentSetup!.SubMeterCount);
+    }
 }

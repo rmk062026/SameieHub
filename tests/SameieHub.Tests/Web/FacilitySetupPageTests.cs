@@ -147,12 +147,101 @@ public class FacilitySetupPageTests : ChargingUiTestBase
         }
 
         var reconciliation = await Charging.ReconcileAsync(start, end);
-        var cut = Render<ReconciliationView>(parameters => parameters.Add(view => view.Reconciliation, reconciliation));
+        var cut = Render<ReconciliationView>(parameters => parameters.Add(view => view.Reconciliation, reconciliation).Add(view => view.ShowDetails, true));
 
         Assert.Contains("Ufullstendig", cut.Markup);
         Assert.Equal("Ikke beregnet", cut.FindByTestId("difference").TextContent);
         Assert.Contains("3", cut.FindByTestId("expected-count").TextContent);
         Assert.Contains("2", cut.FindByTestId("read-count").TextContent);
         Assert.Contains("1", cut.FindByTestId("missing-count").TextContent);
+    }
+
+    private static readonly DateTime PeriodStart = new(2026, 10, 20, 8, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime PeriodEnd = new(2026, 11, 10, 8, 0, 0, DateTimeKind.Utc);
+
+    private async Task ReadAsync(int index, decimal? start, decimal? end)
+    {
+        var meter = await SubMeterAsync(index);
+        if (start != null)
+        {
+            await Charging.RegisterReadingAsync(meter.Id, new MeterReadingDetails { ReadAt = PeriodStart, Kwh = start.Value });
+        }
+
+        if (end != null)
+        {
+            await Charging.RegisterReadingAsync(meter.Id, new MeterReadingDetails { ReadAt = PeriodEnd, Kwh = end.Value });
+        }
+    }
+
+    private async Task<IRenderedComponent<ReconciliationView>> RenderReconciliationAsync()
+    {
+        var reconciliation = await Charging.ReconcileAsync(PeriodStart, PeriodEnd);
+
+        return Render<ReconciliationView>(parameters => parameters.Add(view => view.Reconciliation, reconciliation).Add(view => view.ShowDetails, true));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(8)]
+    public async Task N10_TheCountsInTheViewAddUp_WhenOneMeterIsNotRead(int meters)
+    {
+        await SeedFacilityAsync(meters, meters);
+        await Charging.RegisterReadingAsync(MainMeter.Id, new MeterReadingDetails { ReadAt = PeriodStart, Kwh = 100m });
+        await Charging.RegisterReadingAsync(MainMeter.Id, new MeterReadingDetails { ReadAt = PeriodEnd, Kwh = 200m });
+        for (var index = 0; index < meters; index++)
+        {
+            await ReadAsync(index, 10m, index == 0 ? null : 20m);
+        }
+
+        var cut = await RenderReconciliationAsync();
+
+        Assert.Contains(meters.ToString(), cut.FindByTestId("expected-count").TextContent);
+        Assert.Contains((meters - 1).ToString(), cut.FindByTestId("read-count").TextContent);
+        Assert.Contains("1", cut.FindByTestId("missing-count").TextContent);
+        Assert.Equal("Ikke beregnet", cut.FindByTestId("difference").TextContent);
+    }
+
+    [Fact]
+    public async Task ACountThatWasNotCheckedAtTheFacility_IsMarkedInTheBadgeAndAnAlert_AndACheckedOneIsNot()
+    {
+        await SeedFacilityAsync(chargerCount: 2, statedCount: 2);
+        await Charging.RegisterReadingAsync(MainMeter.Id, new MeterReadingDetails { ReadAt = PeriodStart, Kwh = 100m });
+        await Charging.RegisterReadingAsync(MainMeter.Id, new MeterReadingDetails { ReadAt = PeriodEnd, Kwh = 200m });
+        await ReadAsync(0, 10m, 20m);
+        await ReadAsync(1, 10m, 20m);
+
+        var unchecked_ = await RenderReconciliationAsync();
+
+        Assert.Contains("Fullstendig", unchecked_.Markup);
+        Assert.Equal("Antall ikke kontrollert ved anlegget", unchecked_.FindByTestId("verification-badge").TextContent);
+        Assert.Contains("ikke kontrollert ved anlegget", unchecked_.FindByTestId("not-physically-verified").TextContent);
+        Assert.Contains("ikke kontrollert ved anlegget", unchecked_.FindByTestId("stated-count").TextContent);
+
+        await Charging.RegisterFacilitySetupAsync(PeriodStart.AddDays(-1), 2, Checked, "Talt opp");
+        var verified = await RenderReconciliationAsync();
+
+        Assert.Equal("Antall kontrollert ved anlegget", verified.FindByTestId("verification-badge").TextContent);
+        Assert.False(verified.HasTestId("not-physically-verified"));
+    }
+
+    [Fact]
+    public async Task ZeroKwhOnAReadMeter_IsShownAsZero_AndAMeterThatIsNotReadIsShownAsMissing()
+    {
+        await SeedFacilityAsync(chargerCount: 3, statedCount: 3);
+        await Charging.RegisterReadingAsync(MainMeter.Id, new MeterReadingDetails { ReadAt = PeriodStart, Kwh = 100m });
+        await Charging.RegisterReadingAsync(MainMeter.Id, new MeterReadingDetails { ReadAt = PeriodEnd, Kwh = 200m });
+        await ReadAsync(0, 10m, 20m);
+        await ReadAsync(1, 10m, 10m);
+        await ReadAsync(2, 10m, null);
+
+        var cut = await RenderReconciliationAsync();
+
+        var rows = cut.FindAll("tbody tr").Select(row => row.QuerySelectorAll("td")).ToList();
+        var consumptions = rows.Select(cells => cells[^2].TextContent.Trim()).ToList();
+        Assert.Contains("0 kWh", consumptions);
+        Assert.Contains("Mangler", consumptions);
+        Assert.Equal(1, consumptions.Count(text => text == "Mangler"));
+        Assert.Equal("Ikke beregnet", cut.FindByTestId("difference").TextContent);
     }
 }

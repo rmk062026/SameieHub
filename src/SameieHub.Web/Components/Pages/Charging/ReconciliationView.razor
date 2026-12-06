@@ -12,6 +12,17 @@
         {
             <span class="status-badge status-new">Tilnærmet</span>
         }
+        @if (Reconciliation.HasDeclaration)
+        {
+            @if (Reconciliation.IsCountPhysicallyVerified)
+            {
+                <span class="status-badge status-decided" data-testid="verification-badge">Antall kontrollert ved anlegget</span>
+            }
+            else
+            {
+                <span class="status-badge status-new" data-testid="verification-badge">Antall ikke kontrollert ved anlegget</span>
+            }
+        }
         <span class="reconciliation-period">Periode: @ChargingText.Period(Reconciliation.From, Reconciliation.To)</span>
     </div>
 
