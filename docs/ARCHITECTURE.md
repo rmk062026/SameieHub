@@ -1135,7 +1135,7 @@ stateDiagram-v2
 ```mermaid
 erDiagram
     ReadingRounds ||--o{ ReadingRoundReadings : "knytter"
-    MeterReadings ||--o| ReadingRoundReadings : "høyst én runde"
+    MeterReadings ||--o{ ReadingRoundReadings : "høyst én aktiv runde"
     ReadingRounds ||--o{ ReadingRoundMeters : "forventet ved avslutning"
     Meters ||--o{ ReadingRoundMeters : ""
     Meters ||--o{ MeterReadings : ""
@@ -1148,8 +1148,9 @@ erDiagram
 | Forventede målere beregnes for utkast og lagres ved avslutning | lagre ved opprettelse | et utkast må følge et målerbytte som skjer mens det er åpent, mens en avsluttet runde ikke skal endres av byttet |
 | Planlegg i transaksjonen (som M2b) | les først, lagre etterpå | alle regler leser det som er lagret i samme transaksjon som lagrer resultatet. Eget `IReadingRoundRepository` med to metoder, ingen ny tjeneste mot databasen |
 | `Revision` på runden, sendt med fullfør, kontroller og avbryt | låse runden, eller la siste skriver vinne | to faner kan ikke avgjøre ut fra ulike tilstander. Registrering av en måler trenger ikke nummeret, for to ulike målere kan registreres samtidig og samme måler avvises |
-| Avbrutt runde sletter avlesningene logisk | beholde dem som vanlige avlesninger | ellers ville tall fra en avbrutt runde stå i avstemmingen. Revisjonen har begrunnelsen |
+| Avbrutt runde sletter bare avlesningene runden selv registrerte (`CreatedByRound`), logisk og med begrunnelse | slette alle tilknyttede, eller beholde alle | tall fra en avbrutt runde skal ikke stå i avstemmingen, men en avlesning som fantes fra før (`LinkedLater`) er ikke rundens, og skal aldri forsvinne fordi noen åpnet og avbrøt en runde. Den frigjøres (`ReleasedAt`) og er en vanlig avlesning igjen |
 | Tidspunktet til en avlesning i en runde er låst | tillate å flytte den | alle avlesninger i en runde har samme tidspunkt, slik Ladeavlesning forutsetter |
-| Eksisterende avlesninger knyttes når en runde åpnes eller på forespørsel | knytte alle automatisk i migreringen | en gjetning på hvilke avlesninger som hører sammen kan være feil, og ingenting skal skrives i migreringen |
+| Eksisterende avlesninger knyttes bare på forespørsel («Knytt til runden»), én og én | knytte automatisk når runden åpnes eller i migreringen | en gjetning på hvilke avlesninger som hører sammen kan være feil. En runde som åpnes skal ikke endre noe som allerede finnes. Rundesiden tilbyr avlesningene på nøyaktig rundens tidspunkt, og merker dem «knyttet i etterkant» |
+| Koblingen har opprinnelse og frigjøringstidspunkt; unik indeks bare for aktive koblinger (`"ReleasedAt" IS NULL`) | slette koblingen ved avbrudd | historikken om at avlesningen var knyttet bevares, og avlesningen kan knyttes til en ny runde |
 
-Reglene ligger i `Domain/ReadingRoundRules.cs` (ingen lagring), tilstanden i `Domain/ReadingRound.cs`, og `Domain/ReadingRoundService.cs` kaller dem. `Infrastructure/Persistence/EfReadingRoundRepository.cs` leser registeret, kaller planen og lagrer alt i én transaksjon. Endringer av en avlesning som hører til en runde (`EfMeterReadingRepository.SaveChangeAsync`) øker i samme transaksjon rundens `Revision`, fjerner kontrollen i et utkast, og avviser flytting av tidspunktet og gjenoppretting i en avbrutt runde. Databasen har egne sperrer: ett utkast om gangen, ett tidspunkt per runde som ikke er avbrutt, én runde per avlesning, og restriktive fremmednøkler.
+Reglene ligger i `Domain/ReadingRoundRules.cs` (ingen lagring), tilstanden i `Domain/ReadingRound.cs`, og `Domain/ReadingRoundService.cs` kaller dem. `Infrastructure/Persistence/EfReadingRoundRepository.cs` leser registeret, kaller planen og lagrer alt i én transaksjon. Endringer av en avlesning som hører til en runde (`EfMeterReadingRepository.SaveChangeAsync`) øker i samme transaksjon rundens `Revision`, fjerner kontrollen i et utkast, og avviser flytting av tidspunktet og gjenoppretting i en avbrutt runde. Databasen har egne sperrer: ett utkast om gangen, ett tidspunkt per runde som ikke er avbrutt, én aktiv runde per avlesning, og restriktive fremmednøkler. Migreringen `AddReadingRoundLinkOrigin` legger til `Origin` og `ReleasedAt` (eksisterende koblinger blir `LinkedLater`, som er det trygge valget) og bygger om den unike indeksen.
