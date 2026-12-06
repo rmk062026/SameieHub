@@ -23,7 +23,8 @@ public abstract class UiTestBase : BunitContext
         Services.AddSingleton<TaskItemService>();
         Services.AddSingleton<IMeetingRepository>(MeetingRepository);
         Services.AddSingleton<MeetingService>();
-        Services.AddSingleton<IChargingFacilityRepository>(new FakeChargingFacilityRepository(Meters));
+        FacilityRepository = new FakeChargingFacilityRepository(Meters);
+        Services.AddSingleton<IChargingFacilityRepository>(FacilityRepository);
         Services.AddSingleton<IEvChargerRepository>(ChargerRepository);
         Services.AddSingleton<IMeterRepository>(Meters);
         Services.AddSingleton<IMeterReadingRepository>(Readings);
@@ -31,6 +32,8 @@ public abstract class UiTestBase : BunitContext
         MeterRegisterRepository = new FakeMeterRegisterRepository(Meters, Readings);
         Services.AddSingleton<IMeterRegisterRepository>(MeterRegisterRepository);
         Services.AddSingleton<MeterRegisterService>();
+        Services.AddSingleton<IReadingRoundRepository>(new FakeReadingRoundRepository(Meters, Readings, FacilityRepository));
+        Services.AddSingleton<ReadingRoundService>();
         Services.AddSingleton<SameieHub.Infrastructure.Restore.IDatabaseRestore>(new FakeDatabaseRestore());
         UseShutdown(canShutDown: false);
     }
@@ -50,6 +53,8 @@ public abstract class UiTestBase : BunitContext
 
     protected FakeMeterRepository Meters { get; } = new();
 
+    protected FakeChargingFacilityRepository FacilityRepository { get; }
+
     protected FakeMeterReadingRepository Readings { get; } = new();
 
     protected FakeEvChargerRepository ChargerRepository => _chargerRepository ??= new FakeEvChargerRepository(Meters);
@@ -59,6 +64,8 @@ public abstract class UiTestBase : BunitContext
     protected ChargingService Charging => Services.GetRequiredService<ChargingService>();
 
     protected FakeMeterRegisterRepository MeterRegisterRepository { get; }
+
+    protected ReadingRoundService Rounds => Services.GetRequiredService<ReadingRoundService>();
 
     protected MeterRegisterService MeterRegister => Services.GetRequiredService<MeterRegisterService>();
 

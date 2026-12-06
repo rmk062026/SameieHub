@@ -668,6 +668,112 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                     b.ToTable("MeterReplacements");
                 });
 
+            modelBuilder.Entity("SameieHub.Domain.ReadingRound", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ChargingFacilityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ReadAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChargingFacilityId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Draft'");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.HasIndex("ChargingFacilityId", "ReadAt")
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'Cancelled'");
+
+                    b.ToTable("ReadingRounds");
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.ReadingRoundMeter", b =>
+                {
+                    b.Property<int>("ReadingRoundId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MeterId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ReadingRoundId", "MeterId");
+
+                    b.HasIndex("MeterId");
+
+                    b.ToTable("ReadingRoundMeters");
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.ReadingRoundReading", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("LinkedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("LinkedLater");
+
+                    b.Property<int>("ReadingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ReadingRoundId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ReleasedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReadingId")
+                        .IsUnique()
+                        .HasFilter("\"ReleasedAt\" IS NULL");
+
+                    b.HasIndex("ReadingRoundId");
+
+                    b.ToTable("ReadingRoundReadings");
+                });
+
             modelBuilder.Entity("SameieHub.Domain.TaskItem", b =>
                 {
                     b.Property<int>("Id")
@@ -889,6 +995,45 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("StartReadingId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.ReadingRound", b =>
+                {
+                    b.HasOne("SameieHub.Domain.ChargingFacility", null)
+                        .WithMany()
+                        .HasForeignKey("ChargingFacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.ReadingRoundMeter", b =>
+                {
+                    b.HasOne("SameieHub.Domain.Meter", null)
+                        .WithMany()
+                        .HasForeignKey("MeterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SameieHub.Domain.ReadingRound", null)
+                        .WithMany()
+                        .HasForeignKey("ReadingRoundId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.ReadingRoundReading", b =>
+                {
+                    b.HasOne("SameieHub.Domain.MeterReading", null)
+                        .WithMany()
+                        .HasForeignKey("ReadingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SameieHub.Domain.ReadingRound", null)
+                        .WithMany()
+                        .HasForeignKey("ReadingRoundId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SameieHub.Domain.TaskItem", b =>

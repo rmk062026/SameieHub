@@ -1,6 +1,6 @@
 # SameieHub 2.0 – utviklingsplan
 
-**Status 6. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er ferdig og flettet til `main`**; se [M2b-status](#m2b-status). **M2c er implementert og venter på gjennomgang**; se [M2c-status](#m2c-status). M2d og M3–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
+**Status 6. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er ferdig og flettet til `main`**; se [M2b-status](#m2b-status). **M2c er ferdig og flettet til `main`**; se [M2c-status](#m2c-status). **M2d (avlesningsrunder) er implementert og venter på gjennomgang**; se [M2d-status](#m2d-status). M3–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
 
 SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
 
@@ -487,7 +487,7 @@ M7 deles i egne godkjenninger for a–d, og ingen tjeneste opprettes før a er g
 
 ### M2 – krav
 
-Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2a, M2b og M2c er implementert (se [M2a-status](#m2a-status), [M2b-status](#m2b-status) og [M2c-status](#m2c-status)). M2d er **ikke** påbegynt og krever egen godkjenning.
+Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2a, M2b, M2c og M2d er implementert (se [M2a-status](#m2a-status), [M2b-status](#m2b-status), [M2c-status](#m2c-status) og [M2d-status](#m2d-status)).
 
 **Målere og historikk** (I4 og I8, prinsipielt godkjent):
 
@@ -536,9 +536,39 @@ Kjent og gjenstående:
 - Drepes programmet mens en migrering kjører, blir EF Cores migreringslås liggende. Det ble ikke rettet i M2a, men i en egen pull request etterpå: se [ARCHITECTURE.md](ARCHITECTURE.md#oppstart-etter-en-avbrutt-migrering).
 - Målerbytte kom i M2b. Antall undermålere og avlesningsrunder hører til M2c og M2d.
 
+### M2d-status
+
+Status 6. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.** Modellen følger Ladeavlesning (tilstandene Draft, Completed og Cancelled, avlesningsdato, én avlesning per måler og runde); se [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). Ingen JSON-import, ingen synkronisering og ingen endringer i Ladeavlesning.
+
+| Del | Resultat |
+|---|---|
+| Runde | `ReadingRound`: `PublicId`, tidspunkt (med sekunder), tilstand, merknad, `Revision`, kontrollert, fullført, avbrutt og begrunnelse. Siden `/elbillading/runder` lister dem; `/elbillading/runder/{PublicId}` åpner én |
+| Tilstander | `Draft` → `Completed` eller `Cancelled`; ingen andre og ingen vei tilbake. En kontroll er et tidspunkt på utkastet, ikke en egen tilstand |
+| Forventede målere | målerne i drift på rundens tidspunkt (fysiske målere, M2b), hovedmåleren først, deretter undermålerne etter skap. Ved et målerbytte på nøyaktig rundens tidspunkt forventes både den gamle og den nye. Når runden avsluttes, lagres listen (`ReadingRoundMeters`), så en senere bytte ikke endrer en gammel runde |
+| Avlesninger | vanlige `MeterReading`-rader med egen `Id`, `PublicId` og historikk. Koblingen er en egen tabell (`ReadingRoundReadings`, unik på avlesningen), så ingen eksisterende tabell er endret. Alle avlesninger i runden har rundens tidspunkt |
+| Eksisterende avlesninger | verken migreringen eller opprettelse av en runde knytter noe. Avlesninger som allerede finnes på nøyaktig rundens tidspunkt for forventede målere tilbys på rundesiden og knyttes bare når brukeren trykker «Knytt til runden». De får opprinnelsen `LinkedLater`, og vises som «knyttet i etterkant». Verdi, `Id` og `PublicId` endres ikke |
+| Fullføring | krever at alle forventede målere er avlest, at ingen avlesning er for en måler som ikke skulle leses, at antallet undermålere stemmer med oppgitt antall på tidspunktet (M2c; ingen erklæring gir ikke stopp, men vises), og at verdiene er markert som kontrollert. Enhver endring av en avlesning i utkastet fjerner kontrollen |
+| 0 og manglende | 0 kWh er en avlesning. En tom rute er ikke avlest, vises som «Mangler» og lagres aldri. Ingenting estimeres |
+| Avbrutt | bare fra utkast, med begrunnelse. Avlesninger runden selv registrerte (`CreatedByRound`) slettes logisk med en revisjon som har begrunnelsen og tas dermed ut av alle beregninger; ingenting fjernes. Avlesninger som ble knyttet i etterkant (`LinkedLater`) endres ikke: koblingen frigjøres (`ReleasedAt`), og de er vanlige avlesninger igjen som kan knyttes til en ny runde. Et gjentatt avbrudd avvises og endrer ingenting. Tidspunktet kan brukes på nytt |
+| Etter fullføring | en avlesning rettes eller slettes med begrunnelse som før (M2a). Runden forblir fullført, `Revision` øker, og runden viser antall endringer etter fullføring, rettet-merking og «slettet etter at runden var avsluttet». Tidspunktet til en avlesning i en runde kan ikke endres |
+| Samtidighet | hver endring planlegges inne i databasetransaksjonen fra det som er lagret. Fullfør, kontroller og avbryt sender med nummeret brukeren så (`Revision`) og avvises som «endret i mellomtiden» hvis det er foreldet. Registrering av en måler som allerede er avlest, avvises. Databasen har i tillegg unik indeks for ett utkast om gangen, ett tidspunkt per runde som ikke er avbrutt, og én aktiv runde per avlesning |
+| Migrering | `AddReadingRounds`: tre nye tabeller og indekser, ingen eksisterende tabell endres, ingen rad skrives. `AddReadingRoundLinkOrigin`: kolonnene `Origin` og `ReleasedAt` på koblingstabellen |
+| Tester | rundereglene (domene), SQLite (migrering, samtidighet, korreksjoner, databasens egne regler) og sidene; 2, 5 og 8 undermålere |
+
+Beslutninger med alternativer står i [ARCHITECTURE.md](ARCHITECTURE.md#m2d-avlesningsrunder).
+
+Kjent og gjenstående:
+
+- **Ny avlesning (eierens beslutning, kontroll før merge av PR 12):** nye ordinære avlesninger skal på sikt gå gjennom avlesningsrunder, men separate historiske og administrative enkeltavlesninger skal fortsatt støttes. Siden «Ny avlesning» (`/elbillading/avlesning`) er ikke omlagt i M2d; den registrerer fortsatt et sett uten runde. Slike avlesninger kan knyttes til en runde på samme tidspunkt, bare på forespørsel. Omleggingen er et senere, avgrenset arbeid: sette avlesningene i en runde som standard, beholde en tydelig vei for enkeltavlesninger, og avklare hva som skjer med dem som allerede finnes. Den skal planlegges og godkjennes for seg.
+- Eldre avlesninger (fra før M2d) er ikke samlet i runder automatisk. Det er bevisst: tidspunktene kan avvike litt, og noe skal ikke gjettes.
+- «Kontrollert» er en bekreftelse fra bruker, ikke en kontroll programmet kan gjøre. Fysisk kontroll av antall undermålere kreves fortsatt først i M4.
+- Importen fra Ladeavlesning (M5) og synkroniseringen (M7) skal bruke de samme rundene, men er ikke laget. `readingDate` uten klokkeslett, utkast fra appen og den historiske startrunden håndteres i M5.
+- Korreksjon av en avlesning i en runde skjer fortsatt fra målerens side, ikke fra rundesiden.
+- Testen `DatabaseStartTests.ADevelopmentStart_UpgradesOnlyItsOwnDatabaseWhenTheOrdinaryOneIsFromVersion1` feilet én gang på GitHub (SQLite «disk I/O error») uten at koden var endret; ikke avklart om det er en ustabil test.
+
 ### M2c-status
 
-Status 6. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.** Eieren godkjente tre valg før implementasjonen: skapnummer som heltall uten fast antall skap, overføring fra versjon 1 bare når åtte er registrert, og at en avstemming kan være fullstendig med et oppgitt, men ikke fysisk kontrollert antall (tydelig merket).
+Status 6. desember 2026: **ferdig, godkjent og flettet til `main`** (pull request 11). Eieren godkjente tre valg før implementasjonen: skapnummer som heltall uten fast antall skap, overføring fra versjon 1 bare når åtte er registrert, og at en avstemming kan være fullstendig med et oppgitt, men ikke fysisk kontrollert antall (tydelig merket).
 
 | Del | Resultat |
 |---|---|

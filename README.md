@@ -159,7 +159,7 @@ En ferdig versjon (versjonsnummer uten tillegg, for eksempel `2.0.0`) bruker den
 | **Styresaker** | Status, prioritet, møtedato, vedtak med vedtaksdato, søk og filtre, kobling til boenhet og oppgaver |
 | **Møter** | Styremøter og årsmøter med agenda, deltakere, referat, forslag og vedtak, godkjenning og låsing, bevarte referatversjoner og oppfølgingsoppgaver |
 | **Oppgaver** | Generelle oppgaver og vedlikehold med frist, ansvarlig, prioritet og status, søk og filtre |
-| **Elbillading** | Ladeanlegg med hovedmåler, ladere med undermålere fordelt på sikringsskap, oppgitt antall undermålere med historikk, manuelle avlesninger, korrigering og sletting med bevart endringshistorikk, målerbytte og avstemming |
+| **Elbillading** | Ladeanlegg med hovedmåler, ladere med undermålere fordelt på sikringsskap, oppgitt antall undermålere med historikk, manuelle avlesninger, korrigering og sletting med bevart endringshistorikk, målerbytte, avlesningsrunder og avstemming |
 | **Sikkerhetskopi** | Lage, kontrollere og gjenopprette en kopi av hele databasen |
 
 ## Kort brukerveiledning
@@ -202,6 +202,7 @@ Planlagte møter kan avlyses. Bare planlagte og avlyste møter som aldri har væ
 3. Under **Ny avlesning** skriver du inn målerstandene slik målerne viser dem. Den første avlesningen blir startverdien.
 4. **Avstemming** sammenligner forbruket på hovedmåleren med summen av undermålerne. Feilregistrerte avlesninger rettes fra målerens historikk.
 5. Er en måler skiftet ut, velger du **Bytt måler** på måleren. Den gamle beholder avlesningene sine, og forbruket regnes for hver måler for seg.
+6. Under **Runder** samler du avlesningene av alle målere på ett tidspunkt. Du ser hvilke målere som er avlest og hvilke som mangler, kan lagre utkastet og fortsette senere, og fullfører runden når alt er avlest og kontrollert. En tom rute er «ikke avlest», aldri 0.
 
 SameieHub beregner ikke strømregning og henter ikke data fra laderne.
 
@@ -279,7 +280,7 @@ Bare testene for møtestatusreglene:
 dotnet test SameieHub.slnx --filter "FullyQualifiedName~MeetingStatusRules"
 ```
 
-Testene bruker midlertidige databaser og fiktive data. Per 6. desember 2026 er det 2266 automatiske tester.
+Testene bruker midlertidige databaser og fiktive data. Per 6. desember 2026 er det 2374 automatiske tester.
 
 [GitHub Actions](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) kjører på pull requests og ved push til `main`:
 

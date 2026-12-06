@@ -270,12 +270,14 @@ public class EfMeterReadingRepository : IMeterReadingRepository
             await EnsureStillFitsAsync(context, reading);
         }
 
+        await NoteChangeInRoundAsync(context, reading, revision);
+
         context.MeterReadings.Update(reading);
         context.MeterReadingRevisions.Add(revision);
 
         try
         {
-            // The reading and the revision are stored together, or neither is.
+            // The reading, the revision and the number of its round are stored together, or none of them is.
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
         }
@@ -286,6 +288,40 @@ public class EfMeterReadingRepository : IMeterReadingRepository
         catch (DbUpdateException exception) when (SqliteConstraintErrors.IsUniqueViolation(exception, DuplicateTimeIndex))
         {
             throw DuplicateTimeException(exception);
+        }
+    }
+
+    /// <summary>
+    /// A reading in a reading round keeps the time of the round, and a cancelled round stays cancelled. Every change of such a
+    /// reading moves the number of the round on, so a screen showing the round from before it is refused, and in a draft it
+    /// takes the confirmation that the values were checked away.
+    /// </summary>
+    private static async Task NoteChangeInRoundAsync(SameieHubDbContext context, MeterReading reading, MeterReadingRevision revision)
+    {
+        var round = await context.ReadingRounds.FirstOrDefaultAsync(
+            existing => context.ReadingRoundReadings.Any(link => link.ReadingId == reading.Id && link.ReleasedAt == null && link.ReadingRoundId == existing.Id));
+        if (round == null)
+        {
+            return;
+        }
+
+        if (round.Status == ReadingRoundStatus.Cancelled && revision.ChangeKind == MeterReadingChangeKind.Restored)
+        {
+            throw new ReadingRoundException(ReadingRoundProblem.RoundCancelled);
+        }
+
+        if (revision.ChangeKind == MeterReadingChangeKind.Corrected && reading.ReadAt != round.ReadAt)
+        {
+            throw new ArgumentException("A reading in a reading round has the time of the round.", nameof(MeterReadingDetails.ReadAt));
+        }
+
+        if (round.IsDraft)
+        {
+            round.ReadingsChanged();
+        }
+        else
+        {
+            round.CorrectedAfterwards();
         }
     }
 

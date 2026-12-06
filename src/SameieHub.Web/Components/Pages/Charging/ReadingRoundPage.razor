@@ -1,0 +1,464 @@
+@page "/elbillading/runder/{PublicId:guid}"
+@inject ReadingRoundService RoundService
+@inject ILogger<ReadingRoundPage> Logger
+
+<PageTitle>Avlesningsrunde – SameieHub</PageTitle>
+
+<PageHeader Title="@Title" Description="@Description" BackHref="/elbillading/runder" BackText="Alle runder" />
+
+<ChargingTabs Selected="rounds" />
+
+@if (_isLoading)
+{
+    <div class="surface-card" role="status">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Laster runden …
+    </div>
+}
+else if (_loadError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_loadError</p>
+        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="LoadAsync">Prøv igjen</button>
+    </div>
+}
+else if (_overview == null)
+{
+    <section class="surface-card empty-state">
+        <h2>Fant ikke runden</h2>
+        <p>Runden finnes ikke. Gå tilbake til oversikten over rundene.</p>
+        <a class="btn btn-primary" href="/elbillading/runder">Til rundene</a>
+    </section>
+}
+else
+{
+    var round = _overview.Round;
+
+    @if (_notice != null)
+    {
+        <div class="alert alert-success" role="status" data-testid="round-notice">@_notice</div>
+    }
+
+    @if (_summaryError != null)
+    {
+        <div class="alert alert-danger" role="alert" data-testid="round-error">@_summaryError</div>
+    }
+
+    <section class="surface-card" aria-labelledby="summary-title" data-testid="round-summary">
+        <h2 id="summary-title">
+            <span class="status-badge @ReadingRoundText.StatusCssClass(round.Status)" data-testid="round-status">@ReadingRoundText.Status(round.Status)</span>
+        </h2>
+        <div class="stat-row">
+            <div class="stat-card"><span class="stat-value" data-testid="expected-count">@_overview.ExpectedCount</span><span class="stat-label">Forventet</span></div>
+            <div class="stat-card"><span class="stat-value" data-testid="read-count">@_overview.ReadCount</span><span class="stat-label">Avlest</span></div>
+            <div class="stat-card"><span class="stat-value" data-testid="missing-count">@(round.Status == ReadingRoundStatus.Cancelled ? "–" : _overview.MissingCount)</span><span class="stat-label">Mangler</span></div>
+        </div>
+        <dl class="detail-list">
+            <div class="detail-item"><dt>Tidspunkt for avlesningen</dt><dd data-testid="round-time">@ChargingText.Time(round.ReadAt)</dd></div>
+            <div class="detail-item"><dt>Opprettet</dt><dd>@ChargingText.Time(round.CreatedAt)</dd></div>
+            <div class="detail-item">
+                <dt>Kontrollert</dt>
+                <dd data-testid="round-checked">@(round.CheckedAt is { } checkedAt ? $"Ja, {ChargingText.Time(checkedAt)}" : "Nei")</dd>
+            </div>
+            @if (round.CompletedAt is { } completedAt)
+            {
+                <div class="detail-item"><dt>Fullført</dt><dd>@ChargingText.Time(completedAt)</dd></div>
+            }
+            @if (round.CancelledAt is { } cancelledAt)
+            {
+                <div class="detail-item"><dt>Avbrutt</dt><dd>@ChargingText.Time(cancelledAt) – @round.CancelReason</dd></div>
+            }
+            @if (round.Notes != null)
+            {
+                <div class="detail-item"><dt>Merknad</dt><dd>@round.Notes</dd></div>
+            }
+            <div class="detail-item">
+                <dt>Antall undermålere</dt>
+                <dd data-testid="setup-check">
+                    @if (_overview.SetupCheck.Setup is { } setup)
+                    {
+                        <span>Oppgitt @setup.SubMeterCount, i runden @_overview.SetupCheck.ExpectedPlaces</span>
+                        @if (!_overview.SetupCheck.Matches)
+                        {
+                            <span class="status-badge status-new ms-2">Stemmer ikke</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">Ikke oppgitt for dette tidspunktet. Oppgi det under <a href="/elbillading/anlegg">Anlegg</a>.</span>
+                    }
+                </dd>
+            </div>
+        </dl>
+
+        @if (_overview.ChangesAfterwards > 0)
+        {
+            <div class="alert alert-info mb-0" role="status" data-testid="changes-afterwards">
+                @_overview.ChangesAfterwards endring@(_overview.ChangesAfterwards == 1 ? "" : "er") av avlesninger etter at runden ble fullført.
+                Hver endring har en begrunnelse og er bevart i historikken til måleren.
+            </div>
+        }
+    </section>
+
+    @if (round.IsDraft)
+    {
+        <section class="surface-card" aria-labelledby="todo-title" data-testid="round-todo">
+            <h2 id="todo-title">Før runden kan fullføres</h2>
+            @if (_overview.Blockers.Count == 0)
+            {
+                <p class="mb-0" data-testid="can-complete">Alle målere er avlest og kontrollert. Runden kan fullføres.</p>
+            }
+            else
+            {
+                <ul class="mb-0">
+                    @foreach (var blocker in _overview.Blockers)
+                    {
+                        <li data-testid="blocker">@ReadingRoundText.Blocker(_overview, blocker)</li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+
+    @if (_overview.UnexpectedReadings.Count > 0)
+    {
+        <div class="alert alert-warning" role="alert" data-testid="unexpected-readings">
+            Runden har @_overview.UnexpectedReadings.Count avlesning@(_overview.UnexpectedReadings.Count == 1 ? "" : "er") for målere som ikke skulle leses av:
+            @string.Join(", ", _overview.UnexpectedReadings.Select(reading => $"måler {reading.MeterId} ({ChargingText.Kwh(reading.Kwh)})")).
+        </div>
+    }
+
+    <section class="surface-card" aria-labelledby="meters-title">
+        <h2 id="meters-title">Målere</h2>
+        <div class="table-responsive">
+            <table class="table data-table" data-testid="round-lines">
+                <caption class="visually-hidden">Målere som skal leses av i runden</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Måler</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Målerstand</th>
+                        <th scope="col"><span class="visually-hidden">Handling</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in _overview.Lines)
+                    {
+                        <tr data-testid="round-line" data-meter-id="@line.Meter.Id">
+                            <td>
+                                <a class="unit-link" href="@MeterHref(line.Meter)">@ReadingRoundText.MeterLabel(line.Meter)</a>
+                                @if (line.Meter.SerialNumber != null)
+                                {
+                                    <div class="unit-sub">Serienummer @line.Meter.SerialNumber</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="status-badge @(line.State == ReadingRoundLineState.Read ? "status-decided" : "status-new")" data-testid="line-state">@ReadingRoundText.Line(line.State)</span>
+                                @if (line.CorrectionCount > 0)
+                                {
+                                    <div class="unit-sub" data-testid="line-corrections">Rettet @line.CorrectionCount gang@(line.CorrectionCount == 1 ? "" : "er")</div>
+                                }
+                            </td>
+                            <td data-testid="line-value">
+                                @if (line.Reading != null)
+                                {
+                                    <strong>@ChargingText.Kwh(line.Reading.Kwh)</strong>
+                                    @if (line.State == ReadingRoundLineState.DeletedAfterwards)
+                                    {
+                                        <div class="unit-sub">Verdien var @ChargingText.Kwh(line.Reading.Kwh) før den ble slettet</div>
+                                    }
+                                    else if (line.State == ReadingRoundLineState.DeletedWithTheRound)
+                                    {
+                                        <div class="unit-sub">Verdien var @ChargingText.Kwh(line.Reading.Kwh). Den er slettet, men bevart i historikken.</div>
+                                    }
+                                    else if (line.State == ReadingRoundLineState.KeptOutsideTheRound)
+                                    {
+                                        <div class="unit-sub">Avlesningen fantes før runden og er uendret.</div>
+                                    }
+                                    @if (line.Origin == ReadingRoundLinkOrigin.LinkedLater && line.State == ReadingRoundLineState.Read)
+                                    {
+                                        <div class="unit-sub" data-testid="line-linked-later">Knyttet til runden i etterkant. Den beholdes hvis runden avbrytes.</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Mangler</span>
+                                }
+                            </td>
+                            <td>
+                                @if (round.IsDraft && line.State != ReadingRoundLineState.Read)
+                                {
+                                    <form class="d-flex gap-2 align-items-start" @onsubmit="() => RegisterAsync(line.Meter)" novalidate aria-label="Registrer avlesning for @ReadingRoundText.MeterLabel(line.Meter)">
+                                        <div>
+                                            <label for="kwh-@line.Meter.Id" class="visually-hidden">Målerstand i kWh for @ReadingRoundText.MeterLabel(line.Meter)</label>
+                                            <input id="kwh-@line.Meter.Id" class="form-control" inputmode="decimal" autocomplete="off" placeholder="kWh"
+                                                   value="@ValueOf(line.Meter.Id)" @onchange="e => SetValue(line.Meter.Id, e.Value?.ToString())" />
+                                            @if (_lineErrors.TryGetValue(line.Meter.Id, out var error))
+                                            {
+                                                <div class="validation-message" role="alert" data-testid="line-error">@error</div>
+                                            }
+                                        </div>
+                                        <button type="submit" class="btn btn-outline-primary" disabled="@_isSaving">Registrer</button>
+                                    </form>
+                                }
+                                else if (line.Reading != null && line.State == ReadingRoundLineState.Read)
+                                {
+                                    <a class="btn btn-outline-secondary btn-sm" href="@MeterHref(line.Meter)">@(round.IsDraft ? "Rett eller slett" : "Rett med begrunnelse")</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="form-text mb-0">Skriv 0 hvis måleren viser 0. En tom rute betyr at måleren ikke er avlest, og den regnes aldri som 0 kWh.</p>
+    </section>
+
+    @if (round.IsDraft && _overview.LinkableReadings.Count > 0)
+    {
+        <section class="surface-card" aria-labelledby="link-title" data-testid="linkable">
+            <h2 id="link-title">Avlesninger som allerede finnes</h2>
+            <p class="text-muted">
+                Disse avlesningene er registrert på nøyaktig dette tidspunktet, men hører ikke til noen runde. De blir ikke endret før du knytter dem til runden,
+                og de beholdes som de er hvis runden senere avbrytes.
+            </p>
+            <ul class="list-unstyled mb-0">
+                @foreach (var reading in _overview.LinkableReadings)
+                {
+                    <li class="d-flex gap-2 align-items-center mb-2" data-testid="linkable-reading">
+                        <span>Måler @reading.MeterId: <strong>@ChargingText.Kwh(reading.Kwh)</strong></span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@_isSaving" @onclick="() => LinkAsync(reading.Id)">Knytt til runden</button>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (round.IsDraft)
+    {
+        <section class="surface-card" aria-labelledby="actions-title">
+            <h2 id="actions-title">Kontroller og fullfør</h2>
+            <div class="form-actions">
+                <button type="button" class="btn btn-outline-primary" disabled="@_isSaving" @onclick="MarkCheckedAsync" data-testid="mark-checked">
+                    @(_overview.IsChecked ? "Kontroller på nytt" : "Marker som kontrollert")
+                </button>
+                <button type="button" class="btn btn-primary" disabled="@(_isSaving || !_overview.CanComplete)" @onclick="CompleteAsync" data-testid="complete">Fullfør runden</button>
+                <button type="button" class="btn btn-outline-danger" disabled="@_isSaving" @onclick="() => _isCancelling = true" data-testid="start-cancel">Avbryt runden</button>
+            </div>
+
+            @if (_isCancelling)
+            {
+                <form class="mt-3" @onsubmit="CancelAsync" novalidate aria-label="Avbryt runden">
+                    <p class="text-muted">
+                        Avlesningene som denne runden har registrert tas ut av alle beregninger. De slettes ikke: de og begrunnelsen blir stående i historikken.
+                        Avlesninger som fantes fra før og ble knyttet til runden, blir ikke endret. De er vanlige avlesninger igjen.
+                    </p>
+                    <label for="cancelReason" class="form-label">Begrunnelse <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input id="cancelReason" class="form-control" autocomplete="off" aria-required="true" maxlength="@ReadingRound.MaxReasonLength"
+                           @bind="_cancelReason" @bind:event="oninput" />
+                    @if (_cancelError != null)
+                    {
+                        <div class="validation-message" role="alert" data-testid="cancel-error">@_cancelError</div>
+                    }
+                    <div class="form-actions mt-3">
+                        <button type="submit" class="btn btn-danger" disabled="@_isSaving">Avbryt runden</button>
+                        <button type="button" class="btn btn-outline-secondary" @onclick="() => _isCancelling = false">La runden stå</button>
+                    </div>
+                </form>
+            }
+        </section>
+    }
+}
+
+@code {
+    [Parameter]
+    public Guid PublicId { get; set; }
+
+    private ReadingRoundOverview? _overview;
+    private bool _isLoading = true;
+    private bool _isSaving;
+    private string? _loadError;
+    private string? _notice;
+    private string? _summaryError;
+
+    private readonly Dictionary<int, string?> _values = [];
+    private readonly Dictionary<int, string> _lineErrors = [];
+
+    private bool _isCancelling;
+    private string? _cancelReason;
+    private string? _cancelError;
+
+    private string Title => _overview == null ? "Avlesningsrunde" : $"Runde {ChargingText.Time(_overview.Round.ReadAt)}";
+
+    private string? Description => _overview?.Round.Status switch
+    {
+        ReadingRoundStatus.Draft => "Registrer avlesningene, kontroller verdiene og fullfør runden. Du kan lagre underveis og fortsette senere.",
+        ReadingRoundStatus.Completed => "Runden er fullført. Avlesningene kan bare rettes med begrunnelse, og alle endringer er bevart.",
+        ReadingRoundStatus.Cancelled => "Runden er avbrutt. Avlesningene den registrerte er tatt ut av beregningene, men bevart i historikken. Avlesninger som fantes fra før er uendret.",
+        _ => null
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+
+        try
+        {
+            _overview = await RoundService.GetRoundAsync(PublicId);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the reading round.");
+            _loadError = "Kunne ikke hente runden. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        _overview = await RoundService.GetRoundAsync(PublicId);
+    }
+
+    private static string MeterHref(Meter meter) => meter.EvChargerId is { } chargerId ? $"/elbillading/{chargerId}" : "/elbillading";
+
+    private string? ValueOf(int meterId) => _values.GetValueOrDefault(meterId);
+
+    private void SetValue(int meterId, string? text) => _values[meterId] = text;
+
+    private async Task RegisterAsync(Meter meter)
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _notice = _summaryError = null;
+        _lineErrors.Remove(meter.Id);
+
+        try
+        {
+            var error = ChargingInput.TryParseKwh(ValueOf(meter.Id), out var kwh);
+            if (error == null && kwh == null)
+            {
+                error = "Skriv målerstanden. Skriv 0 hvis måleren viser 0.";
+            }
+
+            if (error != null)
+            {
+                _lineErrors[meter.Id] = error;
+
+                return;
+            }
+
+            await RoundService.RegisterReadingAsync(_overview!.Round.Id, meter.Id, kwh!.Value, null);
+            _values.Remove(meter.Id);
+            _notice = $"{ChargingText.Kwh(kwh.Value)} er registrert for {meter.Name}.";
+            await ReloadAsync();
+        }
+        catch (MeterReadingSequenceException exception)
+        {
+            _lineErrors[meter.Id] = ChargingErrorText.Sequence(exception);
+        }
+        catch (MeterNotInServiceException exception)
+        {
+            _lineErrors[meter.Id] = ChargingErrorText.NotInService(exception);
+        }
+        catch (ArgumentException exception) when (exception.ParamName == nameof(MeterReadingDetails.Kwh))
+        {
+            _lineErrors[meter.Id] = "Målerstanden må være mellom 0 og 9 999 999,999999 kWh med høyst seks desimaler.";
+        }
+        catch (ReadingRoundException exception)
+        {
+            await ShowProblemAsync(exception.Problem);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not register a reading in the round.");
+            _summaryError = "Kunne ikke lagre avlesningen. Ingenting er lagret. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private Task LinkAsync(int readingId)
+    {
+        return ChangeAsync(() => RoundService.LinkReadingAsync(_overview!.Round.Id, readingId), "Avlesningen er knyttet til runden.");
+    }
+
+    private Task MarkCheckedAsync()
+    {
+        return ChangeAsync(() => RoundService.MarkCheckedAsync(_overview!.Round.Id, _overview.Round.Revision), "Runden er markert som kontrollert.");
+    }
+
+    private Task CompleteAsync()
+    {
+        return ChangeAsync(() => RoundService.CompleteAsync(_overview!.Round.Id, _overview.Round.Revision), "Runden er fullført.");
+    }
+
+    private async Task CancelAsync()
+    {
+        _cancelError = null;
+        if (string.IsNullOrWhiteSpace(_cancelReason))
+        {
+            _cancelError = ChargingErrorText.ReasonRequired;
+
+            return;
+        }
+
+        await ChangeAsync(() => RoundService.CancelAsync(_overview!.Round.Id, _overview.Round.Revision, _cancelReason), "Runden er avbrutt.");
+        _isCancelling = false;
+    }
+
+    /// <summary>Makes a change of the round. The round is always read again afterwards, so the page shows what is stored.</summary>
+    private async Task ChangeAsync(Func<Task> change, string notice)
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _notice = _summaryError = null;
+
+        try
+        {
+            await change();
+            _notice = notice;
+            await ReloadAsync();
+        }
+        catch (ReadingRoundException exception)
+        {
+            await ShowProblemAsync(exception.Problem);
+        }
+        catch (ArgumentException)
+        {
+            _cancelError = ChargingErrorText.ReasonRequired;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not change the reading round.");
+            _summaryError = "Kunne ikke lagre endringen. Ingenting er lagret. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task ShowProblemAsync(ReadingRoundProblem problem)
+    {
+        _summaryError = ReadingRoundText.Problem(problem);
+        await ReloadAsync();
+    }
+}

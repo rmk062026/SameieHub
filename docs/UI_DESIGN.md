@@ -37,6 +37,8 @@ wwwroot/app.css  designvariabler og felles stiler
 | `/elbillading/{id}` | Lader med undermåler og avlesninger | Funksjonell |
 | `/elbillading/{id}/rediger` | Rediger lader og sikringsskap | Funksjonell |
 | `/elbillading/anlegg` | Anlegg: boenheter, ladere og målere, sikringsskap, oppgitt og kontrollert antall, skjema og historikk (M2c) | Funksjonell |
+| `/elbillading/runder` | Avlesningsrunder: liste med status og antall forventet, avlest og manglende, og skjema for ny runde (M2d) | Funksjonell |
+| `/elbillading/runder/{id}` | Én runde: tall, målere med avlest eller mangler, registrering per måler, kontroll, fullføring og avbrudd (M2d) | Funksjonell |
 | `/elbillading/avlesning` | Ny avlesning: hovedmåler og undermålere | Funksjonell |
 | `/elbillading/avstemming` | Avstemming for valgt periode | Funksjonell |
 | `/elbillading/maler/{id}` | Historikk for en måler | Funksjonell |

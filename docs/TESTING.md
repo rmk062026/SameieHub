@@ -102,6 +102,9 @@ Testen som holder programmet fast midt i migreringen, må ta skrivelåsen i det 
 | `Web/MeetingPagesTests` | sidene |
 | `Domain/FlexibleFacilityReconciliationTests` | avstemming med 1, 4, 8 og 12 undermålere, manglende mot 0, installasjon og uttak midt i perioden, historiske perioder (M2c) |
 | `Infrastructure/FacilitySetupPersistenceTests` | migreringen `AddFacilitySetups`, overføring fra versjon 1, erklæringer i SQLite (M2c) |
+| `Domain/ReadingRoundTests` | rundereglene med fakes: tom, delvis og fullført runde, 0 mot manglende, 2/5/8 undermålere, målerbytte, tilstandsoverganger, foreldet nummer, dobbeltregistrering, avbrutt runde, tilknytning og avbrudd av avlesninger som fantes fra før (M2d) |
+| `Infrastructure/ReadingRoundPersistenceTests` | migreringen `AddReadingRounds`, runder i SQLite, samtidige faner, korreksjon og sletting etter fullføring, tilknytning og avbrudd (også gjentatt og samtidig), foreldet fullføring, databasens egne sperrer (M2d) |
+| `Web/ReadingRoundPagesTests` | listen og rundesiden (M2d) |
 | `Web/FacilitySetupPageTests` | siden Anlegg og avstemmingsvisningen, merking av ikke kontrollert antall, 0 kWh mot manglende, 2/5/8 undermålere (M2c) |
 
 ## GitHub Actions
