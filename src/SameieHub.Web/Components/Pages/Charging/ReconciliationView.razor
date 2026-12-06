@@ -2,25 +2,25 @@
     <div class="reconciliation-status">
         @if (Reconciliation.IsComplete)
         {
-            <span class="status-badge status-decided">Fullstendig</span>
+            <StatusBadge Text="Fullstendig" Tone="StatusTone.Success" />
         }
         else
         {
-            <span class="status-badge status-in-progress">Ufullstendig</span>
+            <StatusBadge Text="Ufullstendig" Tone="StatusTone.Warning" />
         }
         @if (Reconciliation.HasApproximateReadings)
         {
-            <span class="status-badge status-new">Tilnærmet</span>
+            <StatusBadge Text="Tilnærmet" Tone="StatusTone.Info" />
         }
         @if (Reconciliation.HasDeclaration)
         {
             @if (Reconciliation.IsCountPhysicallyVerified)
             {
-                <span class="status-badge status-decided" data-testid="verification-badge">Antall kontrollert ved anlegget</span>
+                <StatusBadge Text="Antall kontrollert ved anlegget" Tone="StatusTone.Success" data-testid="verification-badge" />
             }
             else
             {
-                <span class="status-badge status-new" data-testid="verification-badge">Antall ikke kontrollert ved anlegget</span>
+                <StatusBadge Text="Antall ikke kontrollert ved anlegget" Tone="StatusTone.Info" data-testid="verification-badge" />
             }
         }
         <span class="reconciliation-period">Periode: @ChargingText.Period(Reconciliation.From, Reconciliation.To)</span>
@@ -215,7 +215,7 @@
                                     }
                                     @if (line.Consumption.State == MeterConsumptionState.Documented && line.Consumption.IsApproximate)
                                     {
-                                        <span class="status-badge status-new">Tilnærmet</span>
+                                        <StatusBadge Text="Tilnærmet" Tone="StatusTone.Info" />
                                     }
                                 }
                                 else if (line.Consumption.State == MeterConsumptionState.Documented)
@@ -225,7 +225,7 @@
                                     </div>
                                     @if (line.Consumption.IsApproximate)
                                     {
-                                        <span class="status-badge status-new">Tilnærmet</span>
+                                        <StatusBadge Text="Tilnærmet" Tone="StatusTone.Info" />
                                         <div class="unit-sub">Perioden er @ChargingText.Time(Reconciliation.From) – @ChargingText.Time(Reconciliation.To).</div>
                                     }
                                 }

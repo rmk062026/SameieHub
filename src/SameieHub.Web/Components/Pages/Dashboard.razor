@@ -64,18 +64,9 @@ else if (_isEmpty)
 else if (_overview != null)
 {
     <div class="stat-row" data-testid="status-summary">
-        <a class="stat-card stat-link @(_overview.OverdueTasks > 0 ? "stat-alert" : "")" href="/oppgaver?forfalt=1">
-            <span class="stat-value">@_overview.OverdueTasks</span>
-            <span class="stat-label">Forfalte oppgaver</span>
-        </a>
-        <a class="stat-card stat-link" href="/oppgaver">
-            <span class="stat-value">@_overview.OpenTasks</span>
-            <span class="stat-label">Åpne oppgaver</span>
-        </a>
-        <a class="stat-card stat-link" href="/styresaker">
-            <span class="stat-value">@_overview.OpenBoardCases</span>
-            <span class="stat-label">Åpne styresaker</span>
-        </a>
+        <StatCard Label="Forfalte oppgaver" Value="@_overview.OverdueTasks.ToString()" Href="/oppgaver?forfalt=1" Alert="@(_overview.OverdueTasks > 0)" />
+        <StatCard Label="Åpne oppgaver" Value="@_overview.OpenTasks.ToString()" Href="/oppgaver" />
+        <StatCard Label="Åpne styresaker" Value="@_overview.OpenBoardCases.ToString()" Href="/styresaker" />
     </div>
 
     <div class="overview-grid">

@@ -112,7 +112,7 @@ Forsiden (`/`) heter «Oversikt» og svarer på ett spørsmål: hva må styret f
 - **Tre tall (lenker):** «Forfalte oppgaver» (`/oppgaver?forfalt=1`, rød kant bare når tallet er over 0), «Åpne oppgaver» (`/oppgaver`) og «Åpne styresaker» (`/styresaker`). Definisjonene er de samme som i oppgavelisten og styresaklisten (`DashboardOverview`). Antall boenheter vises ikke lenger her.
 - **Må følges opp:** inntil 5 oppgaver fra `DashboardOverview.FollowUpTasks` (forfalte først, så frist i dag, så frister de neste 7 dagene). Hver rad viser tittel (lenke), ansvarlig («Ikke tildelt» hvis ingen), frist og «Forfalt»/«Frist i dag». Er det flere enn 5, står «Viser 5 av n oppgaver som haster». Andre åpne oppgaver fylles ikke inn, slik at lista bare viser det som haster. «Se alle oppgaver» åpner hele listen.
 - **Kommende saker med møtedato:** inntil 5 åpne (ikke avsluttede) styresaker med møtedato i dag eller senere, nærmeste dato først, med dato, tittel (lenke) og status. En kort forklaring sier at datoen er møtedatoen som er registrert på saken, og at den ikke betyr at et møte er bekreftet eller innkalt. Seksjonen heter bevisst ikke «Neste styremøte»: datoene kommer fra styresakene, ikke fra møtene under «Møter».
-- **Elbillading:** en kort statuslinje (siste avstemming med differanse, eller siste avlesning av hovedmåleren hvis det ikke finnes avstemming) og lenkene «Elbillading» og «Registrer avlesning». Beregningene er uendret.
+- **Elbillading:** en kort statuslinje (siste avstemming med differanse, eller siste avlesning av hovedmåleren hvis det ikke finnes avstemming) og lenkene «Elbillading» og «Registrer avlesning». Beregningene er uendret. Fase 2 la til to nøkkeltall over statuslinjen når dataene finnes: avlesningsrunden («3 av 9», «6 mangler») og siste avstemming (differansen, eller «Ufullstendig» med rød kant). Statuslinjen med forklaringen beholdes.
 - **Førstegangsbruk:** er det ikke registrert noen boenheter, styresaker eller oppgaver, vises «Kom i gang» i stedet for nuller: boenhetene, styresaker (med forklaring) og oppgaver, med lenker, og en lenke til sikkerhetskopi. Så snart noe er registrert, forsvinner veiledningen, og tomme seksjoner forklarer hva man gjør.
 - **Fjernet fra forsiden:** tallkortet «Aktive boenheter», «Aktuelle styresaker» (erstattet av «Kommende saker med møtedato»), «Kommende datoer», «Hurtighandlinger» (erstattet av «+ Ny») og knappen «Oppdater oversikten» (siden hentes på nytt hver gang den åpnes).
 - **Smal skjerm:** alt ligger i én kolonne; oppgaver vises som lister (tittel, så ansvarlig, frist og forfallsmerke), uten vannrett rulling. Menyvalget i sidemenyen heter også «Oversikt».
@@ -163,7 +163,7 @@ Fra M8-5 står en klargjort gjenoppretting som en gul boks med «Gjenopprettinge
 - Styresaksiden har seksjonen «Behandlet i møter».
 
 ## Plan for UI-forbedring (7. desember 2026)
-**Status:** trinn 1 (designtokens, meny, toppfelt, faner, knapper og layout) er gjort i fase 1 og venter på visuell gjennomgang. Trinn 2–5 er ikke gjort.
+**Status:** trinn 1 (designtokens, meny, toppfelt, faner, knapper og layout) er gjort og slått sammen (fase 1). Trinn 2, `StatCard` og `StatusBadge` på Oversikt og Elbillading, er gjort i fase 2 og venter på gjennomgang. Trinn 3–5 er ikke gjort.
 
 Retning: samme uttrykk som Ladeavlesning (lys bakgrunn, hvite kort, mørk marineblå primærfarge, dempet grønn/turkis aksent, tydelige tabeller, faner og statusmarkeringer). Dette er en plan, ikke en endring. Ingen databasemodell, forretningslogikk eller migrering berøres, og ingen sider skrives om.
 
@@ -215,3 +215,18 @@ Endringshistorikk for styresaker.
 - **Knapper og kort:** avrundede knapper (minst 40 px, 44 px under 992 px), `btn-outline-secondary` i marineblått, kort med diskret ramme og skygge, tabellhoder og hover-rad.
 - **Layout:** innholdet er opptil 72 rem bredt, med mer luft på bred skjerm.
 - **Ikke endret:** komponentene, `data-testid`, funksjonalitet, databasemodell og forretningslogikk. Tabeller blir fortsatt ikke til kort overalt (trinn 3).
+
+## Fase 2 av UI-forbedringen (StatCard og StatusBadge)
+- **`StatCard`** (`Components/Shared/StatCard.razor`): ett nøkkeltall med `Label`, `Value`, valgfri `Hint` (kort linje under etiketten, for eksempel hva som mangler), valgfri `Href` (hele kortet blir en lenke) og `Alert` (rød kant). Markup og klasser er de samme som før (`stat-card`, `stat-link`, `stat-alert`, `stat-value`, `stat-label`), så eksisterende tester og stiler virker uendret. `data-testid` sendes videre. Kortet gjør ingen beregninger: siden gir ferdig tekst.
+- **`StatusBadge`** (`Components/Shared/StatusBadge.razor`): `Text` og `Tone` (`Info`, `Warning`, `Success`, `Neutral`, `Danger`). Tonen brukes bare som farge: teksten står alltid. Hver tone gir samme klassenavn som de øvrige statusmerkene (`status-new`, `status-in-progress`, `status-decided`, `status-closed`, `priority-high`), så statussemantikken er uendret. Tatt i bruk i `ReconciliationView`. De domenespesifikke merkene (`BoardCaseStatusBadge`, `ChargerStatusBadge` og de andre) er ikke byttet ut ennå; det kan gjøres side for side uten å endre klassene testene sjekker.
+- **Oversikt:** de tre tallene bruker `StatCard`. Elbillading-kortet viser avlesningsrunden og siste avstemming som nøkkeltall, bare når dataene finnes. Ufullstendig avstemming er rød og forklares fortsatt i teksten under.
+- **Elbillading:** en rad øverst med laderantall, siste avstemming, ladere uten avlesning (rød kant når over 0) og avlesningsrunden. Detaljkortet og laderlisten ligger uendret under. Advarslene skjules ikke: «Ufullstendig», «Differansen er ikke beregnet» og «antall ikke kontrollert ved anlegget» står både i kortet og i detaljene.
+- **Smal skjerm:** nøkkeltallene i elbilladingradene ligger i to kolonner, og lange verdier brytes ikke midt i ordet.
+- **Ikke endret:** domenelogikk, database, migreringer og avregningsregler.
+
+### Neste prioriterte forbedring: mobilvennlige tabeller og handlinger
+Størst gjenstående mangel i nettleser på 375 px: tabellene for avlesningsrunder, målerhistorikk og avstemming ruller vannrett, og «Fortsett» og «Åpne» (og «Kontrollert») ligger delvis utenfor skjermen.
+1. **`ResponsiveTable`** (liten, delt): pakker `table-responsive`, `data-table` og skjult `caption`, og viser hver rad som et kort under 576 px, med `data-label` på cellene (mønsteret finnes allerede som `table-cards` i oppgavelisten).
+2. **Rundelisten først:** på mobil vises tidspunkt, status, «5 av 9 avlest» og en synlig «Fortsett»/«Åpne»-knapp i hvert kort, uten vannrett rulling. Skjermleser beholder tabellsemantikken.
+3. **Målerhistorikk og avstemming** får samme komponent, med differanse og status øverst i kortet.
+4. **Tester:** bUnit sjekker at hver handling finnes og har tilgjengelig navn; skjermbilder ved 375 px bekrefter at «Fortsett» og «Åpne» er synlige. Egen PR, ingen endring i forretningslogikk.

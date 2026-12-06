@@ -367,6 +367,20 @@ a:focus-visible,
     font-size: 0.85rem;
 }
 
+.stat-card {
+    min-width: 0;
+}
+
+.stat-value {
+    overflow-wrap: anywhere;
+}
+
+.stat-hint {
+    color: var(--sh-muted);
+    font-size: 0.8rem;
+    margin-top: 0.15rem;
+}
+
 .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -522,6 +536,10 @@ a:focus-visible,
 
     .stat-value {
         font-size: 1.3rem;
+    }
+
+    .stat-row-wide .stat-value {
+        font-size: 1.15rem;
     }
 }
 
