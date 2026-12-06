@@ -1,6 +1,6 @@
 # Integrasjon mellom SameieHub og Ladeavlesning – teknisk design
 
-**Status 3. desember 2026:** designet og anbefalingene I1–I11, I13 og I14 er **prinsipielt godkjent**, og **I3, I9, I15–I19 og B8 er besluttet** med eierens presiseringer ([kapittel 10](#10-beslutninger-som-krever-godkjenning)). Oppbevaringstiden i I12 er ikke vedtatt. **M2a (4. desember 2026)** er implementert i SameieHub og venter på gjennomgang ([status](V2_PLAN.md#m2a-status)); ingenting annet her er implementert, og hver milepæl godkjennes for seg. Dokumentet bygger på [V2_PLAN.md](V2_PLAN.md) (særlig M2, M5, M7 og sikkerhetsplanen) og utdyper den.
+**Status 3. desember 2026:** designet og anbefalingene I1–I11, I13 og I14 er **prinsipielt godkjent**, og **I3, I9, I15–I19 og B8 er besluttet** med eierens presiseringer ([kapittel 10](#10-beslutninger-som-krever-godkjenning)). Oppbevaringstiden i I12 er ikke vedtatt. **M2a (4. desember 2026)** er flettet i SameieHub ([status](V2_PLAN.md#m2a-status)), og **M2b** er implementert og venter på gjennomgang ([status](V2_PLAN.md#m2b-status)). Import og synkronisering er ikke implementert, og hver milepæl godkjennes for seg. Dokumentet bygger på [V2_PLAN.md](V2_PLAN.md) (særlig M2, M5, M7 og sikkerhetsplanen) og utdyper den.
 
 Kildekoden til Ladeavlesning ble **bare lest**. Ingenting ble bygget, kjørt eller endret der. Databaser, signeringsnøkler, passordfiler og sikkerhetskopier ble ikke åpnet. Startdataene i kildekoden inneholder ekte opplysninger og er ikke gjengitt. Alle eksempler her er oppdiktet.
 
@@ -330,6 +330,8 @@ Gjennomført i M2a: `DeleteReadingAsync` markerer avlesningen som slettet, og re
 - `MeterExternalIds` har **gyldighetsperiode** (`ValidFrom`, `ValidTo`), er unik på (kilde, ekstern ID, `ValidFrom`), og perioder for samme ekstern ID overlapper ikke;
 - et målerbytte lagres som historikk: gammel måler, ny måler, tidspunkt, sluttverdi, startverdi og begrunnelse;
 - forbruk regnes alltid innenfor **én** fysisk måler.
+
+Implementert i M2b, se [ARCHITECTURE.md](ARCHITECTURE.md#fysiske-målere-og-målerbytte-m2b). Koblingene har i tillegg `RemovedAt` og begrunnelse, slik at en feil kobling kan fjernes uten å forsvinne.
 
 ## 5. Importdesign for M5
 

@@ -1,0 +1,455 @@
+@inject ChargingService ChargingService
+@inject MeterRegisterService MeterRegisterService
+@inject ILogger<PhysicalMeterSection> Logger
+
+@* What is known about one physical meter, the meters that have been at the same place, and the replacements. *@
+<section class="surface-card detail-wide" aria-labelledby="@($"physical-title-{MeterId}")" data-testid="physical-meter">
+    <div class="section-heading">
+        <h2 id="@($"physical-title-{MeterId}")">Fysisk måler</h2>
+        @if (_meter is { IsInService: true })
+        {
+            <a class="btn btn-outline-primary btn-sm" href="/elbillading/maler/@_meter.Id/bytt">Bytt måler</a>
+        }
+    </div>
+
+    @if (_message != null)
+    {
+        <div class="alert alert-success" role="status">@_message</div>
+    }
+    @if (_errorMessage != null)
+    {
+        <div class="alert alert-danger" role="alert">@_errorMessage</div>
+    }
+
+    @if (_loadError != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <p>@_loadError</p>
+            <button type="button" class="btn btn-outline-danger btn-sm" @onclick="LoadAsync">Prøv igjen</button>
+        </div>
+    }
+    else if (_meter != null && _register != null)
+    {
+        <span data-testid="physical-meter-ready" hidden></span>
+        <div class="detail-meta">
+            @if (_meter.IsAnnulled)
+            {
+                <span class="status-badge status-closed">Annullert</span>
+                <span class="text-muted">Registrert ved et målerbytte som er annullert. Måleren har aldri vært i drift.</span>
+            }
+            else if (_meter.IsInService)
+            {
+                <span class="status-badge status-decided">I drift</span>
+            }
+            else
+            {
+                <span class="status-badge status-closed">Tatt ut</span>
+                <span class="text-muted">Tidligere måler. Avlesningene hører fortsatt til denne måleren.</span>
+            }
+        </div>
+
+        <dl class="detail-list">
+            <DetailItem Label="Serienummer" Value="@(_meter.SerialNumber ?? "Ukjent")" />
+            <DetailItem Label="Tatt i bruk" Value="@(_meter.InstalledAt is { } installed ? ChargingText.Time(installed) : "Ukjent")" />
+            @if (_meter.RetiredAt is { } retired && !_meter.IsAnnulled)
+            {
+                <DetailItem Label="Tatt ut" Value="@ChargingText.Time(retired)" />
+            }
+            <DetailItem Label="Måler-ID i SameieHub" Value="@_meter.PublicId.ToString()" />
+        </dl>
+
+        @foreach (var missing in MissingReadings())
+        {
+            <div class="alert alert-warning" role="status" data-testid="missing-replacement-reading">
+                <p>
+                    <strong>@(missing.IsEnd ? "Sluttavlesningen på den gamle måleren" : "Startavlesningen på den nye måleren") mangler</strong>
+                    for målerbyttet @ChargingText.Time(missing.Replacement.ReplacedAt). Forbruk over byttet kan ikke regnes ut, og det anslås ikke.
+                    Har du verdien, kan den registreres her med byttetidspunktet.
+                </p>
+                <label for="@($"missing-{missing.MeterId}-{missing.Replacement.Id}")" class="form-label">Målerstand ved byttet (kWh)</label>
+                <input id="@($"missing-{missing.MeterId}-{missing.Replacement.Id}")" class="form-control" inputmode="decimal" autocomplete="off"
+                       value="@MissingValueOf(missing.MeterId)" @oninput="e => _missingValues[missing.MeterId] = e.Value?.ToString()" />
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2" disabled="@_isSaving"
+                        @onclick="() => RegisterMissingAsync(missing)">Registrer avlesningen</button>
+            </div>
+        }
+
+        @if (MetersAtPlace().Count > 1)
+        {
+            <h3 class="h6 mt-3">Målere på denne plassen</h3>
+            <ul class="plain-list" data-testid="meters-at-place">
+                @foreach (var other in MetersAtPlace())
+                {
+                    <li @key="other.Id">
+                        @if (other.Id == _meter.Id)
+                        {
+                            <strong>@PeriodText(other)</strong> <span>(denne måleren)</span>
+                        }
+                        else
+                        {
+                            <a class="unit-link" href="/elbillading/maler/@other.Id">@PeriodText(other)</a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (ReplacementsOfThisMeter().Count > 0)
+        {
+            <h3 class="h6 mt-3">Målerbytter</h3>
+            <ul class="plain-list" data-testid="replacements">
+                @foreach (var replacement in ReplacementsOfThisMeter())
+                {
+                    <li @key="replacement.Id">
+                        <strong>@ChargingText.Time(replacement.ReplacedAt)</strong>:
+                        @(replacement.OldMeterId == _meter.Id ? "denne måleren ble tatt ut" : "denne måleren ble satt inn").
+                        Begrunnelse: @replacement.Reason
+                        @if (replacement.IsAnnulled)
+                        {
+                            <div class="unit-sub">Annullert @ChargingText.Time(replacement.AnnulledAt!.Value). Begrunnelse: @replacement.AnnulReason</div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (_register.LinksOf(_meter.Id).Count > 0)
+        {
+            <h3 class="h6 mt-3">Koblinger til andre kilder</h3>
+            <ul class="plain-list" data-testid="external-ids">
+                @foreach (var link in _register.LinksOf(_meter.Id))
+                {
+                    <li @key="link.Id">
+                        @link.Source: @link.ExternalId
+                        <div class="unit-sub">
+                            Fra @ChargingText.Time(link.ValidFrom)@(link.ValidTo is { } to ? $" til {ChargingText.Time(to)}" : ", ingen sluttdato")
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (!_meter.IsAnnulled)
+        {
+            <Disclosure Label="Rett opplysninger om måleren" Hint="Serienummer og dato den ble tatt i bruk" ForceOpen="_editing">
+                <form @onsubmit="SaveDetailsAsync" novalidate aria-label="Opplysninger om måleren">
+                    <p class="text-muted">Bruk dette til å registrere eller rette opplysninger om samme måler. Er måleren byttet ut, bruker du «Bytt måler».</p>
+                    <label for="@($"serial-{MeterId}")" class="form-label">Serienummer</label>
+                    <input id="@($"serial-{MeterId}")" class="form-control" @bind="_serial" @bind:event="oninput"
+                           maxlength="@Meter.MaxSerialNumberLength" autocomplete="off" />
+                    @if (_serialError != null)
+                    {
+                        <div class="validation-message" role="alert">@_serialError</div>
+                    }
+                    @if (_register.ReplacementThatInstalled(_meter.Id) == null)
+                    {
+                        <label for="@($"installed-{MeterId}")" class="form-label mt-3">Tatt i bruk (norsk tid, tomt hvis ukjent)</label>
+                        <input id="@($"installed-{MeterId}")" type="datetime-local" class="form-control date-time-input" value="@_installed"
+                               @onchange="e => _installed = e.Value?.ToString()" />
+                        @if (_installedError != null)
+                        {
+                            <div class="validation-message" role="alert">@_installedError</div>
+                        }
+                    }
+                    <div class="form-actions mt-3">
+                        <button type="submit" class="btn btn-outline-primary" disabled="@_isSaving">Lagre opplysningene</button>
+                    </div>
+                </form>
+            </Disclosure>
+        }
+
+        @if (_register.ReplacementThatInstalled(_meter.Id) is { } installedBy)
+        {
+            @if (MeterRegisterRules.FindAnnulmentProblem(_register, installedBy) is { } problem)
+            {
+                <p class="text-muted mt-3 mb-0" data-testid="annul-not-possible">@ChargingErrorText.Register(problem)</p>
+            }
+            else
+            {
+                <div class="mt-3" data-testid="annul-replacement">
+                    <Disclosure Label="Annuller målerbyttet" Hint="Bare når byttet er registrert ved en feil" ForceOpen="_annulling">
+                        <p>
+                            Den forrige måleren settes i drift igjen, og denne merkes som aldri tatt i bruk. Slutt- og startavlesningen som ble
+                            registrert sammen med byttet, slettes med begrunnelsen og blir liggende i endringshistorikken. Avlesninger du har
+                            registrert for seg, endres ikke. Ingenting fjernes fra databasen.
+                        </p>
+                        <label for="@($"annul-reason-{MeterId}")" class="form-label">Begrunnelse for annulleringen <span class="required-mark" aria-hidden="true">*</span></label>
+                        <input id="@($"annul-reason-{MeterId}")" class="form-control" @bind="_annulReason" @bind:event="oninput"
+                               maxlength="@MeterReplacement.MaxReasonLength" autocomplete="off" aria-required="true" />
+                        @if (_annulError != null)
+                        {
+                            <div class="validation-message" role="alert">@_annulError</div>
+                        }
+                        <div class="form-actions mt-3">
+                            <button type="button" class="btn btn-danger" disabled="@_isSaving" @onclick="() => AnnulAsync(installedBy)">Ja, annuller målerbyttet</button>
+                        </div>
+                    </Disclosure>
+                </div>
+            }
+        }
+    }
+    else
+    {
+        <p role="status" class="mb-0">Laster …</p>
+    }
+</section>
+
+@code {
+    private sealed record Missing(MeterReplacement Replacement, int MeterId, bool IsEnd);
+
+    private MeterRegister? _register;
+    private Meter? _meter;
+    private int _loadedVersion;
+    private string? _loadError;
+    private string? _message;
+    private string? _errorMessage;
+    private bool _isSaving;
+
+    private readonly Dictionary<int, string?> _missingValues = [];
+
+    private string? _serial;
+    private string? _installed;
+    private string? _serialError;
+    private string? _installedError;
+    private bool _editing;
+
+    private string? _annulReason;
+    private string? _annulError;
+    private bool _annulling;
+
+    [Parameter, EditorRequired]
+    public int MeterId { get; set; }
+
+    /// <summary>Changed by the page when the readings have changed, because the section depends on them.</summary>
+    [Parameter]
+    public int Version { get; set; }
+
+    /// <summary>Raised after a change, so the page can load the meter and its readings again.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_meter?.Id != MeterId || _loadedVersion != Version)
+        {
+            _loadedVersion = Version;
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+
+        try
+        {
+            _register = await MeterRegisterService.GetAsync();
+            _meter = _register.Meters.FirstOrDefault(meter => meter.Id == MeterId);
+            if (_meter == null)
+            {
+                _loadError = "Måleren finnes ikke.";
+
+                return;
+            }
+
+            _serial = _meter.SerialNumber;
+            _installed = _meter.InstalledAt is { } installed ? ChargingInput.ToInputValue(installed) : null;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the physical meter {MeterId}.", MeterId);
+            _loadError = "Kunne ikke hente opplysningene om måleren. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
+    }
+
+    private List<Meter> MetersAtPlace()
+    {
+        return _register!.Meters
+            .Where(other => other.IsSamePlace(_meter!))
+            .OrderBy(other => other.InstalledAt ?? DateTime.MinValue)
+            .ThenBy(other => other.Id)
+            .ToList();
+    }
+
+    private List<MeterReplacement> ReplacementsOfThisMeter()
+    {
+        return _register!.Replacements
+            .Where(replacement => replacement.OldMeterId == MeterId || replacement.NewMeterId == MeterId)
+            .OrderBy(replacement => replacement.Id)
+            .ToList();
+    }
+
+    /// <summary>The readings at the replacements of this meter that are not registered, on either side.</summary>
+    private List<Missing> MissingReadings()
+    {
+        var missing = new List<Missing>();
+        foreach (var replacement in ReplacementsOfThisMeter().Where(replacement => !replacement.IsAnnulled))
+        {
+            if (!HasReadingAt(replacement.OldMeterId, replacement.ReplacedAt))
+            {
+                missing.Add(new Missing(replacement, replacement.OldMeterId, true));
+            }
+
+            if (!HasReadingAt(replacement.NewMeterId, replacement.ReplacedAt))
+            {
+                missing.Add(new Missing(replacement, replacement.NewMeterId, false));
+            }
+        }
+
+        return missing;
+    }
+
+    private bool HasReadingAt(int meterId, DateTime time) => _register!.ReadingsOf(meterId).Any(reading => reading.ReadAt == time);
+
+    private string MissingValueOf(int meterId) => _missingValues.GetValueOrDefault(meterId) ?? string.Empty;
+
+    private static string PeriodText(Meter meter)
+    {
+        var serial = meter.SerialNumber == null ? "Ukjent serienummer" : $"Serienummer {meter.SerialNumber}";
+        if (meter.IsAnnulled)
+        {
+            return $"{serial}: annullert";
+        }
+
+        var from = meter.InstalledAt is { } installed ? ChargingText.Time(installed) : "ukjent tidspunkt";
+
+        return meter.RetiredAt is { } retired
+            ? $"{serial}: fra {from} til {ChargingText.Time(retired)}"
+            : $"{serial}: i drift fra {from}";
+    }
+
+    private async Task RegisterMissingAsync(Missing missing)
+    {
+        var error = ChargingInput.TryParseKwh(MissingValueOf(missing.MeterId), out var kwh);
+        if (error != null || kwh == null)
+        {
+            ClearMessages();
+            _errorMessage = error ?? "Oppgi målerstanden. Skriv 0 hvis måleren viste 0.";
+
+            return;
+        }
+
+        var details = new MeterReadingDetails { ReadAt = missing.Replacement.ReplacedAt, Kwh = kwh.Value };
+        await SaveAsync(async () =>
+        {
+            await ChargingService.RegisterReadingAsync(missing.MeterId, details);
+            _missingValues.Remove(missing.MeterId);
+        }, "Avlesningen er registrert.");
+    }
+
+    private async Task SaveDetailsAsync()
+    {
+        ClearMessages();
+        _editing = true;
+
+        var installedAt = _meter!.InstalledAt;
+        if (_register!.ReplacementThatInstalled(_meter.Id) == null)
+        {
+            if (string.IsNullOrWhiteSpace(_installed))
+            {
+                installedAt = null;
+            }
+            else
+            {
+                // The field has no seconds, so an unchanged time keeps the stored one.
+                if (_meter.InstalledAt == null || _installed != ChargingInput.ToInputValue(_meter.InstalledAt.Value))
+                {
+                    if (ChargingInput.TryConvertToUtc(_installed, null, out var utc) != null)
+                    {
+                        _installedError = "Oppgi en gyldig dato og et klokkeslett som ikke forekommer to ganger.";
+
+                        return;
+                    }
+
+                    installedAt = utc;
+                }
+            }
+        }
+
+        await SaveAsync(() => MeterRegisterService.ChangePhysicalDetailsAsync(MeterId, _serial, installedAt), "Opplysningene er lagret.");
+    }
+
+    private async Task AnnulAsync(MeterReplacement replacement)
+    {
+        ClearMessages();
+        _annulling = true;
+        if (string.IsNullOrWhiteSpace(_annulReason))
+        {
+            _annulError = ChargingErrorText.ReasonRequired;
+
+            return;
+        }
+
+        await SaveAsync(() => MeterRegisterService.AnnulReplacementAsync(replacement.Id, _annulReason), "Målerbyttet er annullert.");
+    }
+
+    private void ClearMessages()
+    {
+        _message = null;
+        _errorMessage = null;
+        _serialError = null;
+        _installedError = null;
+        _annulError = null;
+    }
+
+    private async Task SaveAsync(Func<Task> save, string success)
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        ClearMessages();
+        var saved = false;
+
+        try
+        {
+            await save();
+            saved = true;
+        }
+        catch (MeterRegisterException exception)
+        {
+            _errorMessage = ChargingErrorText.Register(exception.Problem);
+        }
+        catch (MeterReadingSequenceException exception)
+        {
+            _errorMessage = ChargingErrorText.Sequence(exception);
+        }
+        catch (ArgumentException exception) when (exception.ParamName == nameof(Meter.SerialNumber))
+        {
+            _serialError = $"Serienummeret kan ha maks {Meter.MaxSerialNumberLength} tegn.";
+        }
+        catch (ArgumentException exception) when (exception.ParamName == nameof(Meter.InstalledAt))
+        {
+            _installedError = "Tidspunktet er ikke mulig for denne måleren. Det kan ikke være i fremtiden eller etter at måleren ble tatt ut.";
+        }
+        catch (ArgumentException exception) when (ChargingErrorText.ForReadingField(exception.ParamName) != null)
+        {
+            _errorMessage = ChargingErrorText.ForReadingField(exception.ParamName);
+        }
+        catch (KeyNotFoundException)
+        {
+            _errorMessage = "Oppføringen finnes ikke lenger. Last siden på nytt.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not save a change of meter {MeterId}.", MeterId);
+            _errorMessage = "Kunne ikke lagre. Ingenting er endret. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+
+        if (saved)
+        {
+            _editing = false;
+            _annulling = false;
+            _annulReason = null;
+            await LoadAsync();
+            _message = success;
+            await OnChanged.InvokeAsync();
+        }
+    }
+}

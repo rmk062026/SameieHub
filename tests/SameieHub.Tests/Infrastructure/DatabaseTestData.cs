@@ -46,5 +46,21 @@ internal static class DatabaseTestData
         await database.Charging.CorrectReadingAsync(main[^1].Id, new MeterReadingDetails { ReadAt = main[^1].ReadAt, Kwh = 12345.678901m }, "Fiktiv retting");
         var sub = await database.Charging.GetReadingsAsync(setup.SubMeters[0].Id);
         await database.Charging.DeleteReadingAsync(sub[^1].Id, "Fiktiv sletting");
+
+        // One replaced meter with serial numbers and a link that follows it.
+        var old = setup.SubMeters[1];
+        await database.MeterRegister.ChangePhysicalDetailsAsync(old.Id, "FIKTIV-1", null);
+        await database.MeterRegister.LinkExternalIdAsync(
+            old.Id, "Ladeavlesning", new Guid("11111111-2222-3333-4444-555555555555"), ChargingSetup.At(90));
+        await database.MeterRegister.ReplaceMeterAsync(
+            old.Id,
+            new MeterReplacementDetails
+            {
+                ReplacedAt = ChargingSetup.At(0),
+                Reason = "Fiktivt bytte",
+                NewSerialNumber = "FIKTIV-2",
+                OldEndNotRead = true,
+                NewStartNotRead = true
+            });
     }
 }

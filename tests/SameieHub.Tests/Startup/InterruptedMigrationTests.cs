@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SameieHub.Infrastructure;
 using SameieHub.Infrastructure.Persistence;
 using SameieHub.Tests.Infrastructure;
+using SameieHub.Web.Hosting;
 using static SameieHub.Tests.Infrastructure.MigrationLockTestData;
 using static SameieHub.Tests.Startup.ProgramProcess;
 
@@ -139,6 +140,29 @@ public class InterruptedMigrationTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// A killed process can have ended while its single instance lock still counts as held for a moment, and the next
+    /// start then answers that SameieHub is already running. The tests are about the migration lock, so they wait for that
+    /// to pass.
+    /// </summary>
+    private async Task WaitUntilNoInstanceHoldsTheDatabaseAsync()
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            using (var free = InstanceLock.TryAcquire(InstanceLock.PathFor(_database.DatabasePath)))
+            {
+                if (free != null)
+                {
+                    return;
+                }
+            }
+
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "The instance lock was still held after the program was killed.");
+            await Task.Delay(100);
+        }
+    }
+
     private async Task AssertUpgradedWithEveryRowAsync()
     {
         await WaitUntilReadableAsync();
@@ -172,6 +196,7 @@ public class InterruptedMigrationTests : IAsyncLifetime
         Assert.Equal("1", await LockRowsAsync(_database));
         Assert.Equal(_before, await ReadRowsAsync());
         SqliteConnection.ClearAllPools();
+        await WaitUntilNoInstanceHoldsTheDatabaseAsync();
 
         using var next = StartWindowsProgram();
         try
@@ -265,6 +290,7 @@ public class InterruptedMigrationTests : IAsyncLifetime
     /// <returns>False when it refused because the lock is of unknown origin. Any other end fails the test.</returns>
     private async Task<bool> TryStartAsync()
     {
+        await WaitUntilNoInstanceHoldsTheDatabaseAsync();
         using var program = StartWindowsProgram();
         var output = new StringBuilder();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
@@ -284,7 +310,8 @@ public class InterruptedMigrationTests : IAsyncLifetime
             await StopAsync(program);
         }
 
-        Assert.Contains("MigrationLockOfUnknownOrigin", output.ToString());
+        // The whole output is shown, so another reason for refusing can be seen where the test runs.
+        Assert.True(output.ToString().Contains("MigrationLockOfUnknownOrigin"), output.ToString());
 
         return false;
     }

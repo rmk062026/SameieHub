@@ -61,11 +61,24 @@ Den første nye migreringen i versjon 2 (`AddMeterReadingHistory`, M2a) kontroll
 
 `Startup/DatabaseStartTests` kontrollerer i tillegg at en utviklingsstart oppgraderer bare sin egen database når den ordinære (i en oppdiktet brukermappe) er fra versjon 1, og `Infrastructure/DatabaseRestoreTests` at en sikkerhetskopi fra versjon 1 gjenopprettes med hver rad og kolonne uendret. `Infrastructure/V1UpgradeTests` kontrollerer i tillegg at en oppgradering som feiler halvveis, lar databasen stå som før og kan kjøres på nytt.
 
+## Fysiske målere og målerbytte (M2b)
+
+| Fil | Dekker |
+|---|---|
+| `Domain/MeterRegisterRulesTests` | bytte, serienummer, tidspunkter, annullering og koblinger med periode, uten database |
+| `Domain/ReplacedMeterReadingTests` | registrering, korreksjon, sletting og gjenoppretting etter et bytte |
+| `Domain/ReplacementAnnulmentTests` | hvilke avlesninger en annullering sletter: begge verdier, manglende verdi, registrering på samme tidspunkt, korrigerte og slettede bytteavlesninger |
+| `Domain/ReplacedMeterReconciliationTests` | forbruk per fysisk måler (for eksempel 8450 → 0 → 125 gir riktig sum og aldri differanse på tvers), manglende verdier |
+| `Infrastructure/MeterReplacementPersistenceTests` | alt eller ingenting ved databasefeil, samtidige bytter, annullering samtidig med registrering og korreksjon, regler i databasen, omstart og sikkerhetskopi |
+| `Infrastructure/PhysicalMetersUpgradeTests` | oppgradering fra versjon 1 og fra en database med M2a-historikk, gjentatt start, oppgradering som feiler, bytte av en måler fra versjon 1 |
+| `Web/MeterReplacementPagesTests` | skjemaet, feilmeldinger, historikk for tidligere måler, annullering, samlet avlesning og avstemming |
+
 ### Lenker, andre navn og installasjonsfiler
 - `Startup/DatabaseLinkTests` lager junctions, harde lenker, brutte lenker, korte 8.3-navn og spesielle skrivemåter i en midlertidig mappe, der «den ordinære databasen» er en oppdiktet fil. Testen for korte navn krever at stasjonen med den midlertidige mappen har 8.3-navn, og feiler ellers.
 - `Startup/DatabaseStartTests` starter i tillegg programmet med en utviklingsmappe som er en junction til den ordinære i en oppdiktet brukermappe.
 - Symbolske lenker, `subst` og nettverksstasjoner har ingen automatisk test (symbolske lenker krever utviklermodus eller administrator). `subst` er prøvd for hånd 3. desember 2026.
 - `scripts/Test-PreviewInstallerGuard.ps1` kontrollerer at en testversjon ikke installeres over versjon 1 eller en ferdig versjon.
+- `Startup/InterruptedMigrationTests` venter til enkeltinstanslåsen er fri før programmet startes på nytt etter at det er drept. Rett etter avslutningen kan neste start ellers få «SameieHub kjører allerede».
 - Oppstartstestene sletter de midlertidige mappene sine med `TestLinks.DeleteFolder`. Den fjerner junctions som lenker og prøver på nytt i omtrent fem sekunder når en fil er kortvarig i bruk; en vedvarende lås gir fortsatt feil. `Startup/TestLinksTests` kontrollerer dette.
 
 ## Avbrutt migrering

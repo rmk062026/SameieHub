@@ -1,0 +1,311 @@
+@page "/elbillading/maler/{MeterId:int}/bytt"
+@inject ChargingService ChargingService
+@inject MeterRegisterService MeterRegisterService
+@inject HousingUnitService HousingUnitService
+@inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
+@inject ILogger<MeterReplace> Logger
+
+<PageTitle>Bytt måler – SameieHub</PageTitle>
+
+<PageHeader Title="Bytt måler" Description="@_label" BackHref="@($"/elbillading/maler/{MeterId}")" BackText="Til måleren" />
+
+@if (_isLoading)
+{
+    <div class="surface-card" role="status">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Laster måler …
+    </div>
+}
+else if (_loadError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_loadError</p>
+        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="LoadAsync">Prøv igjen</button>
+    </div>
+}
+else if (_meter == null)
+{
+    <section class="surface-card empty-state">
+        <h2>Fant ikke måleren</h2>
+        <a class="btn btn-primary" href="/elbillading">Tilbake til elbillading</a>
+    </section>
+}
+else if (!_meter.IsInService)
+{
+    <section class="surface-card empty-state" data-testid="not-in-service">
+        <h2>Måleren er ikke i drift</h2>
+        <p>Bare måleren som er i drift kan byttes.</p>
+        <a class="btn btn-primary" href="/elbillading/maler/@_meter.Id">Til måleren</a>
+    </section>
+}
+else
+{
+    <p class="form-intro">
+        Bruk dette når den <strong>fysiske måleren</strong> er skiftet ut. Den gamle måleren beholder alle avlesningene sine, og den nye
+        får sin egen historikk. Målerstander fra de to målerne trekkes aldri fra hverandre.
+    </p>
+    @if (_latest != null)
+    {
+        <p class="text-muted" data-testid="latest-reading">Siste avlesning på den gamle måleren: @ChargingText.Kwh(_latest.Kwh) (@ChargingText.Time(_latest.ReadAt)).</p>
+    }
+
+    <form @onsubmit="SaveAsync" novalidate aria-label="Bytt måler">
+        @if (_summaryError != null)
+        {
+            <div class="alert alert-danger" role="alert">@_summaryError</div>
+        }
+
+        <section class="surface-card form-section">
+            <h2>Når ble måleren byttet?</h2>
+            <ReadingTimeField Id="replacedAt" Label="Dato og klokkeslett for byttet" @bind-Value="_timeText"
+                              @bind-AmbiguousIsDaylightTime="_ambiguous" Error="@_timeError" />
+        </section>
+
+        <section class="surface-card form-section">
+            <h2>Gammel måler</h2>
+            <label for="oldEnd" class="form-label">Sluttavlesning (kWh)</label>
+            <input id="oldEnd" class="form-control" inputmode="decimal" autocomplete="off" @bind="_oldEnd" @bind:event="oninput" disabled="@_oldNotRead" />
+            @if (_oldEndError != null)
+            {
+                <div class="validation-message" role="alert">@_oldEndError</div>
+            }
+            <div class="form-check mt-2">
+                <input id="oldNotRead" type="checkbox" class="form-check-input" @bind="_oldNotRead" />
+                <label for="oldNotRead" class="form-check-label">Den gamle måleren ble ikke avlest</label>
+            </div>
+        </section>
+
+        <section class="surface-card form-section">
+            <h2>Ny måler</h2>
+            <label for="newSerial" class="form-label">Serienummer (valgfritt)</label>
+            <input id="newSerial" class="form-control" autocomplete="off" @bind="_serial" maxlength="@Meter.MaxSerialNumberLength" />
+            @if (_serialError != null)
+            {
+                <div class="validation-message" role="alert">@_serialError</div>
+            }
+            <label for="newStart" class="form-label mt-3">Startavlesning (kWh)</label>
+            <input id="newStart" class="form-control" inputmode="decimal" autocomplete="off" @bind="_newStart" @bind:event="oninput" disabled="@_newNotRead" />
+            <div class="form-text">Skriv det måleren faktisk viste. En ny måler antas ikke å starte på 0.</div>
+            @if (_newStartError != null)
+            {
+                <div class="validation-message" role="alert">@_newStartError</div>
+            }
+            <div class="form-check mt-2">
+                <input id="newNotRead" type="checkbox" class="form-check-input" @bind="_newNotRead" />
+                <label for="newNotRead" class="form-check-label">Den nye måleren ble ikke avlest</label>
+            </div>
+        </section>
+
+        @if (_oldNotRead || _newNotRead)
+        {
+            <div class="alert alert-warning" role="status" data-testid="incomplete-warning">
+                Uten begge avlesningene blir forbruket i perioden over byttet <strong>ufullstendig</strong>. Det anslås ikke.
+                En verdi du finner senere, kan registreres på byttetidspunktet.
+            </div>
+        }
+
+        <section class="surface-card form-section">
+            <label for="reason" class="form-label">Begrunnelse for byttet <span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="reason" class="form-control" autocomplete="off" @bind="_reason" @bind:event="oninput"
+                   maxlength="@MeterReplacement.MaxReasonLength" aria-required="true" />
+            @if (_reasonError != null)
+            {
+                <div class="validation-message" role="alert">@_reasonError</div>
+            }
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" disabled="@_isSaving">@(_isSaving ? "Lagrer …" : "Bytt måler")</button>
+            <a class="btn btn-outline-secondary" href="/elbillading/maler/@_meter.Id">Avbryt</a>
+        </div>
+    </form>
+}
+
+@code {
+    private Meter? _meter;
+    private MeterReading? _latest;
+    private string? _label;
+    private bool _isLoading = true;
+    private string? _loadError;
+    private bool _isSaving;
+
+    private string? _timeText;
+    private bool? _ambiguous;
+    private string? _oldEnd;
+    private bool _oldNotRead;
+    private string? _newStart;
+    private bool _newNotRead;
+    private string? _serial;
+    private string? _reason;
+
+    private string? _timeError;
+    private string? _oldEndError;
+    private string? _newStartError;
+    private string? _serialError;
+    private string? _reasonError;
+    private string? _summaryError;
+
+    [Parameter]
+    public int MeterId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+
+        try
+        {
+            var meters = await ChargingService.GetMetersAsync();
+            _meter = meters.FirstOrDefault(meter => meter.Id == MeterId);
+            if (_meter == null)
+            {
+                return;
+            }
+
+            EvCharger? charger = null;
+            HousingUnit? unit = null;
+            if (_meter.EvChargerId is { } chargerId)
+            {
+                charger = await ChargingService.GetChargerAsync(chargerId);
+                unit = charger == null ? null : await HousingUnitService.GetByIdAsync(charger.HousingUnitId);
+            }
+
+            _label = ChargingText.MeterLabel(_meter, charger, unit);
+            var readings = await ChargingService.GetReadingsAsync(MeterId);
+            _latest = readings.Count == 0 ? null : readings[^1];
+            _timeText ??= ChargingInput.ToInputValue(TimeProvider.GetUtcNow().UtcDateTime);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load meter {MeterId} for replacement.", MeterId);
+            _loadError = "Kunne ikke hente måleren. Kontroller at databasen er tilgjengelig og prøv igjen.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_isSaving || _meter == null)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _timeError = _oldEndError = _newStartError = _serialError = _reasonError = _summaryError = null;
+
+        try
+        {
+            var details = ReadForm();
+            if (details == null)
+            {
+                _summaryError = "Rett feilene som er markert og prøv på nytt. Ingenting er lagret.";
+
+                return;
+            }
+
+            var replacement = await MeterRegisterService.ReplaceMeterAsync(_meter.Id, details);
+            Navigation.NavigateTo($"/elbillading/maler/{replacement.NewMeterId}?status=byttet");
+        }
+        catch (MeterRegisterException exception)
+        {
+            _summaryError = $"{ChargingErrorText.Register(exception.Problem)} Ingenting er lagret.";
+        }
+        catch (MeterReadingSequenceException exception)
+        {
+            _oldEndError = ChargingErrorText.Sequence(exception);
+            _summaryError = "Kontroller sluttavlesningen. Ingenting er lagret.";
+        }
+        catch (ArgumentException exception)
+        {
+            ShowArgumentError(exception.ParamName);
+            _summaryError = "Rett feilene som er markert og prøv på nytt. Ingenting er lagret.";
+        }
+        catch (KeyNotFoundException)
+        {
+            _summaryError = "Måleren finnes ikke lenger. Ingenting er lagret.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not replace meter {MeterId}.", MeterId);
+            _summaryError = "Kunne ikke lagre målerbyttet. Ingenting er lagret. Kontroller at databasen er tilgjengelig og prøv på nytt.";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    /// <summary>The details of the form, or null when a field has an error.</summary>
+    private MeterReplacementDetails? ReadForm()
+    {
+        _timeError = ChargingInput.TryConvertToUtc(_timeText, _ambiguous, out var replacedAt);
+
+        decimal? oldEnd = null;
+        if (!_oldNotRead)
+        {
+            _oldEndError = ChargingInput.TryParseKwh(_oldEnd, out oldEnd);
+            if (oldEnd == null)
+            {
+                _oldEndError ??= "Oppgi sluttavlesningen, eller kryss av for at den gamle måleren ikke ble avlest.";
+            }
+        }
+
+        decimal? newStart = null;
+        if (!_newNotRead)
+        {
+            _newStartError = ChargingInput.TryParseKwh(_newStart, out newStart);
+            if (newStart == null)
+            {
+                _newStartError ??= "Oppgi startavlesningen, eller kryss av for at den nye måleren ikke ble avlest.";
+            }
+        }
+
+        _reasonError = string.IsNullOrWhiteSpace(_reason) ? ChargingErrorText.ReasonRequired : null;
+
+        if (_timeError != null || _oldEndError != null || _newStartError != null || _reasonError != null)
+        {
+            return null;
+        }
+
+        return new MeterReplacementDetails
+        {
+            ReplacedAt = replacedAt,
+            Reason = _reason!,
+            NewSerialNumber = _serial,
+            OldEndKwh = oldEnd,
+            OldEndNotRead = _oldNotRead,
+            NewStartKwh = newStart,
+            NewStartNotRead = _newNotRead
+        };
+    }
+
+    private void ShowArgumentError(string? paramName)
+    {
+        switch (paramName)
+        {
+            case nameof(MeterReplacementDetails.ReplacedAt):
+                _timeError = "Tidspunktet kan ikke være i fremtiden eller før år 2000.";
+                break;
+            case nameof(MeterReplacementDetails.OldEndKwh):
+                _oldEndError = ChargingErrorText.ForReadingField(nameof(MeterReadingDetails.Kwh));
+                break;
+            case nameof(MeterReplacementDetails.NewStartKwh):
+                _newStartError = ChargingErrorText.ForReadingField(nameof(MeterReadingDetails.Kwh));
+                break;
+            case nameof(MeterReplacementDetails.NewSerialNumber):
+                _serialError = $"Serienummeret kan ha maks {Meter.MaxSerialNumberLength} tegn.";
+                break;
+            default:
+                _reasonError = $"Begrunnelsen må fylles ut og kan ha maks {MeterReplacement.MaxReasonLength} tegn.";
+                break;
+        }
+    }
+}

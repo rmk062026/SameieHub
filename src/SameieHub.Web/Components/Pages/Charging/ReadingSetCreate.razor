@@ -111,7 +111,12 @@ else
 
         <section class="surface-card form-section">
             <h2>Når leste du av målerne?</h2>
-            <ReadingTimeField Id="readAt" @bind-Value="_readAtText" @bind-AmbiguousIsDaylightTime="_ambiguous" Error="@_timeError" />
+            <ReadingTimeField Id="readAt" @bind-Value="_readAtText" @bind-Value:after="ShowMetersOfTheTime"
+                              @bind-AmbiguousIsDaylightTime="_ambiguous" Error="@_timeError" />
+            @if (_clearedNotice != null)
+            {
+                <div class="alert alert-warning mt-3 mb-0" role="status" data-testid="cleared-values">@_clearedNotice</div>
+            }
         </section>
 
         <section class="surface-card form-section">
@@ -169,6 +174,8 @@ else
     private sealed record Cabinet(int Number, List<Meter> Meters);
 
     private Meter? _mainMeter;
+    private IReadOnlyList<Meter> _allMeters = [];
+    private string? _clearedNotice;
     private List<Cabinet> _cabinets = [];
     private IReadOnlyList<HousingUnit> _units = [];
     private Dictionary<int, EvCharger> _chargersById = [];
@@ -204,7 +211,7 @@ else
             _chargersById = (await ChargingService.GetChargersAsync()).ToDictionary(charger => charger.Id);
 
             var meters = await ChargingService.GetMetersAsync();
-            _mainMeter = meters.FirstOrDefault(meter => meter.IsMain);
+            _allMeters = meters;
 
             var readings = await ChargingService.GetAllReadingsAsync();
             _latestByMeter = [];
@@ -214,8 +221,8 @@ else
                 _latestByMeter[meter.Id] = sorted.Count == 0 ? null : sorted[^1];
             }
 
-            BuildCabinets(meters);
             ResetForm();
+            BuildMeters();
         }
         catch (Exception exception)
         {
@@ -225,6 +232,48 @@ else
         finally
         {
             _isLoading = false;
+        }
+    }
+
+    /// <summary>The meters in service at the time in the form, or those in service now when the time is not readable yet.</summary>
+    private void BuildMeters()
+    {
+        var hasTime = ChargingInput.TryConvertToUtc(_readAtText, _ambiguous ?? false, out var readAt) == null;
+        var meters = _allMeters.Where(meter => hasTime ? meter.WasInServiceAt(readAt) : meter.IsInService).ToList();
+
+        // At the time of a main meter replacement both main meters qualify; the form is then for the new one.
+        _mainMeter = meters.LastOrDefault(meter => meter.IsMain) ?? _allMeters.LastOrDefault(meter => meter.IsMain && meter.IsInService);
+        BuildCabinets(meters);
+    }
+
+    /// <summary>A value typed for a meter that is no longer listed is removed, and the user is told.</summary>
+    private void ShowMetersOfTheTime()
+    {
+        var before = ShownMeters().ToList();
+        BuildMeters();
+
+        var shown = ShownMeters().Select(meter => meter.Id).ToHashSet();
+        var cleared = before.Where(meter => !shown.Contains(meter.Id) && !string.IsNullOrWhiteSpace(ValueOf(meter.Id))).ToList();
+        foreach (var meter in cleared)
+        {
+            _values.Remove(meter.Id);
+        }
+
+        _clearedNotice = cleared.Count == 0
+            ? null
+            : $"En annen måler var i drift på dette tidspunktet. Verdien som sto på {string.Join(", ", cleared.Select(LabelOf))} er fjernet.";
+    }
+
+    private IEnumerable<Meter> ShownMeters()
+    {
+        if (_mainMeter != null)
+        {
+            yield return _mainMeter;
+        }
+
+        foreach (var meter in _cabinets.SelectMany(cabinet => cabinet.Meters))
+        {
+            yield return meter;
         }
     }
 
@@ -248,6 +297,7 @@ else
         _timeError = null;
         _notesError = null;
         _summaryError = null;
+        _clearedNotice = null;
     }
 
     private string LabelOf(Meter meter)
@@ -260,7 +310,7 @@ else
 
         var unit = charger == null ? null : _units.FirstOrDefault(existing => existing.Id == charger.HousingUnitId);
 
-        return ChargingText.MeterLabel(meter, charger, unit);
+        return ChargingText.PhysicalMeterLabel(meter, charger, unit);
     }
 
     private string ValueOf(int meterId) => _values.TryGetValue(meterId, out var text) ? text ?? string.Empty : string.Empty;
@@ -354,6 +404,7 @@ else
     {
         _result = null;
         ResetForm();
+        BuildMeters();
     }
 
     private async Task SaveAsync()
@@ -390,6 +441,11 @@ else
             {
                 _summaryError = ChargingErrorText.Sequence(exception);
             }
+        }
+        catch (MeterNotInServiceException exception)
+        {
+            _fieldErrors[exception.MeterId] = ChargingErrorText.NotInService(exception);
+            _summaryError = "En måler var ikke i drift på tidspunktet. Ingenting er lagret.";
         }
         catch (ArgumentException exception) when (exception.ParamName == nameof(MeterReadingSetDetails.ReadAt))
         {

@@ -29,6 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IChargingFacilityRepository, EfChargingFacilityRepository>();
         services.AddScoped<IEvChargerRepository, EfEvChargerRepository>();
         services.AddScoped<IMeterRepository, EfMeterRepository>();
+        services.AddScoped<IMeterRegisterRepository, EfMeterRegisterRepository>();
         services.AddScoped<IMeterReadingRepository, EfMeterReadingRepository>();
         services.AddSingleton<IDatabaseBackup>(provider => new SqliteDatabaseBackup(
             databasePath,

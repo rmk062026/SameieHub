@@ -38,8 +38,14 @@ else
         }
     </PageHeader>
 
+    @if (Status == "byttet")
+    {
+        <div class="alert alert-success" role="status">Målerbyttet er registrert. Dette er den nye måleren.</div>
+    }
+
     <div class="detail-grid">
-        <MeterReadingsPanel MeterId="_meter.Id" />
+        <PhysicalMeterSection @key="_meter.Id" MeterId="_meter.Id" Version="_readingsVersion" OnChanged="MeterChangedAsync" />
+        <MeterReadingsPanel @key="(_meter.Id, _meterVersion)" MeterId="_meter.Id" OnReadingsChanged="() => _readingsVersion++" />
     </div>
 }
 
@@ -50,17 +56,38 @@ else
     private bool _isLoading = true;
     private string? _loadError;
 
+    // Raised after a change of the physical meter, so the readings are loaded again.
+    private int _meterVersion;
+
+    // Raised after a change of a reading, because the section about the physical meter depends on the readings.
+    private int _readingsVersion;
+
     [Parameter]
     public int MeterId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
         await LoadAsync();
     }
 
+    private async Task MeterChangedAsync()
+    {
+        _meterVersion++;
+        await RefreshAsync();
+    }
+
     private async Task LoadAsync()
     {
         _isLoading = true;
+        await RefreshAsync();
+    }
+
+    /// <summary>Loads the meter without showing the loading state, so the sections keep what they show.</summary>
+    private async Task RefreshAsync()
+    {
         _loadError = null;
 
         try
@@ -80,7 +107,7 @@ else
                 unit = charger == null ? null : await HousingUnitService.GetByIdAsync(charger.HousingUnitId);
             }
 
-            _title = ChargingText.MeterLabel(_meter, charger, unit);
+            _title = ChargingText.PhysicalMeterLabel(_meter, charger, unit);
             _description = _meter.IsMain
                 ? "Den felles hovedmåleren for ladeanlegget."
                 : $"Undermåler i sikringsskap {_meter.CabinetNumber}.";

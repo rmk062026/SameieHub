@@ -1,6 +1,6 @@
 # SameieHub 2.0 – utviklingsplan
 
-**Status 4. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er implementert og venter på gjennomgang**; se [M2a-status](#m2a-status). M2b–M2d og M3–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
+**Status 4. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er implementert og venter på gjennomgang**; se [M2b-status](#m2b-status). M2c, M2d og M3–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
 
 SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
 
@@ -250,7 +250,8 @@ erDiagram
 | `SettlementLines` (beregningslinjer) | `MeterId`, adresse og seksjonsnummer, start og slutt (`PublicId`, tidspunkt, kWh), `Kwh`, `UnitPrice`, `Amount`, `State`, `Reason` | ingen overlappende intervaller per måler blant gjeldende godkjente | M4 |
 | `SettlementCommonItems` (fellesforbruk) | `Kind` (`Difference`, `FixedCost`, `Rounding`, `Common`), `Kwh`, `Amount`, `Rule`, `DecisionReference` | `Rule` tom betyr ikke fordelt | M4 |
 | `SettlementEvents` (godkjenning) | `Action`, `PerformedBy` (tekst), `PerformedAt`, `Comment` | bare tillegg | M4 |
-| `MeterExternalIds` | `Source`, `ExternalId` (GUID), `MeterId`, `ValidFrom`, `ValidTo`, `LinkedAt` | unik (kilde, ekstern ID, `ValidFrom`); perioder overlapper ikke | M2 |
+| `MeterReplacements` (målerbytter) | `OldMeterId`, `NewMeterId`, `ReplacedAt`, `Reason`, `RegisteredAt`, `EndReadingId`, `StartReadingId`, `AnnulledAt`, `AnnulReason` | bare tillegg; feil annulleres | M2b |
+| `MeterExternalIds` | `Source`, `ExternalId` (GUID), `MeterId`, `ValidFrom`, `ValidTo`, `LinkedAt`, `RemovedAt`, `RemovalReason` | unik (kilde, ekstern ID, `ValidFrom`) blant koblinger som ikke er fjernet; perioder overlapper ikke | M2b |
 | `FacilitySetups` (anleggsoppsett) | `ValidFrom`, `SubMeterCount`, `ConfirmedAt`, `PhysicallyVerifiedAt`, `Reason` | bare tillegg; antallet utledes aldri av boenheter, ladere eller avlesninger | M2 |
 | `ImportBatches` | `Source`, `SchemaVersion`, `ContentHash`, `ImportedAt`, antall nye, hoppet over, konflikter | | M5 |
 | `ImportedReadings` | `ExternalId`, `ExternalRevision`, `ExternalRoundId`, `ReadingPublicId`, `ContentHash` | unik (kilde, ekstern ID, revisjon) | M5 |
@@ -486,7 +487,7 @@ M7 deles i egne godkjenninger for a–d, og ingen tjeneste opprettes før a er g
 
 ### M2 – krav
 
-Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2a er implementert (se [M2a-status](#m2a-status)). M2b–M2d er **ikke** påbegynt og krever egen godkjenning.
+Presisert 3. desember 2026. Detaljene står i [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). M2a og M2b er implementert (se [M2a-status](#m2a-status) og [M2b-status](#m2b-status)). M2c og M2d er **ikke** påbegynt og krever egen godkjenning.
 
 **Målere og historikk** (I4 og I8, prinsipielt godkjent):
 
@@ -515,7 +516,7 @@ Inndeling (I19), hver med egen godkjenning: **M2a** historikk, logisk sletting, 
 
 ### M2a-status
 
-Status 4. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.**
+Status 4. desember 2026: **godkjent og flettet til `main`** (pull request 8). Den avbrutte migreringslåsen ble rettet etterpå (pull request 9).
 
 | Del | Resultat |
 |---|---|
@@ -533,7 +534,30 @@ Kjent og gjenstående:
 - Vernet av historikken ligger i programmet og i fremmednøklene. Noen som skriver SQL rett i databasefilen, kan fortsatt endre den.
 - Avlesningslisten og historikken hentes med flere spørringer. Endres noe i en annen fane akkurat imens, kan visningen være ujevn til siden lastes på nytt. Lagrede data påvirkes ikke.
 - Drepes programmet mens en migrering kjører, blir EF Cores migreringslås liggende. Det ble ikke rettet i M2a, men i en egen pull request etterpå: se [ARCHITECTURE.md](ARCHITECTURE.md#oppstart-etter-en-avbrutt-migrering).
-- Målerbytte, antall undermålere og avlesningsrunder hører til M2b–M2d.
+- Målerbytte kom i M2b. Antall undermålere og avlesningsrunder hører til M2c og M2d.
+
+### M2b-status
+
+Status 4. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.** Datamodellen og reglene for manglende verdi, tidspunkt og annullering ble godkjent av eieren før implementasjonen.
+
+| Del | Resultat |
+|---|---|
+| Fysisk måler | egen rad med `PublicId`, serienummer, `InstalledAt`, `RetiredAt`; ukjent er tomt |
+| Målerbytte | ett tidspunkt, slutt- og startverdi (eller avkryssing for ikke avlest), obligatorisk begrunnelse, alt eller ingenting |
+| Annullering | med begrunnelse, bare mens den nye måleren ikke har andre avlesninger enn startavlesningen fra byttet; bare byttets egne to avlesninger slettes logisk; alt bevares |
+| Forbruk | regnes per fysisk måler og summeres per plass; manglende verdi gir ufullstendig |
+| Koblinger | `MeterExternalIds` med periode; deles ved bytte; opprettes ikke fra brukergrensesnittet ennå |
+| Migrering | `AddPhysicalMeters` legger til og lager to indekser på nytt; ingen verdi eller ID endres |
+
+Kjent og gjenstående:
+
+- Ingen side oppretter koblinger til Ladeavlesnings ID-er; det kommer med importen (M5).
+- Rettelse av serienummer og «Tatt i bruk» har ingen endringshistorikk.
+- En måler kan ikke byttes bakover i tid hvis den gamle har avlesninger på eller etter byttetidspunktet.
+- En startverdi som er fylt inn etter byttet, hører ikke til byttets egne avlesninger. Den må slettes av brukeren før byttet kan annulleres. Avlesninger på en annullert måler kan ikke gjenopprettes.
+- Annullering fjerner også koblinger som er lagt inn på den nye måleren etter byttet (ingen side oppretter koblinger ennå).
+- Faller en periodegrense nøyaktig på et bytte, gjelder vanlig 24-timers toleranse ved grensen.
+- En database som er oppgradert, kan ikke brukes av en eldre programversjon.
 
 ### M1-status
 

@@ -61,6 +61,9 @@ Registrere, vise, redigere, søke etter, deaktivere/reaktivere og slette. Bare a
 - Målerstander lagres med inntil seks desimaler og rundes aldri; flere desimaler avvises.
 - Korrigering, sletting og gjenoppretting krever begrunnelse, og tidligere verdier bevares i en endringshistorikk. Sletting er logisk: avlesningen tas ut av beregningene, men fjernes ikke.
 - Målere og avlesninger har stabile offentlige ID-er.
+- **Fysiske målere:** hver måler har egen identitet, serienummer og periode i drift. Ukjente opplysninger står som ukjent. Et målerbytte krever begrunnelse, lagres alt eller ingenting og beholder den gamle målerens historikk. Et feil bytte annulleres med begrunnelse. Annulleringen sletter eller endrer aldri en avlesning som er registrert utenom byttet.
+- Forbruk regnes aldri mellom målerstander fra to fysiske målere. Mangler slutt- eller startavlesning ved et bytte, er perioden ufullstendig.
+- Koblinger til andre kilders måler-ID-er har gyldighetsperiode og overlapper ikke.
 - **Avstemming:** differanse = hovedmålerens forbruk − summen av undermålernes. Den er bare fullstendig med hovedmåler og åtte undermålere med dokumentert forbruk; ellers vises hva som mangler. Manglende verdier estimeres aldri.
 
 ## Møter

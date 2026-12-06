@@ -79,6 +79,18 @@ public static class ChargingText
         };
     }
 
+    /// <summary>The name of one physical meter: the name of its place, and whether it is no longer in service.</summary>
+    public static string PhysicalMeterLabel(Meter meter, EvCharger? charger, HousingUnit? unit)
+    {
+        var place = MeterLabel(meter, charger, unit);
+        if (meter.IsInService)
+        {
+            return place;
+        }
+
+        return meter.IsAnnulled ? $"{place} – annullert måler" : $"{place} – tidligere måler, tatt ut {Time(meter.RetiredAt!.Value)}";
+    }
+
     /// <summary>The name shown for a meter line: the address of the housing unit for a sub meter.</summary>
     public static string MeterLabel(Meter meter, EvCharger? charger, HousingUnit? unit)
     {

@@ -109,7 +109,7 @@ public class FakeMeterRepository : IMeterRepository
         return Task.FromResult(meters);
     }
 
-    public Task UpdateAsync(Meter meter)
+    public Task UpdateCabinetNumberAsync(Meter meter)
     {
         return Task.CompletedTask;
     }
