@@ -46,7 +46,7 @@ wwwroot/app.css  designvariabler og felles stiler
 | `/innstillinger/sikkerhetskopi` | Lag og last ned sikkerhetskopi; kontroller, bekreft og forbered gjenoppretting; resultat etter omstart | Funksjonell |
 | `/om` | Om SameieHub: versjon, lokal lagring, hvor hjelp finnes (M8-5) | Funksjonell |
 
-Sidemeny på bred skjerm (≥ 768 px); på smal skjerm en toppstripe med menyknapp.
+Sidemeny på bred skjerm (≥ 992 px); under det en fast toppstripe med menyknapp (mobil og nettbrett). På bred skjerm står en smal toppstripe over innholdet med «Lokal installasjon».
 
 ### Navigasjonsregler (M5D-R6)
 - **Hovedmeny, i denne rekkefølgen:** Oversikt, Styresaker, Møter, Oppgaver, Boenheter, Elbillading, og «Sikkerhetskopi» adskilt nederst (egen strek; på bred skjerm nederst i sidemenyen). Ingen fast bunnmeny.
@@ -66,7 +66,7 @@ Sidemeny på bred skjerm (≥ 768 px); på smal skjerm en toppstripe med menykna
 - **Kjente begrensninger (tilgjengelighet):** programmet er ikke testet med ekte skjermleser. Feilmeldinger ved vanlige felt er ikke koblet til feltet med `aria-describedby`. Fokusmarkering og kontrast er målt og vurdert i nettleser, ikke revidert mot WCAG med verktøy. Trykkflater er målt i emulert vindu, ikke på en fysisk telefon. På skrivebord (over 992 px) er knappene musestørrelse.
 
 ## Stil
-- Farger og radius er CSS-variabler i `:root` i `app.css` (`--sh-primary`, `--sh-sidebar`, …). Endre der for å endre hele designet.
+- Farger, radius, skygge og fokusring er CSS-variabler i `:root` i `app.css` (`--sh-primary`, `--sh-accent`, `--sh-sidebar`, statusfarger som `--sh-success-bg`/`-ink`, …). Endre der for å endre hele designet. Paletten er hentet fra Ladeavlesning (marineblå `#183555`, aksent `#17685f`, bakgrunn `#f3f6fa`, tekst `#172b47`, fokus `#9a5a08`).
 - Layout-stiler ligger i `*.razor.css` (Blazor CSS-isolasjon); felles stiler (knapper, kort, tabell, skjema) i `app.css`.
 - Ikoner er små inline SVG-er i `NavMenu.razor`.
 - Statusmerkelapper (`.status-badge`) har alltid tekst; fargen er bare en hjelp. Styresaker: Ny (blå), Under behandling (gul), Vedtatt (grønn), Avsluttet (grå); prioritet: Lav (grå), Normal (blå), Høy (rød).
@@ -162,5 +162,56 @@ Fra M8-5 står en klargjort gjenoppretting som en gul boks med «Gjenopprettinge
 - Agendapunkter flyttes med knappene Opp og Ned, ikke dra og slipp, så det virker med tastatur.
 - Styresaksiden har seksjonen «Behandlet i møter».
 
+## Plan for UI-forbedring (7. desember 2026)
+**Status:** trinn 1 (designtokens, meny, toppfelt, faner, knapper og layout) er gjort i fase 1 og venter på visuell gjennomgang. Trinn 2–5 er ikke gjort.
+
+Retning: samme uttrykk som Ladeavlesning (lys bakgrunn, hvite kort, mørk marineblå primærfarge, dempet grønn/turkis aksent, tydelige tabeller, faner og statusmarkeringer). Dette er en plan, ikke en endring. Ingen databasemodell, forretningslogikk eller migrering berøres, og ingen sider skrives om.
+
+**Prinsipp:** designet skiftes i fellesstilene, ikke side for side. Sidene bruker allerede `surface-card`, `stat-card`, `data-table`, `status-badge`, `quick-tabs` og `PageHeader`, så de fleste endringene gjøres i `app.css` og noen få delte komponenter.
+
+### Trinn 1: designtokens (liten PR, størst effekt)
+- `app.css` `:root`: bytt `--sh-primary`, `--sh-sidebar` og `--sh-bg` til Ladeavlesnings marineblå og lyse bakgrunn, og legg til `--sh-accent` (dempet grønn/turkis) og `--sh-accent-soft`. Hent verdiene fra Ladeavlesnings stilark ved implementering (prosjektet leses bare, endres ikke). Kontrast måles på nytt (4,5:1 for tekst).
+- Aksenten brukes sparsomt: aktiv fane, positiv status (`status-decided`, `is-active`), små tall-markeringer. Primærknapper forblir marineblå.
+- `NavMenu.razor.css`: menyen følger samme farger. `QuickTabs` (`.quick-tab`) endres fra piller til tydelige faner med understrek for valgt side, siden de nå er hovednavigasjonen i Elbillading.
+
+### Trinn 2: få nye komponenter
+1. **`StatCard` / `StatRow`**: samler `.stat-card`, `.stat-link` og `.stat-alert`, som i dag skrives for hånd i Oversikt, Elbillading og rundesiden (`stat-value` og `stat-label` gjentas). Parametre: verdi, etikett, valgfri lenke og tone (normal, advarsel, god).
+2. **`StatusBadge`** (generell, med `Tone`): erstatter `ChargerStatusBadge`, `BoardCaseStatusBadge` og `status-badge ...` skrevet direkte i rundesiden og avstemmingen. Tekst vises alltid; fargen er bare en hjelp.
+3. **`DataTable`-hjelper (`ResponsiveTable`)**: pakker `table-responsive`, `data-table`, skjult `caption` og mobilvisning som kort. Har størst gevinst på sider med brede tabeller (rundenes målere, avstemming, målerhistorikk).
+Ingen flere nye komponenter i første omgang. `PageHeader`, `QuickTabs`, `DetailItem`, `Disclosure`, `ActionFeedback`, `ScopeField` og `MoreMenu` gjenbrukes uendret.
+
+### Sider
+| Side | Det som bør forbedres | Gjenbruk |
+|---|---|---|
+| Oversikt (`Dashboard.razor`) | tre tall er bra, men elbilladingen er en liten statuslinje. Legg en rad med fire til seks nøkkeltall (forfalte oppgaver, åpne saker, siste avstemming, åpen avlesningsrunde, manglende avlesninger) og la «Må følges opp» og «Kommende saker» stå som kort under. Åpen runde og avstemming som kort med én tydelig handling | `stat-row`, `overview-grid`, `DashboardChargingSection` |
+| Elbillading / anlegg (`ChargingIndex`, `FacilitySetupPage`) | «Status for ladeanlegget» er et langt detaljkort: vis i stedet fire tall (undermålere, avlest sist, siste avstemming, advarsler) og la detaljene ligge i `Disclosure`. Laderlisten grupperes etter skap som i dag, men med statusmerke og målerens siste avlesning i samme rad. Anlegg bør vise tilstanden «oppgitt, ikke kontrollert» som en tydelig merkelapp | `StatCard`, `Disclosure`, `data-table`, `ChargingTabs` |
+| Avlesningsrunder (`ReadingRoundsPage`, `ReadingRoundPage`) | listen: legg en fremdriftslinje «5 av 9 avlest» i stedet for tre tall. Rundesiden: «Før runden kan fullføres» som en sjekkliste øverst, målertabellen med sticky inndataradeger, og handlingsknappene (Kontroller, Fullfør, Avbryt) i en fast rad nederst på smal skjerm. Opprinnelsesmerking (opprettet av runden eller knyttet i etterkant) som liten merkelapp | `StatCard`, `StatusBadge`, `ResponsiveTable`, `ActionFeedback` |
+| Målerhistorikk (`MeterHistoryPage`) | tabellen med forbruk siden forrige er kjernen: sticky overskrift, høyrejusterte tall, tydelig rad for målerbytte, og «Endringshistorikk» i `Disclosure` som i dag. Korrigering og sletting åpnes i rad eller dialog uten sidebytte | `ResponsiveTable`, `Disclosure`, `ReadingHistorySection` |
+| Avstemming (`ReconciliationPage`, `ReconciliationView`) | øverst fire tall (hovedmåler, sum undermålere, differanse i kWh og i prosent) og en tydelig status (fullstendig, ufullstendig, ikke fysisk kontrollert). Per-måler-tabellen som kort på smal skjerm. Forklaringen («differansen fordeles ikke») blir en rolig informasjonsboks, ikke en lang tekst | `StatCard`, `StatusBadge`, `reconciliation-explanation` |
+| Faktura og avregning (M3/M4) | planlegges med de samme byggesteinene: en liste med perioder og status (utkast, godkjent), et detaljkort med tall øverst, og en per-bolig-tabell med fordeling. En ny fane «Avregning» legges i `ChargingTabs` først når M3/M4 er godkjent. Ingen egen design nødvendig utover komponentene over | `QuickTabs`, `StatCard`, `ResponsiveTable`, `StatusBadge` |
+
+### Mobil i nettleser
+- Sidemenyen er en hamburgermeny under 992 px (fase 1: grensen er flyttet fra 768 px, så nettbrett i stående format får samme fast stripe som mobil, og berøringsreglene under 992 px stemmer med menyen). Stripen er fast øverst.
+- Tabeller som kort: under 576 px blir hver rad et kort (etikett over verdi) via `ResponsiveTable`, som i dag bare er gjort for oppgavelister. Ingen vannrett rulling.
+- Faner under 576 px: vannrett rullbar rad med synlig valgt fane, ikke linjebrudd.
+- Handlinger som må nås med tommel (Registrer, Fullfør) ligger nederst på rundesiden; trykkflater minst 44 px.
+- Ingen egen mobilapp eller egen mobilvisning: samme sider, samme komponenter. Ladeavlesning-appen forblir stedet for avlesning på stedet.
+
+### Anbefalt rekkefølge (hver for seg som egen PR)
+1. Designtokens og meny/faner (bare CSS og `NavMenu`/`QuickTabs`). Lav risiko, hele appen får nytt uttrykk.
+2. `StatCard` og `StatusBadge`, tatt i bruk på Oversikt og Elbillading.
+3. `ResponsiveTable` på avlesningsrunder, målerhistorikk og avstemming (inkludert mobilvisning).
+4. Oversikt og runderside som helhet (sjekkliste, fremdrift, faste handlinger).
+5. Faktura og avregning først etter M3/M4.
+Hvert trinn har egne bUnit-tester der markup endres, og beholder `data-testid` og etiketter som testene bruker. Tilgjengelighet (kontrast, fokus, skjermleser) måles på nytt etter trinn 1 og 3.
+
 ## Ikke laget ennå
 Endringshistorikk for styresaker.
+
+## Fase 1 av UI-forbedringen (designtokens, meny og faner)
+- **Tokens:** palette, radius (`--sh-radius-sm` og `--sh-radius`), skygge og fokusring ligger i `:root`. Statusfarger (info, suksess, advarsel, feil, nøytral) er tokens, og de gamle fargekodene i `app.css` bruker dem. Kontrast er regnet ut: tekst mot bakgrunn minst 5,7:1, lenker 6,1:1, statusmerker minst 6,7:1, fokusring minst 5:1, og kantlinjen rundt felt (`--sh-border-strong`) 3,5:1.
+- **Meny og toppfelt:** marineblå sidemeny med aktiv side markert med en turkis kant, ikon i aksentfarge for merket, og fast toppstripe på mobil og nettbrett. Tastaturfokus er hvit ring i menyen og gul/brun ring ellers.
+- **Faner (`QuickTabs`):** vannrett rad med linje under og turkis strek under valgt fane; rullbar på smal skjerm. Samme komponent som før, uendret markup.
+- **Knapper og kort:** avrundede knapper (minst 40 px, 44 px under 992 px), `btn-outline-secondary` i marineblått, kort med diskret ramme og skygge, tabellhoder og hover-rad.
+- **Layout:** innholdet er opptil 72 rem bredt, med mer luft på bred skjerm.
+- **Ikke endret:** komponentene, `data-testid`, funksjonalitet, databasemodell og forretningslogikk. Tabeller blir fortsatt ikke til kort overalt (trinn 3).

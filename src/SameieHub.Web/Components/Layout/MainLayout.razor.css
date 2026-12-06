@@ -10,20 +10,63 @@
 }
 
 .app-content {
-    max-width: 62rem;
+    max-width: 72rem;
     margin: 0 auto;
-    padding: 1.5rem 1rem 3rem;
+    padding: 1.25rem 1rem 3rem;
 }
 
-@media (min-width: 768px) {
+.app-topbar {
+    display: none;
+}
+
+@media (min-width: 576px) {
+    .app-content {
+        padding: 1.75rem 1.5rem 3.5rem;
+    }
+}
+
+@media (min-width: 992px) {
     .app-shell {
         flex-direction: row;
     }
 
+    .app-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        min-height: 3.5rem;
+        padding: 0 2.5rem;
+        background: var(--sh-surface);
+        border-bottom: 1px solid var(--sh-border);
+    }
+
+    .app-column {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+    }
+
     .app-content {
-        padding: 2.5rem 2.5rem 4rem;
+        padding: 2.25rem 2.5rem 4rem;
     }
 }
+
+.local-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sh-muted);
+    font-size: 0.85rem;
+}
+
+    .local-badge::before {
+        content: "";
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: var(--sh-accent);
+    }
 
 #blazor-error-ui {
     color-scheme: light only;

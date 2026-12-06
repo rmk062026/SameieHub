@@ -15,11 +15,17 @@ else
 <div class="app-shell">
     <NavMenu />
 
-    <main @ref="_content" id="main-content" class="app-main" tabindex="-1">
-        <div class="app-content">
-            @Body
-        </div>
-    </main>
+    <div class="app-column">
+        <header class="app-topbar">
+            <span class="local-badge">Lokal installasjon. Dataene ligger bare på denne maskinen.</span>
+        </header>
+
+        <main @ref="_content" id="main-content" class="app-main" tabindex="-1">
+            <div class="app-content">
+                @Body
+            </div>
+        </main>
+    </div>
 </div>
 }
 
