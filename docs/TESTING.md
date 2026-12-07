@@ -105,6 +105,9 @@ Testen som holder programmet fast midt i migreringen, må ta skrivelåsen i det 
 | `Domain/ReadingRoundTests` | rundereglene med fakes: tom, delvis og fullført runde, 0 mot manglende, 2/5/8 undermålere, målerbytte, tilstandsoverganger, foreldet nummer, dobbeltregistrering, avbrutt runde, tilknytning og avbrudd av avlesninger som fantes fra før (M2d) |
 | `Infrastructure/ReadingRoundPersistenceTests` | migreringen `AddReadingRounds`, runder i SQLite, samtidige faner, korreksjon og sletting etter fullføring, tilknytning og avbrudd (også gjentatt og samtidig), foreldet fullføring, databasens egne sperrer (M2d) |
 | `Web/ReadingRoundPagesTests` | listen og rundesiden (M2d) |
+| `Domain/PowerInvoiceTests` | strømfakturaer med fakes (M3a): de to fiktive eksemplene, faktura uten linjer, kreditnota og negative beløp, korreksjon, duplikat og lovlige unntak, utkast uten periode, statusoverganger, historikk, utdatert skjermbilde, avvik mellom linjer og totaler, mva som aldri beregnes, desimalpresisjon, og at kWh aldri summeres |
+| `Infrastructure/PowerInvoicePersistenceTests` | fakturaer i SQLite (M3a): eksemplene etter omstart, eksakte beløp, linjer erstattet med gammel verdi i revisjonen, databasens egne sperrer, samtidige registreringer og endringer, og at målere, avlesninger og runder aldri endres |
+| `Infrastructure/PowerInvoicesUpgradeTests` | migreringen `AddPowerInvoices` mot en database med eksisterende data: hver rad i hver tabell uendret, bare tre nye tomme tabeller (M3a) |
 | `Web/FacilitySetupPageTests` | siden Anlegg og avstemmingsvisningen, merking av ikke kontrollert antall, 0 kWh mot manglende, 2/5/8 undermålere (M2c) |
 
 ## GitHub Actions

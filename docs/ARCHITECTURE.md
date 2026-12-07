@@ -1154,3 +1154,25 @@ erDiagram
 | Koblingen har opprinnelse og frigjøringstidspunkt; unik indeks bare for aktive koblinger (`"ReleasedAt" IS NULL`) | slette koblingen ved avbrudd | historikken om at avlesningen var knyttet bevares, og avlesningen kan knyttes til en ny runde |
 
 Reglene ligger i `Domain/ReadingRoundRules.cs` (ingen lagring), tilstanden i `Domain/ReadingRound.cs`, og `Domain/ReadingRoundService.cs` kaller dem. `Infrastructure/Persistence/EfReadingRoundRepository.cs` leser registeret, kaller planen og lagrer alt i én transaksjon. Endringer av en avlesning som hører til en runde (`EfMeterReadingRepository.SaveChangeAsync`) øker i samme transaksjon rundens `Revision`, fjerner kontrollen i et utkast, og avviser flytting av tidspunktet og gjenoppretting i en avbrutt runde. Databasen har egne sperrer: ett utkast om gangen, ett tidspunkt per runde som ikke er avbrutt, én aktiv runde per avlesning, og restriktive fremmednøkler. Migreringen `AddReadingRoundLinkOrigin` legger til `Origin` og `ReleasedAt` (eksisterende koblinger blir `LinkedLater`, som er det trygge valget) og bygger om den unike indeksen.
+
+#### Strømfakturaer (M3a)
+
+Fakturabeløp og målt strøm er to atskilte ting: tabellene `PowerInvoices`, `PowerInvoiceLines` og `PowerInvoiceRevisions` peker bare på anlegget (`ChargingFacilities`) og på hverandre, aldri på målere, avlesninger eller runder. Det er en egen test på.
+
+```mermaid
+erDiagram
+    ChargingFacilities ||--o{ PowerInvoices : "gjelder"
+    PowerInvoices ||--o{ PowerInvoiceLines : "linjer (valgfrie)"
+    PowerInvoices ||--o{ PowerInvoiceRevisions : "historikk"
+    PowerInvoices |o--o{ PowerInvoices : "rettes av"
+```
+
+| Valg | Alternativ | Begrunnelse |
+|---|---|---|
+| Samme mønster som runder: `IPowerInvoiceRepository` med `ReadAsync` og `SaveAsync(plan)` | metoder per handling | reglene leser alle fakturaer i samme transaksjon som lagrer resultatet, så duplikat og utdatert skjermbilde avgjøres på det som er lagret nå |
+| Historikk som tekst (`SnapshotJson`) | én kolonne per felt i en revisjonstabell | historikken avhenger ikke av fakturaens kolonner, og linjene følger med uten en tabell til |
+| Linjene erstattes ved endring | linjer med egen historikk | linjene er gjeldende tilstand; det de var står i revisjonen |
+| Avvik beregnes, lagres ikke | lagre et avviksfelt | et lagret avvik kan bli utdatert; forklaringen (`DiscrepancyNote`) lagres |
+| `DateOnly` for datoer, `decimal` som eksakt tekst | tidspunkt i UTC | en faktura har datoer, ikke tidspunkt; beløp og kWh mister ingen desimaler |
+
+Reglene ligger i `Domain/PowerInvoiceRules.cs` (ingen lagring), tilstanden i `Domain/PowerInvoice.cs`, og `Domain/PowerInvoiceService.cs` kaller dem. `Infrastructure/Persistence/EfPowerInvoiceRepository.cs` lagrer i én transaksjon. Databasens egne sperrer: unik (leverandørnøkkel, referansenøkkel, dokumenttype) blant fakturaer som ikke er ugyldige, perioden (begge datoer eller ingen, og mangler bare i utkast eller ugyldig faktura), og restriktive fremmednøkler.

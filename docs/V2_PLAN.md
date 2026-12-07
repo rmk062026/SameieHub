@@ -1,6 +1,6 @@
 # SameieHub 2.0 – utviklingsplan
 
-**Status 7. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er ferdig og flettet til `main`**; se [M2b-status](#m2b-status). **M2c er ferdig og flettet til `main`**; se [M2c-status](#m2c-status). **M2d (avlesningsrunder) er ferdig og flettet til `main`** (pull request 12); se [M2d-status](#m2d-status). **M3 (strømfakturaer) er planlagt og beslutningene D1–D7 er tatt 7. desember 2026; datamodellen er ikke låst før anonymiserte eksempler er gjennomgått**; se [M3-plan](#m3-plan). M4–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
+**Status 7. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er ferdig og flettet til `main`**; se [M2b-status](#m2b-status). **M2c er ferdig og flettet til `main`**; se [M2c-status](#m2c-status). **M2d (avlesningsrunder) er ferdig og flettet til `main`** (pull request 12); se [M2d-status](#m2d-status). **M3a (strømfakturaer: domene, lagring og migrering) er implementert og venter på gjennomgang.** M3-modellen er godkjent for implementering på grunnlag av fiktive testeksempler; validering mot reelle anonymiserte fakturaer gjenstår før pilot og før økonomiske oppgjør. Se [M3-plan](#m3-plan) og [M3a-status](#m3a-status). M4–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
 
 SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
 
@@ -516,7 +516,7 @@ Inndeling (I19), hver med egen godkjenning: **M2a** historikk, logisk sletting, 
 
 ### M3-plan
 
-Status 7. desember 2026: **modellen er godkjent; M3a starter når denne dokumentasjonen er flettet.** Eieren godkjente oppdelingen i M3a, M3b og M3c, tok beslutningene D1–D7, og godkjente modelljusteringene og S12–S15 etter gjennomgangen av to fiktive fakturaer (se under). Eksemplene er fiktive og bekrefter ikke hvordan virkelige fakturaer ser ut; det eksemplene ikke viser (strømstøtte, kreditnota, akonto, avrunding, flere perioder) er støttet av modellen, men ikke bekreftet. M3 registrerer bare fakturagrunnlag: ingen fordeling mellom boenheter, ingen pris per kWh, ingen avregning (M4), og ingen avlesning, runde eller avstemming endres. Fakturert strøm og fysisk målt strøm holdes alltid atskilt.
+Status 7. desember 2026: **modellen er godkjent og M3a er implementert (se [M3a-status](#m3a-status)); M3b og M3c er ikke påbegynt.** Eieren godkjente oppdelingen i M3a, M3b og M3c, tok beslutningene D1–D7, og godkjente modelljusteringene og S12–S15 etter gjennomgangen av to fiktive fakturaer (se under). Eksemplene er fiktive og bekrefter ikke hvordan virkelige fakturaer ser ut; det eksemplene ikke viser (strømstøtte, kreditnota, akonto, avrunding, flere perioder) er støttet av modellen, men ikke bekreftet. M3 registrerer bare fakturagrunnlag: ingen fordeling mellom boenheter, ingen pris per kWh, ingen avregning (M4), og ingen avlesning, runde eller avstemming endres. Fakturert strøm og fysisk målt strøm holdes alltid atskilt.
 
 #### Beslutninger (7. desember 2026)
 
@@ -647,6 +647,17 @@ Eksemplene gis som tekst i samtalen og **lagres ikke i repoet** (offentlig). Byt
 4. **M3c:** sammenligning av fakturaperiode og avlesningsperiode, og av kWh på faktura og målt kWh, side om side. Ufullstendig avstemming vises som ikke beregnet og regnes aldri som godkjent.
 
 Ordinær database, demodatabase, målerhistorikk og Ladeavlesning røres ikke.
+
+### M3a-status
+
+Status 7. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.** Bare domene, lagring og migrering; ingen sider (M3b) og ingen sammenligning med målt forbruk (M3c).
+
+- **Domene:** `PowerInvoice` (med `PowerInvoiceLine`), `PowerInvoiceRevision`, `PowerInvoiceRules` (ingen lagring) og `PowerInvoiceService`. Modellen er den godkjente fra planen over, med disse presiseringene: fakturaen har `UpdatedAt`, og `SupplierKey` og `ReferenceKey` (teksten uten forskjell på store og små bokstaver og ekstra mellomrom) som databasens unike indeks bruker; `PowerInvoicePlan` har `ReplacesLines`.
+- **Avvik** (linjer mot total, mva mot totaler, mengde × pris mot linjebeløp) beregnes av `PowerInvoiceRules.FindDiscrepancies` og lagres ikke. Bare det dokumentet oppgir sammenlignes, og et beløp som er lik det beregnede avrundet til hele øre regnes ikke som avvik. En faktura med uforklart avvik kan registreres, men ikke kontrolleres; forklaringen står i `DiscrepancyNote`.
+- **Historikk:** hver endring og hver ugyldiggjøring lagrer fakturaen slik den var (hode og linjer, som tekst i `PowerInvoiceRevisions.SnapshotJson`) med begrunnelse. Linjene er gjeldende tilstand og erstattes ved endring; verdiene de hadde står i revisjonen. Å kontrollere en faktura lager ingen revisjon, siden ingenting går tapt; tidspunkt og navn står på fakturaen, og står i neste revisjon hvis den endres.
+- **Samtidige endringer:** `Revision` på fakturaen må stemme med skjermbildet (`ChangedInTheMeantime`), og databasens unike indekser holder hvis to programmer skriver samtidig (samme leverandør, referanse og dokumenttype gir `Duplicate`).
+- **Databasen** har restriktive fremmednøkler, en CHECK-regel for perioden (begge datoer eller ingen, og kun mangler i utkast eller ugyldig faktura), og ingen kobling til målere, avlesninger eller runder. Migreringen `AddPowerInvoices` oppretter bare tre nye tabeller.
+- **Ikke gjort i M3a:** sider, sammenligning med målt kWh, fordeling og pris per kWh (M4), og validering mot reelle anonymiserte fakturaer.
 
 ### M2a-status
 
