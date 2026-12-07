@@ -1,0 +1,47 @@
+@if (Href != null)
+{
+    <a class="stat-card stat-link @AlertClass" href="@Href" @attributes="AdditionalAttributes">
+        <span class="stat-value">@Value</span>
+        <span class="stat-label">@Label</span>
+        @if (Hint != null)
+        {
+            <span class="stat-hint">@Hint</span>
+        }
+    </a>
+}
+else
+{
+    <div class="stat-card @AlertClass" @attributes="AdditionalAttributes">
+        <span class="stat-value">@Value</span>
+        <span class="stat-label">@Label</span>
+        @if (Hint != null)
+        {
+            <span class="stat-hint">@Hint</span>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Value { get; set; } = string.Empty;
+
+    /// <summary>A short line under the label that says more about the figure, for example what is missing.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
+    /// <summary>When set, the whole card is a link.</summary>
+    [Parameter]
+    public string? Href { get; set; }
+
+    /// <summary>Marks the card with a red edge when the figure shows something that needs attention.</summary>
+    [Parameter]
+    public bool Alert { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string AlertClass => Alert ? "stat-alert" : string.Empty;
+}

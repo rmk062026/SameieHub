@@ -25,6 +25,33 @@ public static class ReadingRoundText
         };
     }
 
+    /// <summary>The round that the key figures show: the open draft, otherwise the latest completed round. Null when there is none.</summary>
+    public static ReadingRoundOverview? FigureRound(IReadOnlyList<ReadingRoundOverview> rounds)
+    {
+        return rounds.FirstOrDefault(round => round.Round.IsDraft)
+            ?? rounds.FirstOrDefault(round => round.Round.Status == ReadingRoundStatus.Completed);
+    }
+
+    public static string FigureLabel(ReadingRoundOverview round)
+    {
+        return round.Round.IsDraft ? "Avlesningsrunde pågår" : "Siste avlesningsrunde";
+    }
+
+    public static string FigureValue(ReadingRoundOverview round)
+    {
+        return round.Round.IsDraft ? $"{round.ReadCount} av {round.ExpectedCount}" : Status(round.Round.Status);
+    }
+
+    public static string FigureHint(ReadingRoundOverview round)
+    {
+        if (!round.Round.IsDraft)
+        {
+            return ChargingText.Time(round.Round.ReadAt);
+        }
+
+        return round.MissingCount == 0 ? "Alle er avlest" : $"{round.MissingCount} mangler";
+    }
+
     public static string Href(ReadingRound round) => $"/elbillading/runder/{round.PublicId}";
 
     /// <summary>The meter in a table: its name, and the cabinet for a sub meter.</summary>

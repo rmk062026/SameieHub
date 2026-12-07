@@ -122,7 +122,7 @@ public class DashboardTests : UiTestBase
 
         var cut = RenderDashboard();
 
-        var labels = cut.FindAll(".stat-card .stat-label").Select(label => label.TextContent).ToList();
+        var labels = cut.FindAll("[data-testid=status-summary] .stat-card .stat-label").Select(label => label.TextContent).ToList();
         Assert.Equal(["Forfalte oppgaver", "Åpne oppgaver", "Åpne styresaker"], labels);
     }
 

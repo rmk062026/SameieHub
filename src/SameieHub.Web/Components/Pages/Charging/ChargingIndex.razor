@@ -1,6 +1,7 @@
 @page "/elbillading"
 @inject ChargingService ChargingService
 @inject HousingUnitService HousingUnitService
+@inject ReadingRoundService RoundService
 @inject ILogger<ChargingIndex> Logger
 
 <PageTitle>Elbillading – SameieHub</PageTitle>
@@ -56,6 +57,27 @@ else if (_facility == null)
 }
 else if (_overview != null)
 {
+    <div class="stat-row stat-row-wide" data-testid="charging-summary">
+        <StatCard Label="Ladere" Value="@_overview.RegisteredChargers.ToString()" Hint="@($"{_overview.InUse} i bruk")" data-testid="chargers-figure" />
+        @if (_reconciliation == null)
+        {
+            <StatCard Label="Siste avstemming" Value="Ingen ennå" Hint="Krever to avlesninger av hovedmåleren" Href="/elbillading/avstemming" data-testid="reconciliation-figure" />
+        }
+        else if (_reconciliation.IsComplete)
+        {
+            <StatCard Label="Siste avstemming" Value="@ChargingText.SignedKwh(_reconciliation.Difference!.Value)" Hint="@ReconciliationHint" Href="/elbillading/avstemming" data-testid="reconciliation-figure" />
+        }
+        else
+        {
+            <StatCard Label="Siste avstemming" Value="Ufullstendig" Hint="@(ReconciliationHint + ". Differansen er ikke beregnet.")" Alert="true" Href="/elbillading/avstemming" data-testid="reconciliation-figure" />
+        }
+        <StatCard Label="Ladere uten avlesning" Value="@WithoutReading.ToString()" Hint="@(WithoutReading == 0 ? "Alle har en målerstand" : "Mangler målerstand")" Alert="@(WithoutReading > 0)" data-testid="missing-readings-figure" />
+        @if (_round != null)
+        {
+            <StatCard Label="@ReadingRoundText.FigureLabel(_round)" Value="@ReadingRoundText.FigureValue(_round)" Hint="@ReadingRoundText.FigureHint(_round)" Href="@ReadingRoundText.Href(_round.Round)" data-testid="round-figure" />
+        }
+    </div>
+
     <section class="surface-card" aria-labelledby="status-title" data-testid="charging-status">
         <h2 id="status-title">Status for ladeanlegget</h2>
         <dl class="detail-list">
@@ -190,6 +212,7 @@ else if (_overview != null)
     private ChargingFacility? _facility;
     private ChargingOverview? _overview;
     private ChargingReconciliation? _reconciliation;
+    private ReadingRoundOverview? _round;
     private IReadOnlyList<HousingUnit> _units = [];
     private bool _isLoading = true;
     private string? _loadError;
@@ -219,6 +242,7 @@ else if (_overview != null)
 
                 _overview = ChargingOverview.Create(_units, chargers, meters, readings);
                 _reconciliation = await ChargingService.ReconcileLatestPeriodAsync();
+                _round = ReadingRoundText.FigureRound(await RoundService.GetRoundsAsync());
             }
         }
         catch (Exception exception)
@@ -229,6 +253,27 @@ else if (_overview != null)
         finally
         {
             _isLoading = false;
+        }
+    }
+
+    private int WithoutReading => _overview!.Rows.Count(row => row.LastReading == null);
+
+    private string ReconciliationHint
+    {
+        get
+        {
+            var hint = ChargingText.Period(_reconciliation!.From, _reconciliation.To);
+            if (_reconciliation.HasApproximateReadings)
+            {
+                hint += ", tilnærmet";
+            }
+
+            if (_reconciliation.HasDeclaration && !_reconciliation.IsCountPhysicallyVerified)
+            {
+                hint += ", antall ikke kontrollert ved anlegget";
+            }
+
+            return hint;
         }
     }
 

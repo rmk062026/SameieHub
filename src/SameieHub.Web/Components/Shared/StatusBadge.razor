@@ -1,0 +1,27 @@
+<span class="status-badge @ToneClass @Class" @attributes="AdditionalAttributes">@Text</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    [Parameter]
+    public StatusTone Tone { get; set; } = StatusTone.Neutral;
+
+    /// <summary>Extra classes, for example a margin. Do not pass "class" as an attribute: it would replace the tone.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>For attributes such as data-testid.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>The tones reuse the class names the status badges of the other pages already have.</summary>
+    private string ToneClass => Tone switch
+    {
+        StatusTone.Info => "status-new",
+        StatusTone.Warning => "status-in-progress",
+        StatusTone.Success => "status-decided",
+        StatusTone.Danger => "priority-high",
+        _ => "status-closed"
+    };
+}

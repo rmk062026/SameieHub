@@ -1,5 +1,6 @@
 @inject ChargingService ChargingService
 @inject HousingUnitService HousingUnitService
+@inject ReadingRoundService RoundService
 @inject ILogger<DashboardChargingSection> Logger
 
 <section class="surface-card" aria-labelledby="dashboard-charging-title" data-testid="charging-status">
@@ -15,6 +16,12 @@
     }
     else if (_reconciliation == null)
     {
+        @if (_round != null)
+        {
+            <div class="stat-row stat-row-wide" data-testid="charging-figures">
+                <StatCard Label="@ReadingRoundText.FigureLabel(_round)" Value="@ReadingRoundText.FigureValue(_round)" Hint="@ReadingRoundText.FigureHint(_round)" Href="@ReadingRoundText.Href(_round.Round)" data-testid="round-figure" />
+            </div>
+        }
         <p class="mb-2">
             @if (_overview.MainMeterLastReading != null)
             {
@@ -25,6 +32,13 @@
     }
     else if (_reconciliation.IsComplete)
     {
+        <div class="stat-row stat-row-wide" data-testid="charging-figures">
+            @if (_round != null)
+            {
+                <StatCard Label="@ReadingRoundText.FigureLabel(_round)" Value="@ReadingRoundText.FigureValue(_round)" Hint="@ReadingRoundText.FigureHint(_round)" Href="@ReadingRoundText.Href(_round.Round)" data-testid="round-figure" />
+            }
+            <StatCard Label="Siste avstemming" Value="@ChargingText.SignedKwh(_reconciliation.Difference!.Value)" Hint="@ReconciliationHint" Href="/elbillading/avstemming" data-testid="reconciliation-figure" />
+        </div>
         <p class="mb-2">
             Siste avstemming (@ChargingText.Period(_reconciliation.From, _reconciliation.To)):
             differanse <strong>@ChargingText.SignedKwh(_reconciliation.Difference!.Value)</strong>@(_reconciliation.DifferencePercent is { } percent ? $" ({ChargingText.Percent(percent)})" : "")@(_reconciliation.HasApproximateReadings ? ", tilnærmet" : "").
@@ -32,6 +46,13 @@
     }
     else
     {
+        <div class="stat-row stat-row-wide" data-testid="charging-figures">
+            @if (_round != null)
+            {
+                <StatCard Label="@ReadingRoundText.FigureLabel(_round)" Value="@ReadingRoundText.FigureValue(_round)" Hint="@ReadingRoundText.FigureHint(_round)" Href="@ReadingRoundText.Href(_round.Round)" data-testid="round-figure" />
+            }
+            <StatCard Label="Siste avstemming" Value="Ufullstendig" Hint="Differansen er ikke beregnet" Alert="true" Href="/elbillading/avstemming" data-testid="reconciliation-figure" />
+        </div>
         <p class="mb-2">Siste avstemming er <strong>ufullstendig</strong>. Differansen er ikke beregnet. <a href="/elbillading/avstemming">Se hva som mangler</a>.</p>
     }
 
@@ -47,7 +68,27 @@
 @code {
     private ChargingOverview? _overview;
     private ChargingReconciliation? _reconciliation;
+    private ReadingRoundOverview? _round;
     private bool _failed;
+
+    private string ReconciliationHint
+    {
+        get
+        {
+            var hint = ChargingText.Period(_reconciliation!.From, _reconciliation.To);
+            if (_reconciliation.HasApproximateReadings)
+            {
+                hint += ", tilnærmet";
+            }
+
+            if (_reconciliation.HasDeclaration && !_reconciliation.IsCountPhysicallyVerified)
+            {
+                hint += ", antall ikke kontrollert ved anlegget";
+            }
+
+            return hint;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -65,6 +106,7 @@
 
             _overview = ChargingOverview.Create(units, chargers, meters, readings);
             _reconciliation = await ChargingService.ReconcileLatestPeriodAsync();
+            _round = ReadingRoundText.FigureRound(await RoundService.GetRoundsAsync());
         }
         catch (Exception exception)
         {

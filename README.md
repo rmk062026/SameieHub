@@ -280,7 +280,7 @@ Bare testene for møtestatusreglene:
 dotnet test SameieHub.slnx --filter "FullyQualifiedName~MeetingStatusRules"
 ```
 
-Testene bruker midlertidige databaser og fiktive data. Per 6. desember 2026 er det 2374 automatiske tester.
+Testene bruker midlertidige databaser og fiktive data. Per 7. desember 2026 er det 2393 automatiske tester.
 
 [GitHub Actions](https://github.com/rmk062026/SameieHub/actions/workflows/ci.yml) kjører på pull requests og ved push til `main`:
 

@@ -5,7 +5,7 @@ using SameieHub.Web.Components.Pages.Charging;
 namespace SameieHub.Tests.Web;
 
 /// <summary>
-/// The redesigned Elbillading pages (R5): status lines instead of number cards, tabs, chargers grouped by cabinet, the words for meter
+/// The redesigned Elbillading pages (R5): status lines with a short summary of key figures on top, tabs, chargers grouped by cabinet, the words for meter
 /// reading and consumption, and the explanation of the reconciliation. The calculations are tested in the domain tests.
 /// </summary>
 public class ChargingRedesignTests : ChargingUiTestBase
@@ -33,7 +33,7 @@ public class ChargingRedesignTests : ChargingUiTestBase
     // Overview
 
     [Fact]
-    public async Task Index_HasNoNumberCards_ButStatusLinesWithTheMainMeterReading()
+    public async Task Index_ShowsTheMainMeterReadingAndChargerCountsInTheStatusDetails()
     {
         await SeedFacilityAsync(8);
         await RegisterFullSetAsync(Start, 1000, 100);
@@ -41,7 +41,6 @@ public class ChargingRedesignTests : ChargingUiTestBase
 
         var cut = await RenderIndexAsync();
 
-        Assert.Empty(cut.FindAll(".stat-card"));
         var main = cut.FindByTestId("main-meter-status").TextContent;
         Assert.Contains("Målerstand 1100 kWh", main);
         Assert.Contains("avlest 08.11.2026 08:00", main);
