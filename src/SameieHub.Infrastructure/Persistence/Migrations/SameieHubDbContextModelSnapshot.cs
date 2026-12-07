@@ -668,6 +668,211 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                     b.ToTable("MeterReplacements");
                 });
 
+            modelBuilder.Entity("SameieHub.Domain.PowerInvoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("BilledKwh")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ChargingFacilityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CheckedBy")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CorrectsInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CorrectsReferenceText")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DiscrepancyNote")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DocumentReference")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InvalidReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("InvalidatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("InvoiceDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LineAmountBasis")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("PeriodFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("PeriodTo")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Service")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Supplier")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SupplierKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("TotalExVat")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TotalInclVat")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("VatRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("VatTotal")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorrectsInvoiceId");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.HasIndex("ChargingFacilityId", "InvoiceDate");
+
+                    b.HasIndex("SupplierKey", "ReferenceKey", "Kind")
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'Invalid'");
+
+                    b.ToTable("PowerInvoices", t =>
+                        {
+                            t.HasCheckConstraint("CK_PowerInvoices_Period", "((\"PeriodFrom\" IS NULL) = (\"PeriodTo\" IS NULL)) AND (\"PeriodFrom\" IS NOT NULL OR \"Status\" IN ('Draft', 'Invalid'))");
+                        });
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.PowerInvoiceLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CostType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PowerInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UnitText")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PowerInvoiceId");
+
+                    b.ToTable("PowerInvoiceLines");
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.PowerInvoiceRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ChangeKind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PowerInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PowerInvoiceId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("PowerInvoiceRevisions");
+                });
+
             modelBuilder.Entity("SameieHub.Domain.ReadingRound", b =>
                 {
                     b.Property<int>("Id")
@@ -997,6 +1202,38 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SameieHub.Domain.PowerInvoice", b =>
+                {
+                    b.HasOne("SameieHub.Domain.ChargingFacility", null)
+                        .WithMany()
+                        .HasForeignKey("ChargingFacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SameieHub.Domain.PowerInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("CorrectsInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.PowerInvoiceLine", b =>
+                {
+                    b.HasOne("SameieHub.Domain.PowerInvoice", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("PowerInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.PowerInvoiceRevision", b =>
+                {
+                    b.HasOne("SameieHub.Domain.PowerInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("PowerInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SameieHub.Domain.ReadingRound", b =>
                 {
                     b.HasOne("SameieHub.Domain.ChargingFacility", null)
@@ -1047,6 +1284,11 @@ namespace SameieHub.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("HousingUnitId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SameieHub.Domain.PowerInvoice", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

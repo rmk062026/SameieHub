@@ -27,6 +27,12 @@ public class SameieHubDbContext : DbContext
 
     public DbSet<ReadingRoundMeter> ReadingRoundMeters => Set<ReadingRoundMeter>();
 
+    public DbSet<PowerInvoice> PowerInvoices => Set<PowerInvoice>();
+
+    public DbSet<PowerInvoiceLine> PowerInvoiceLines => Set<PowerInvoiceLine>();
+
+    public DbSet<PowerInvoiceRevision> PowerInvoiceRevisions => Set<PowerInvoiceRevision>();
+
     public DbSet<EvCharger> EvChargers => Set<EvCharger>();
 
     public DbSet<Meter> Meters => Set<Meter>();
@@ -67,6 +73,7 @@ public class SameieHubDbContext : DbContext
         ConfigureBoardCase(modelBuilder);
         ConfigureTaskItem(modelBuilder);
         ConfigureCharging(modelBuilder);
+        ConfigurePowerInvoices(modelBuilder);
         ConfigureMeetings(modelBuilder);
     }
 
@@ -74,6 +81,7 @@ public class SameieHubDbContext : DbContext
     public const string MeterKindConstraint = "CK_Meters_KindFields";
     public const string NonNegativeKwhConstraint = "CK_MeterReadings_NonNegativeKwh";
     public const string SetupCountConstraint = "CK_FacilitySetups_Count";
+    public const string InvoicePeriodConstraint = "CK_PowerInvoices_Period";
 
     /// <summary>
     /// The charging tables. The rules the database enforces itself: one facility, one charger per housing unit,
@@ -248,6 +256,62 @@ public class SameieHubDbContext : DbContext
 
         // Overlapping periods are refused by MeterRegisterRules; the index stops the plainest case in the database too.
         link.HasIndex(entity => new { entity.Source, entity.ExternalId, entity.ValidFrom }).IsUnique().HasFilter("\"RemovedAt\" IS NULL");
+    }
+
+    /// <summary>
+    /// The power invoice tables. They hold what the documents state and refer to nothing but the facility: no meter, reading or
+    /// round. Amounts are exact TEXT like the kWh of a reading. Foreign keys are restricted, so an invoice with lines or history
+    /// can never be removed. The lines are the current state; what they were is kept in the revisions.
+    /// </summary>
+    private static void ConfigurePowerInvoices(ModelBuilder modelBuilder)
+    {
+        var invoice = modelBuilder.Entity<PowerInvoice>();
+        invoice.HasKey(entity => entity.Id);
+        invoice.Ignore(entity => entity.HasPeriod);
+        invoice.Property(entity => entity.Kind).HasConversion<string>();
+        invoice.Property(entity => entity.Service).HasConversion<string>();
+        invoice.Property(entity => entity.Status).HasConversion<string>();
+        invoice.Property(entity => entity.LineAmountBasis).HasConversion<string>();
+        invoice.Property(entity => entity.Supplier).IsRequired();
+        invoice.Property(entity => entity.SupplierKey).IsRequired();
+        invoice.Property(entity => entity.DocumentReference).IsRequired();
+        invoice.Property(entity => entity.ReferenceKey).IsRequired();
+        invoice.Property(entity => entity.CheckedAt).HasConversion(UtcDateTimeConverter);
+        invoice.Property(entity => entity.InvalidatedAt).HasConversion(UtcDateTimeConverter);
+        invoice.Property(entity => entity.CreatedAt).HasConversion(UtcDateTimeConverter);
+        invoice.Property(entity => entity.UpdatedAt).HasConversion(UtcDateTimeConverter);
+        invoice.HasOne<ChargingFacility>().WithMany().HasForeignKey(entity => entity.ChargingFacilityId).OnDelete(DeleteBehavior.Restrict);
+        invoice.HasOne<PowerInvoice>().WithMany().HasForeignKey(entity => entity.CorrectsInvoiceId).OnDelete(DeleteBehavior.Restrict);
+        invoice.HasMany(entity => entity.Lines).WithOne().HasForeignKey(line => line.PowerInvoiceId).OnDelete(DeleteBehavior.Restrict);
+        invoice.Navigation(entity => entity.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
+        invoice.HasIndex(entity => entity.PublicId).IsUnique();
+        invoice.HasIndex(entity => new { entity.ChargingFacilityId, entity.InvoiceDate });
+
+        // One document per supplier, reference and kind, unless the earlier one was made invalid. The rules check this first;
+        // the index is what holds if two programs ever write at once.
+        invoice.HasIndex(entity => new { entity.SupplierKey, entity.ReferenceKey, entity.Kind }).IsUnique().HasFilter("\"Status\" <> 'Invalid'");
+
+        // Both dates of the period, or neither, and a period is missing only in a draft or an invalid invoice.
+        invoice.ToTable(table => table.HasCheckConstraint(
+            InvoicePeriodConstraint,
+            "((\"PeriodFrom\" IS NULL) = (\"PeriodTo\" IS NULL)) AND (\"PeriodFrom\" IS NOT NULL OR \"Status\" IN ('Draft', 'Invalid'))"));
+
+        var line = modelBuilder.Entity<PowerInvoiceLine>();
+        line.HasKey(entity => entity.Id);
+        line.Property(entity => entity.Description).IsRequired();
+        line.Property(entity => entity.Kind).HasConversion<string>();
+        line.Property(entity => entity.CostType).HasConversion<string>();
+        line.Property(entity => entity.Unit).HasConversion<string>();
+        line.HasIndex(entity => entity.PowerInvoiceId);
+
+        var revision = modelBuilder.Entity<PowerInvoiceRevision>();
+        revision.HasKey(entity => entity.Id);
+        revision.Property(entity => entity.ChangeKind).HasConversion<string>();
+        revision.Property(entity => entity.SnapshotJson).IsRequired();
+        revision.Property(entity => entity.Reason).IsRequired();
+        revision.Property(entity => entity.ChangedAt).HasConversion(UtcDateTimeConverter);
+        revision.HasOne<PowerInvoice>().WithMany().HasForeignKey(entity => entity.PowerInvoiceId).OnDelete(DeleteBehavior.Restrict);
+        revision.HasIndex(entity => new { entity.PowerInvoiceId, entity.RevisionNumber }).IsUnique();
     }
 
     /// <summary>
