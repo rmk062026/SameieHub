@@ -1,6 +1,6 @@
 # SameieHub 2.0 – utviklingsplan
 
-**Status 7. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er ferdig og flettet til `main`**; se [M2b-status](#m2b-status). **M2c er ferdig og flettet til `main`**; se [M2c-status](#m2c-status). **M2d (avlesningsrunder) er implementert og venter på gjennomgang**; se [M2d-status](#m2d-status). **M3 (strømfakturaer) er planlagt og beslutningene D1–D7 er tatt 7. desember 2026; datamodellen er ikke låst før anonymiserte eksempler er gjennomgått**; se [M3-plan](#m3-plan). M4–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
+**Status 7. desember 2026:** M0 er godkjent, og **M1 (trygt grunnlag) er ferdig og flettet til `main`**; se [M1-status](#m1-status). **M2a er ferdig og flettet til `main`**; se [M2a-status](#m2a-status). **M2b er ferdig og flettet til `main`**; se [M2b-status](#m2b-status). **M2c er ferdig og flettet til `main`**; se [M2c-status](#m2c-status). **M2d (avlesningsrunder) er ferdig og flettet til `main`** (pull request 12); se [M2d-status](#m2d-status). **M3 (strømfakturaer) er planlagt og beslutningene D1–D7 er tatt 7. desember 2026; datamodellen er ikke låst før anonymiserte eksempler er gjennomgått**; se [M3-plan](#m3-plan). M4–M7 er ikke påbegynt. Integrasjonen med Ladeavlesning er utdypet i [LADEAVLESNING_INTEGRATION.md](LADEAVLESNING_INTEGRATION.md), som også har kravene til [M2](#m2--krav). Kartleggingen i kapittel 2 beskriver koden slik den var før M1.
 
 SameieHub videreutvikles fra Kodehode-innleveringen til praktisk bruk i Rinddalen Sameie. Innleveringen er bevart som taggen `v1.0.0-kodehode`. Den og tilhørende Release skal aldri flyttes eller endres.
 
@@ -570,7 +570,7 @@ stateDiagram-v2
 
 #### Gjennomgang av to fiktive eksempler (7. desember 2026)
 
-Eieren ga to fullstendig fiktive fakturaer: en nettleiefaktura (fire linjer ekskl. mva, 1 200 kWh, 808,00 + 202,00 = 1 010,00 kr) og en strømfaktura (to linjer, 1 200 kWh, 913,00 + 228,25 = 1 141,25 kr), begge for 1.–30. november 2026. Regnestykkene er kontrollert og stemmer. I repoet brukes nøytrale leverandørnavn i tester; tallene kan beholdes. Eksemplene er ikke bekreftelse på hvordan virkelige fakturaer ser ut.
+Eieren ga to fullstendig fiktive fakturaer: en nettleiefaktura (fire linjer ekskl. mva, 1 200 kWh, 808,00 + 202,00 = 1 010,00 kr) og en strømfaktura (to linjer, 1 200 kWh, 913,00 + 228,25 = 1 141,25 kr), begge for 1.–30. november 2026. Regnestykkene er kontrollert og stemmer. I repoet brukes nøytrale leverandørnavn i tester; tallene kan beholdes. Eksemplene er fullstendig fiktive testeksempler. De gir grunnlag for å begynne M3a, men erstatter ikke validering mot reelle anonymiserte fakturaer, som kreves før pilot og før økonomiske oppgjør. De bekrefter ikke hvordan virkelige fakturaer ser ut.
 
 **Hva eksemplene viste, og endringen i modellen**
 
@@ -626,7 +626,7 @@ Eksemplene gis som tekst i samtalen og **lagres ikke i repoet** (offentlig). Byt
 | S1 | Dokumenttyper: holder `Invoice`, `CreditNote`, `Prepayment`, `Other`, eller trengs sluttoppgjør og korreksjon som egne typer? | de fire; korreksjon er en av dem med `CorrectsInvoiceId` |
 | S2 | Er perioden alltid oppgitt? Hva med et rent gebyr uten periode? | **besluttet:** uten periode kan dokumentet lagres som utkast, men ikke kontrolleres |
 | S3 | Hva betyr kWh på hodet når en faktura har både energi og nett? | valgfritt, forklart som «samlet kWh dokumentet oppgir»; per linje er hovedregelen |
-| S4 | Oppgir linjene beløp med eller uten mva? | begge felt valgfrie per linje, og ingenting beregnes |
+| S4 | Oppgir linjene beløp med eller uten mva? | **besluttet:** én `Amount` per linje, og `LineAmountBasis` på hodet (`NotStated`, `ExVat` eller `InclVat`) sier hva beløpene er. Det finnes ikke separate beløp inkl. og ekskl. mva per linje, og ingenting beregnes |
 | S5 | Skal avvik under en grense (for eksempel under 1 kr) behandles som tydelig øreavrunding med enklere melding? | ingen automatisk grense; forklaring kreves uansett |
 | S6 | Leverandørnavn: fritekst med normalisering, eller et enkelt register senere? | fritekst nå; register senere |
 | S7 | Trengs målepunkt-ID eller anleggsnummer fra fakturaen for å koble til riktig hovedmåler? | valgfritt tekstfelt, ikke del av en regel |
@@ -672,7 +672,7 @@ Kjent og gjenstående:
 
 ### M2d-status
 
-Status 6. desember 2026: **implementert på egen gren og lagt fram som pull request; ikke godkjent eller flettet.** Modellen følger Ladeavlesning (tilstandene Draft, Completed og Cancelled, avlesningsdato, én avlesning per måler og runde); se [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). Ingen JSON-import, ingen synkronisering og ingen endringer i Ladeavlesning.
+Status 7. desember 2026: **ferdig og flettet til `main`** (pull request 12). Modellen følger Ladeavlesning (tilstandene Draft, Completed og Cancelled, avlesningsdato, én avlesning per måler og runde); se [integrasjonsdesignet](LADEAVLESNING_INTEGRATION.md). Ingen JSON-import, ingen synkronisering og ingen endringer i Ladeavlesning.
 
 | Del | Resultat |
 |---|---|
