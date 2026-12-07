@@ -1336,3 +1336,48 @@ html[data-sameiehub-stopped] #components-reconnect-modal {
         transition: none !important;
     }
 }
+
+/* Phase 3: the progress of a reading round, shown in the card on a narrow screen. */
+.card-only {
+    display: none;
+}
+
+.round-progress {
+    margin-top: 0.15rem;
+    font-weight: 400;
+    font-size: 0.9rem;
+}
+
+.progress-track {
+    display: block;
+    height: 0.4rem;
+    margin-top: 0.3rem;
+    border-radius: 0.2rem;
+    background: var(--sh-border);
+    overflow: hidden;
+}
+
+.progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--sh-accent);
+}
+
+@media (max-width: 991.98px) {
+    .card-only {
+        display: block;
+    }
+
+    .table-cards td:first-child .card-only {
+        font-weight: 400;
+    }
+
+    .table-cards td.cell-actions .btn {
+        flex: 1 1 auto;
+        min-height: 2.75rem;
+    }
+}
+
+.cell-nowrap {
+    white-space: nowrap;
+}

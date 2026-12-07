@@ -163,7 +163,7 @@ Fra M8-5 står en klargjort gjenoppretting som en gul boks med «Gjenopprettinge
 - Styresaksiden har seksjonen «Behandlet i møter».
 
 ## Plan for UI-forbedring (7. desember 2026)
-**Status:** trinn 1 (designtokens, meny, toppfelt, faner, knapper og layout) er gjort og slått sammen (fase 1). Trinn 2, `StatCard` og `StatusBadge` på Oversikt og Elbillading, er gjort i fase 2 og venter på gjennomgang. Trinn 3–5 er ikke gjort.
+**Status:** trinn 1 (designtokens, meny, toppfelt, faner, knapper og layout) er gjort og slått sammen (fase 1). Trinn 2, `StatCard` og `StatusBadge` på Oversikt og Elbillading, er gjort og slått sammen (fase 2). Trinn 3, tabeller som kort på avlesningsrunder, målerhistorikk og avstemming, er gjort i fase 3 og venter på gjennomgang. Trinn 4–5 er ikke gjort.
 
 Retning: samme uttrykk som Ladeavlesning (lys bakgrunn, hvite kort, mørk marineblå primærfarge, dempet grønn/turkis aksent, tydelige tabeller, faner og statusmarkeringer). Dette er en plan, ikke en endring. Ingen databasemodell, forretningslogikk eller migrering berøres, og ingen sider skrives om.
 
@@ -224,9 +224,17 @@ Endringshistorikk for styresaker.
 - **Smal skjerm:** nøkkeltallene i elbilladingradene ligger i to kolonner, og lange verdier brytes ikke midt i ordet.
 - **Ikke endret:** domenelogikk, database, migreringer og avregningsregler.
 
-### Neste prioriterte forbedring: mobilvennlige tabeller og handlinger
-Størst gjenstående mangel i nettleser på 375 px: tabellene for avlesningsrunder, målerhistorikk og avstemming ruller vannrett, og «Fortsett» og «Åpne» (og «Kontrollert») ligger delvis utenfor skjermen.
+### Plan for fase 3 (nå gjort, se under)
+Opprinnelig plan (løsningen ble det eksisterende `table-cards` i stedet for en ny komponent). Mangelen var at tabellene for avlesningsrunder, målerhistorikk og avstemming ruller vannrett, og «Fortsett» og «Åpne» (og «Kontrollert») ligger delvis utenfor skjermen.
 1. **`ResponsiveTable`** (liten, delt): pakker `table-responsive`, `data-table` og skjult `caption`, og viser hver rad som et kort under 576 px, med `data-label` på cellene (mønsteret finnes allerede som `table-cards` i oppgavelisten).
 2. **Rundelisten først:** på mobil vises tidspunkt, status, «5 av 9 avlest» og en synlig «Fortsett»/«Åpne»-knapp i hvert kort, uten vannrett rulling. Skjermleser beholder tabellsemantikken.
 3. **Målerhistorikk og avstemming** får samme komponent, med differanse og status øverst i kortet.
 4. **Tester:** bUnit sjekker at hver handling finnes og har tilgjengelig navn; skjermbilder ved 375 px bekrefter at «Fortsett» og «Åpne» er synlige. Egen PR, ingen endring i forretningslogikk.
+
+## Fase 3 av UI-forbedringen (tabeller som kort)
+- **Mønster:** den eksisterende `table-cards` med `data-label` på hver celle. Ingen ny `ResponsiveTable`-komponent: den ville bare spart noen få linjer markup per tabell, og `table-cards` finnes allerede på oppgaver, styresaker, boenheter, møter og avlesninger. Under 992 px (samme grense som hamburgermenyen) blir hver rad et kort; over er det vanlig tabell med `th scope="col"` og skjult `caption`. Lesrekkefølgen i DOM er den samme som i tabellen.
+- **Avlesningsrunder:** hvert kort har tidspunkt, «3 av 9 avlest» med en tynn fremdriftslinje, status, forventet, avlest, mangler og kontrollert, og en «Fortsett» (marineblå, utkast) eller «Åpne» (omriss) over hele kortbredden, alltid synlig. Navnet for skjermleser sier hvilken runde («Fortsett runden 17.11.2026 09:00»). Fremdriftslinjen er `aria-hidden`; tallet står som tekst.
+- **Målerhistorikk:** kortene viser målerstand og «Forbruk siden forrige» på én linje (tallene brytes ikke), og «Korriger» og «Slett» på hele kortbredden. Måleridentitet, «Bytt måler», «Rett opplysninger om måleren» og endringshistorikken ligger uendret over og under.
+- **Avstemming:** tabellen per måler blir kort med Skap, Forbruk i perioden og Status (kolonnen Skap var før skjult under 768 px og vises nå også i kortet). Ufullstendig avstemming viser fortsatt «Ikke beregnet» og ingen differanse, advarselen og «Antall ikke kontrollert ved anlegget».
+- **Trykkflater:** knapper i kort er minst 44 px høye. Målt uten vannrett rulling ved 320, 375, 576, 768 og 1366 px.
+- **Ikke gjort:** tabellen med målere på rundesiden (`round-lines`, med inndata) er ikke kortvisning ennå; det er neste kandidat.

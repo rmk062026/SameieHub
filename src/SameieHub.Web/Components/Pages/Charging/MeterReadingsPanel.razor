@@ -58,8 +58,8 @@
                                     <div class="unit-sub">@row.Reading.Notes</div>
                                 }
                             </td>
-                            <td data-label="Målerstand">@ChargingText.Kwh(row.Reading.Kwh)</td>
-                            <td data-label="Forbruk siden forrige avlesning">
+                            <td data-label="Målerstand" class="cell-nowrap">@ChargingText.Kwh(row.Reading.Kwh)</td>
+                            <td data-label="Forbruk siden forrige" class="cell-nowrap">
                                 @if (row.Previous == null)
                                 {
                                     <span class="text-muted">Startverdi</span>

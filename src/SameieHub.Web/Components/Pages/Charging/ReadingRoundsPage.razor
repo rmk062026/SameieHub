@@ -57,7 +57,7 @@ else
         else
         {
             <div class="table-responsive">
-                <table class="table data-table" data-testid="rounds-table">
+                <table class="table data-table table-cards" data-testid="rounds-table">
                     <caption class="visually-hidden">Avlesningsrunder, nyeste først</caption>
                     <thead>
                         <tr>
@@ -74,14 +74,20 @@ else
                         @foreach (var round in _rounds)
                         {
                             <tr data-testid="round-row">
-                                <td>@ChargingText.Time(round.Round.ReadAt)</td>
-                                <td><span class="status-badge @ReadingRoundText.StatusCssClass(round.Round.Status)">@ReadingRoundText.Status(round.Round.Status)</span></td>
-                                <td>@round.ExpectedCount</td>
-                                <td>@round.ReadCount</td>
-                                <td>@(round.Round.Status == ReadingRoundStatus.Cancelled ? "–" : round.MissingCount.ToString())</td>
-                                <td>@(round.IsChecked ? "Ja" : "Nei")</td>
                                 <td>
-                                    <a class="btn btn-outline-primary btn-sm" href="@ReadingRoundText.Href(round.Round)">
+                                    @ChargingText.Time(round.Round.ReadAt)
+                                    <div class="round-progress card-only" data-testid="round-progress">
+                                        <span>@round.ReadCount av @round.ExpectedCount avlest</span>
+                                        <span class="progress-track" aria-hidden="true"><span class="progress-fill" style="width: @ProgressPercent(round)%"></span></span>
+                                    </div>
+                                </td>
+                                <td data-label="Status"><span class="status-badge @ReadingRoundText.StatusCssClass(round.Round.Status)">@ReadingRoundText.Status(round.Round.Status)</span></td>
+                                <td data-label="Forventet">@round.ExpectedCount</td>
+                                <td data-label="Avlest">@round.ReadCount</td>
+                                <td data-label="Mangler">@(round.Round.Status == ReadingRoundStatus.Cancelled ? "–" : round.MissingCount.ToString())</td>
+                                <td data-label="Kontrollert">@(round.IsChecked ? "Ja" : "Nei")</td>
+                                <td class="cell-actions">
+                                    <a class="btn @(round.Round.IsDraft ? "btn-primary" : "btn-outline-primary") btn-sm" href="@ReadingRoundText.Href(round.Round)">
                                         @(round.Round.IsDraft ? "Fortsett" : "Åpne")<span class="visually-hidden"> runden @ChargingText.Time(round.Round.ReadAt)</span>
                                     </a>
                                 </td>
@@ -129,6 +135,11 @@ else
     private string? _notes;
     private string? _readAtError;
     private string? _summaryError;
+
+    private static int ProgressPercent(ReadingRoundOverview round)
+    {
+        return round.ExpectedCount == 0 ? 0 : round.ReadCount * 100 / round.ExpectedCount;
+    }
 
     protected override async Task OnInitializedAsync()
     {
