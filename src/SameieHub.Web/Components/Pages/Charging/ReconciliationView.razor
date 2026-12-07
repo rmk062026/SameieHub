@@ -174,12 +174,12 @@
     @if (ShowDetails)
     {
         <div class="table-responsive">
-            <table class="table data-table">
+            <table class="table data-table table-cards" data-testid="meter-table">
                 <caption class="visually-hidden">Forbruk i perioden per måler</caption>
                 <thead>
                     <tr>
                         <th scope="col">Måler</th>
-                        <th scope="col" class="d-none d-md-table-cell">Skap</th>
+                        <th scope="col">Skap</th>
                         <th scope="col">Forbruk i perioden</th>
                         <th scope="col">Status</th>
                     </tr>
@@ -198,9 +198,9 @@
                                     <a class="unit-link" href="/elbillading/maler/@line.Meter.Id">@Label(line)</a>
                                 }
                             </td>
-                            <td class="d-none d-md-table-cell">@(line.Meter.CabinetNumber?.ToString() ?? "–")</td>
-                            <td>@(line.Consumption.Kwh is { } kwh ? ChargingText.Kwh(kwh) : "Mangler")</td>
-                            <td>
+                            <td data-label="Skap">@(line.Meter.CabinetNumber?.ToString() ?? "–")</td>
+                            <td data-label="Forbruk i perioden">@(line.Consumption.Kwh is { } kwh ? ChargingText.Kwh(kwh) : "Mangler")</td>
+                            <td data-label="Status">
                                 @ChargingText.StateText(line.Consumption.State)
                                 @if (line.Consumption.Segments.Count > 1)
                                 {
