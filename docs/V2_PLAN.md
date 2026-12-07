@@ -516,7 +516,7 @@ Inndeling (I19), hver med egen godkjenning: **M2a** historikk, logisk sletting, 
 
 ### M3-plan
 
-Status 7. desember 2026: **planlagt, ikke påbegynt.** Eieren godkjente oppdelingen i M3a, M3b og M3c og tok beslutningene D1–D7. **Datamodellen under er et utkast og er ikke låst, og ingen migrering lages, før anonymiserte eksempler på strøm- og nettleiefakturaer er gjennomgått.** M3 registrerer bare fakturagrunnlag: ingen fordeling mellom boenheter, ingen pris per kWh, ingen avregning (M4), og ingen avlesning, runde eller avstemming endres. Fakturert strøm og fysisk målt strøm holdes alltid atskilt.
+Status 7. desember 2026: **modellen er godkjent; M3a starter når denne dokumentasjonen er flettet.** Eieren godkjente oppdelingen i M3a, M3b og M3c, tok beslutningene D1–D7, og godkjente modelljusteringene og S12–S15 etter gjennomgangen av to fiktive fakturaer (se under). Eksemplene er fiktive og bekrefter ikke hvordan virkelige fakturaer ser ut; det eksemplene ikke viser (strømstøtte, kreditnota, akonto, avrunding, flere perioder) er støttet av modellen, men ikke bekreftet. M3 registrerer bare fakturagrunnlag: ingen fordeling mellom boenheter, ingen pris per kWh, ingen avregning (M4), og ingen avlesning, runde eller avstemming endres. Fakturert strøm og fysisk målt strøm holdes alltid atskilt.
 
 #### Beslutninger (7. desember 2026)
 
@@ -528,13 +528,18 @@ Status 7. desember 2026: **planlagt, ikke påbegynt.** Eieren godkjente oppdelin
 | D4 | kWh er valgfritt, både på hodet og per linje. |
 | D5 | Én hovedperiode per faktura. Egne korreksjonsdokumenter og akonto støttes uten å anta at alt gjelder én enkel avregningsperiode. |
 | D6 | «Kontrollert av» er valgfritt fritekstnavn. Kontrolltidspunktet registreres alltid. |
-| D7 | Anonymiserte eksempler gjennomgås før modellen låses. |
+| D7 | Anonymiserte eksempler gjennomgås før modellen låses. Gjort 7. desember med to fiktive fakturaer. |
+| S12 | Enhet på linjer: kWh, måned, dag, kW og annet, med fritekst ved «annet». Antall og enhetspris har inntil seks desimaler. |
+| S13 | Samlet mva på hodet er nok i M3a; mva-sats er valgfri. Det antas ikke at én sats gjelder alle linjer, og manglende mva beregnes aldri. En faktura med flere satser registreres med samlet mva og tom sats. |
+| S14 | `Service` er valgfri: strøm, nettleie, samlet og annet. |
+| S15 | Valg av kWh-grunnlag og enhver kostnadsfordeling utsettes til M4. kWh fra separate strøm- og nettleiefakturaer summeres aldri. |
+| Presiseringer 7. desember | (1) Linjer er valgfrie; en enkel faktura med bare totalbeløp inkl. mva kan registreres. (2) Oppgis linjer, vises avvik mot total og forklares, uten skjult avrunding. (3) Et dokument uten kjent periode kan lagres som ufullstendig **utkast**, men kan ikke settes til kontrollert før perioden er avklart. (4) Flere mva-satser kan registreres uten at én sats fremstilles som gjeldende for hele fakturaen. (5) Kreditnotaer, negative beløp og korreksjoner støttes. (6) Enkel registrering, avanserte felt som valgfrie utvidelser. (7) Fakturabeløp holdes helt atskilt fra målerstander og avstemming. (8) Ingen kostnadsfordeling og ingen automatisk beregnet strømpris i M3. |
 | Justeringer | (1) Ingen absolutt nulltoleranse mellom linjesum og total; avvik vises og håndteres eksplisitt. (2) Fremtidige datoer gir varsel, ikke avvisning. (3) Kreditnotaer og negative beløp er ikke ugyldige. (4) Duplikatkontrollen stopper ikke lovlige kreditnotaer og korreksjoner. (5) En faktura kan ha separate beløp og kWh for strøm, nettleie, støtte og andre linjer. (6) Ingenting kreves som dokumentet ikke oppgir. (7) Fakturert og målt strøm holdes atskilt. |
 
-#### Utkast til datamodell (ikke låst)
+#### Datamodell for M3a (godkjent 7. desember 2026)
 
-- **`PowerInvoice`** (ett dokument): `PublicId`, `ChargingFacilityId`, `Kind` (dokumenttype: `Invoice`, `CreditNote`, `Prepayment` for akonto, `Other`), `Service` (valgfri: `NotStated`, `Energy`, `Grid`, `Combined`, `Other`; hva dokumentet gjelder, slik at strøm og nettleie kan sees i listen uten å lese linjene), `Supplier`, `DocumentReference`, `InvoiceDate`, `DueDate?`, `PeriodFrom`, `PeriodTo`, `TotalInclVat` (påkrevd, kan være negativt), `TotalExVat?`, `VatRate?`, `VatTotal?` (slik dokumentet oppgir dem, aldri beregnet), `LineAmountBasis` (`NotStated`, `ExVat`, `InclVat`: om linjebeløpene er uten eller med mva), `BilledKwh?`, `CorrectsInvoiceId?` og `CorrectsReferenceText?` (originalen trenger ikke være registrert), `Status` (`Registered`, `Checked`, `Invalid`), `CheckedAt?`, `CheckedBy?`, `InvalidReason?`, `DiscrepancyNote?` (forklaring på avvik), `Notes`, `Revision`, `CreatedAt`. Alle beløp er `decimal`; valuta er NOK.
-- **`PowerInvoiceLine`** (valgfri, og ingen linjer kreves): `Description` (fritekst slik dokumentet har den), `Kind` (utkast: `Energy`, `GridRent`, `Tax`, `Support`, `PrepaymentDeduction`, `Rounding`, `Other`), `CostType` (`Variable`, `Fixed`, `Unspecified`; settes av brukeren og utledes aldri), `Quantity?` og `Unit` (`NotStated`, `Kwh`, `Month`, `Day`, `Kw`, `Other` med `UnitText?`), `UnitPrice?` (bare hvis dokumentet oppgir den, inntil seks desimaler), `Amount` (påkrevd, fritt fortegn; er med eller uten mva etter `LineAmountBasis` på hodet), `SortOrder`. Linjens kWh er `Quantity` med enhet `Kwh`, og **linjenes kWh summeres aldri**: de overlapper (energiledd og forbruksavgift har begge samme kWh).
+- **`PowerInvoice`** (ett dokument): `PublicId`, `ChargingFacilityId`, `Kind` (dokumenttype: `Invoice`, `CreditNote`, `Prepayment` for akonto, `Other`), `Service` (valgfri: `NotStated`, `Energy`, `Grid`, `Combined`, `Other`; hva dokumentet gjelder, slik at strøm og nettleie kan sees i listen uten å lese linjene), `Supplier`, `DocumentReference`, `InvoiceDate`, `DueDate?`, `PeriodFrom?`, `PeriodTo?` (begge oppgis, eller ingen av dem; ingen bare i et utkast), `TotalInclVat` (påkrevd, kan være negativt), `TotalExVat?`, `VatRate?` (bare når dokumentet oppgir én sats for det hele; tom ved flere satser eller når den ikke står), `VatTotal?` (slik dokumentet oppgir dem, aldri beregnet), `LineAmountBasis` (`NotStated`, `ExVat`, `InclVat`: om linjebeløpene er uten eller med mva), `BilledKwh?`, `CorrectsInvoiceId?` og `CorrectsReferenceText?` (originalen trenger ikke være registrert), `Status` (`Draft` = ufullstendig utkast uten kjent periode, `Registered`, `Checked`, `Invalid`), `CheckedAt?`, `CheckedBy?`, `InvalidReason?`, `DiscrepancyNote?` (forklaring på avvik), `Notes`, `Revision`, `CreatedAt`. Alle beløp er `decimal`; valuta er NOK.
+- **`PowerInvoiceLine`** (valgfri, og ingen linjer kreves): `Description` (fritekst slik dokumentet har den), `Kind` (utkast: `Energy`, `GridRent`, `Tax`, `Support`, `PrepaymentDeduction`, `Rounding`, `Other`), `CostType` (`Variable`, `Fixed`, `Unspecified`; settes av brukeren og utledes aldri), `Quantity?` (inntil seks desimaler) og `Unit` (`NotStated`, `Kwh`, `Month`, `Day`, `Kw`, `Other` med påkrevd `UnitText` ved `Other`), `UnitPrice?` (bare hvis dokumentet oppgir den, inntil seks desimaler), `Amount` (påkrevd, fritt fortegn; er med eller uten mva etter `LineAmountBasis` på hodet), `SortOrder`. Linjens kWh er `Quantity` med enhet `Kwh`, og **linjenes kWh summeres aldri**: de overlapper (energiledd og forbruksavgift har begge samme kWh).
 - **`PowerInvoiceRevision`**: bare tillegg. Hver endring av en registrert faktura lagrer verdiene slik de var før (hode og linjer), med tidspunkt og påkrevd begrunnelse.
 - **Ingen** kopling til avlesninger i modellen. Sammenligningen med målt forbruk (M3c) leses fra eksisterende avstemming og runder og lagrer ingenting.
 
@@ -542,16 +547,20 @@ Status 7. desember 2026: **planlagt, ikke påbegynt.** Eieren godkjente oppdelin
 
 | Type | Regel |
 |---|---|
-| Stopper lagring | leverandør, referanse, fakturadato og periode mangler · periodens slutt før start · forfall før fakturadato · totalbeløp mangler · mer enn to desimaler på beløp · mer enn seks på kWh og enhetspris · dato før 2000 · beløp og kWh utenfor et rimelig tallområde |
+| Stopper lagring | leverandør, referanse, fakturadato og totalbeløp mangler (periode kan mangle bare i et utkast) · bare én av periodens to datoer er oppgitt · periodens slutt før start · forfall før fakturadato · mer enn to desimaler på beløp · mer enn seks på kWh og enhetspris · dato før 2000 · beløp og kWh utenfor et rimelig tallområde |
 | Stopper ikke (varsel) | fakturadato eller periode frem i tid (akonto og forhåndsfakturering er normalt) · negativt totalbeløp (kreditnota) · negativ kWh · ingen kWh oppgitt · mva-felt som ikke er oppgitt · periode som overlapper andre fakturaer (informasjon, ikke feil) |
 | Avvik som må håndteres | linjer er valgfrie; finnes de, sammenlignes summen med totalen på det grunnlaget `LineAmountBasis` oppgir (ekskl. mva mot `TotalExVat`, inkl. mva mot `TotalInclVat`), og bare når begge sider er oppgitt. Samme kontroll gjelder `TotalExVat` + `VatTotal` mot `TotalInclVat`, `VatRate` mot `VatTotal` og antall × enhetspris mot beløp per linje. Avviket vises alltid med beløpet. Registrering krever en forklaring i klartekst (for eksempel «øresavrunding»), eller en linje av typen `Rounding`. En faktura med uforklart avvik kan ikke settes til «kontrollert». Ingen automatisk toleranse |
 | Intern mva-konsistens | kontrolleres bare mellom felter som er oppgitt (ekskl. + mva = inkl.), og avvik vises likt. Manglende felt fylles aldri ut |
 | Duplikat | samme leverandør (uten hensyn til store/små bokstaver og ekstra mellomrom), samme referanse og samme dokumenttype blant fakturaer som ikke er ugyldige stopper registreringen. En kreditnota eller korreksjon med annen type, eller med egen referanse, stoppes ikke. Lignende dokument (samme leverandør, periode og total, annen referanse) gir bare varsel |
+| Utkast og kontroll | et utkast (uten periode) kan lagres og endres, men kan ikke settes til kontrollert. Kontrollert krever kjent periode og at avvik mellom linjer og total er forklart. En faktura med uforklart avvik står som registrert |
 | Endring | alltid revisjon med begrunnelse. En endring nullstiller «kontrollert». En ugyldig faktura endres ikke; den vises med historikk. En feil rettes med nytt dokument eller ny faktura, ikke ved sletting |
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Registrert
+    [*] --> Utkast: periode ukjent
+    [*] --> Registrert: periode kjent
+    Utkast --> Registrert: periode avklart
+    Utkast --> Ugyldig: gjort ugyldig med begrunnelse
     Registrert --> Kontrollert: kontrollert (tidspunkt, valgfritt navn)
     Kontrollert --> Registrert: endret med begrunnelse
     Registrert --> Registrert: endret med begrunnelse
@@ -615,7 +624,7 @@ Eksemplene gis som tekst i samtalen og **lagres ikke i repoet** (offentlig). Byt
 | Nr. | Spørsmål | Foreløpig forslag |
 |---|---|---|
 | S1 | Dokumenttyper: holder `Invoice`, `CreditNote`, `Prepayment`, `Other`, eller trengs sluttoppgjør og korreksjon som egne typer? | de fire; korreksjon er en av dem med `CorrectsInvoiceId` |
-| S2 | Er perioden alltid oppgitt? Hva med et rent gebyr uten periode? | påkrevd; ellers en eksplisitt «periode oppgis ikke» |
+| S2 | Er perioden alltid oppgitt? Hva med et rent gebyr uten periode? | **besluttet:** uten periode kan dokumentet lagres som utkast, men ikke kontrolleres |
 | S3 | Hva betyr kWh på hodet når en faktura har både energi og nett? | valgfritt, forklart som «samlet kWh dokumentet oppgir»; per linje er hovedregelen |
 | S4 | Oppgir linjene beløp med eller uten mva? | begge felt valgfrie per linje, og ingenting beregnes |
 | S5 | Skal avvik under en grense (for eksempel under 1 kr) behandles som tydelig øreavrunding med enklere melding? | ingen automatisk grense; forklaring kreves uansett |
@@ -625,15 +634,15 @@ Eksemplene gis som tekst i samtalen og **lagres ikke i repoet** (offentlig). Byt
 | S9 | Kan en ugyldig faktura gjenopprettes? | nei; registrer på nytt |
 | S10 | Hvordan vises en fratrukket akonto, som linje eller som eget felt? | linjetype `PrepaymentDeduction` |
 | S11 | Valuta: bare NOK? | ja |
-| S12 | Linjemengde: enum for enhet (kWh, måned, dag, kW, annet), eller fri tekst? | enum med `Other` og fritekst, siden bare kWh brukes i kontroller |
-| S13 | Flere mva-satser på samme dokument? | ikke modellert; samlet mva og total registreres, sats kan stå tom, til et eksempel viser det |
-| S14 | Skal `Service` (strøm/nett/samlet) finnes på hodet? | ja, valgfri; ellers må listen lese linjene |
-| S15 | Hvem velger kWh-grunnlaget i M4 når to fakturaer gjelder samme energi? | avgjøres i M4: ett eksplisitt valgt grunnlag, aldri summert |
+| S12 | Linjemengde: enum for enhet (kWh, måned, dag, kW, annet), eller fri tekst? | **besluttet:** enum med fritekst ved annet |
+| S13 | Flere mva-satser på samme dokument? | **besluttet:** samlet mva på hodet, sats valgfri |
+| S14 | Skal `Service` (strøm/nett/samlet) finnes på hodet? | **besluttet:** ja, valgfri (strøm, nettleie, samlet, annet) |
+| S15 | Hvem velger kWh-grunnlaget i M4 når to fakturaer gjelder samme energi? | **besluttet:** utsatt til M4; aldri summert |
 
 #### Gjennomføring
 
-1. **Nå:** denne planen og eksemplene. Ingen kode, ingen migrering, ingen modell.
-2. **M3a** (egen feature branch og pull request, etter at eksemplene er gjennomgått og modellen låst): domene, regler, repository og én ny migrering med bare nye tabeller, TDD, testet mot isolerte kopier med fiktive data. Debug-, Release- og CI-tester. Ingen automatisk fletting.
+1. **Nå:** denne dokumentasjonen (egen dokumentasjons-PR, flettes av eieren). Ingen kode og ingen migrering ennå.
+2. **M3a** (egen feature branch og pull request fra oppdatert `main`, etter at dokumentasjons-PR-en er flettet; omfatter domene, linjer, revisjon, regler, tjeneste, repository og migrering, ikke sidene): domene, regler, repository og én ny migrering med bare nye tabeller, TDD, testet mot isolerte kopier med fiktive data. Debug-, Release- og CI-tester. Ingen automatisk fletting.
 3. **M3b:** sidene (liste, registrering, detalj med linjer, status og historikk) i det nye designsystemet.
 4. **M3c:** sammenligning av fakturaperiode og avlesningsperiode, og av kWh på faktura og målt kWh, side om side. Ufullstendig avstemming vises som ikke beregnet og regnes aldri som godkjent.
 
