@@ -68,15 +68,57 @@ public class DatabaseStartTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(OrdinaryDatabase));
     }
 
-    /// <summary>The program was killed, so SQLite may have to finish or undo its last write. A read-only connection cannot do that.</summary>
+    /// <summary>
+    /// The program was killed, so SQLite may have to finish or undo its last write. A read-only connection cannot do that.
+    /// Windows frees the files of a killed process a little later than it reports the process as ended, and SQLite's recovery
+    /// needs the -wal and -shm files for itself. The read therefore starts only when the files can be opened exclusively.
+    /// </summary>
     private static async Task<string?> ReadKilledDatabaseAsync(string path, string sql)
     {
-        await using var connection = new SqliteConnection($"Data Source={path};Mode=ReadWrite;Pooling=False");
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = sql;
+        await WaitUntilTheFilesAreFreeAsync(path);
 
-        return (await command.ExecuteScalarAsync())?.ToString();
+        try
+        {
+            await using var connection = new SqliteConnection($"Data Source={path};Mode=ReadWrite;Pooling=False");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+
+            return (await command.ExecuteScalarAsync())?.ToString();
+        }
+        catch (SqliteException exception)
+        {
+            var files = string.Join(", ", Directory.GetFiles(Path.GetDirectoryName(path)!).Select(file => $"{Path.GetFileName(file)} ({new FileInfo(file).Length} bytes)"));
+            throw new InvalidOperationException(
+                $"SQLite could not read the killed database: error {exception.SqliteErrorCode}, extended error {exception.SqliteExtendedErrorCode}. Files: {files}.",
+                exception);
+        }
+    }
+
+    private static async Task WaitUntilTheFilesAreFreeAsync(string path)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        foreach (var file in new[] { path, path + "-wal", path + "-shm" })
+        {
+            while (File.Exists(file) && !CanBeOpenedExclusively(file))
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+        }
+    }
+
+    private static bool CanBeOpenedExclusively(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 
     private static async Task WriteV1DatabaseAsync(string path)

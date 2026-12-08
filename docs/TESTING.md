@@ -79,6 +79,7 @@ Den første nye migreringen i versjon 2 (`AddMeterReadingHistory`, M2a) kontroll
 - Symbolske lenker, `subst` og nettverksstasjoner har ingen automatisk test (symbolske lenker krever utviklermodus eller administrator). `subst` er prøvd for hånd 3. desember 2026.
 - `scripts/Test-PreviewInstallerGuard.ps1` kontrollerer at en testversjon ikke installeres over versjon 1 eller en ferdig versjon.
 - `Startup/InterruptedMigrationTests` venter til enkeltinstanslåsen er fri før programmet startes på nytt etter at det er drept. Rett etter avslutningen kan neste start ellers få «SameieHub kjører allerede».
+- `Startup/DatabaseStartTests` leser databasen til et drept program først når `-wal`- og `-shm`-filene kan åpnes eksklusivt, fordi Windows frigjør dem litt etter at prosessen er meldt avsluttet. Feiler lesingen likevel, viser meldingen SQLites utvidede feilkode og filene i mappen.
 - Oppstartstestene sletter de midlertidige mappene sine med `TestLinks.DeleteFolder`. Den fjerner junctions som lenker og prøver på nytt i omtrent fem sekunder når en fil er kortvarig i bruk; en vedvarende lås gir fortsatt feil. `Startup/TestLinksTests` kontrollerer dette.
 
 ## Avbrutt migrering
@@ -105,6 +106,10 @@ Testen som holder programmet fast midt i migreringen, må ta skrivelåsen i det 
 | `Domain/ReadingRoundTests` | rundereglene med fakes: tom, delvis og fullført runde, 0 mot manglende, 2/5/8 undermålere, målerbytte, tilstandsoverganger, foreldet nummer, dobbeltregistrering, avbrutt runde, tilknytning og avbrudd av avlesninger som fantes fra før (M2d) |
 | `Infrastructure/ReadingRoundPersistenceTests` | migreringen `AddReadingRounds`, runder i SQLite, samtidige faner, korreksjon og sletting etter fullføring, tilknytning og avbrudd (også gjentatt og samtidig), foreldet fullføring, databasens egne sperrer (M2d) |
 | `Web/ReadingRoundPagesTests` | listen og rundesiden (M2d) |
+| `Domain/PowerInvoiceTests` | strømfakturaer med fakes (M3a): de to fiktive eksemplene, faktura uten linjer, kreditnota og negative beløp, korreksjon, duplikat og lovlige unntak, utkast uten periode, statusoverganger, historikk, utdatert skjermbilde, avvik mellom linjer og totaler, mva som aldri beregnes, desimalpresisjon, og at kWh aldri summeres |
+| `Infrastructure/PowerInvoicePersistenceTests` | fakturaer i SQLite (M3a): eksemplene etter omstart, eksakte beløp, linjer erstattet med gammel verdi i revisjonen, databasens egne sperrer, samtidige registreringer og endringer, og at målere, avlesninger og runder aldri endres |
+| `Infrastructure/PowerInvoiceConcurrencyTests` | en annen endring startes mellom lesing og lagring: den må vente, avvises etter det som faktisk ble lagret, og overskriver verken data eller historikk (M3a) |
+| `Infrastructure/PowerInvoicesUpgradeTests` | migreringen `AddPowerInvoices` mot en database med eksisterende data: hver rad i hver tabell uendret, bare tre nye tomme tabeller (M3a) |
 | `Web/FacilitySetupPageTests` | siden Anlegg og avstemmingsvisningen, merking av ikke kontrollert antall, 0 kWh mot manglende, 2/5/8 undermålere (M2c) |
 
 ## GitHub Actions

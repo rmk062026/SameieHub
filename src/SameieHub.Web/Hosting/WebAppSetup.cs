@@ -24,6 +24,7 @@ internal static class WebAppSetup
         builder.Services.AddScoped<ChargingService>();
         builder.Services.AddScoped<MeterRegisterService>();
         builder.Services.AddScoped<ReadingRoundService>();
+        builder.Services.AddScoped<PowerInvoiceService>();
         builder.Services.AddSingleton(TimeProvider.System);
 
         // Registered in every start so the pages can ask it, but only the Windows mode lets it stop the program.
