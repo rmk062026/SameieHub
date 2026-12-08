@@ -450,6 +450,25 @@ public class PowerInvoiceTests
     }
 
     [Fact]
+    public async Task ACheck_LeavesNoRevisionOfItsOwn_ButItsTimeAndNameSurviveTheNextChange()
+    {
+        var invoice = await RegisterAsync(GridInvoice() with { Lines = [.. GridInvoice().Lines.Take(3)], DiscrepancyNote = "Forbruksavgiften er ikke spesifisert" });
+        var registeredRevision = invoice.Revision;
+        await _invoices.MarkCheckedAsync(invoice.Id, registeredRevision, "Fiktiv Kontrollør");
+        var checkedReview = await ReviewAsync(invoice);
+        Assert.Empty(checkedReview.Revisions);
+        Assert.Equal(registeredRevision + 1, checkedReview.Invoice.Revision);
+
+        var checkedRevision = checkedReview.Invoice.Revision;
+        await _invoices.CorrectAsync(invoice.Id, checkedRevision, GridInvoice() with { Notes = "Endret" }, "Rettet etter kontroll");
+
+        var before = Assert.Single((await ReviewAsync(invoice)).Revisions).ReadSnapshot();
+        Assert.Equal((InvoiceStatus.Checked, "Fiktiv Kontrollør", "Forbruksavgiften er ikke spesifisert"), (before.Status, before.CheckedBy, before.DiscrepancyNote));
+        Assert.Equal(_clock.GetUtcNow().UtcDateTime, before.CheckedAt);
+        Assert.Equal(checkedRevision, before.Revision);
+    }
+
+    [Fact]
     public async Task AChange_NeedsAReason()
     {
         var invoice = await RegisterAsync(SupplyInvoice());
@@ -596,6 +615,32 @@ public class PowerInvoiceTests
         Assert.Empty((await ReviewAsync(rounded)).Discrepancies);
         var discrepancy = Assert.Single((await ReviewAsync(off)).Discrepancies);
         Assert.Equal((InvoiceDiscrepancyKind.VatRate, 60.00m, 100.00m), (discrepancy.Kind, discrepancy.Expected, discrepancy.Stated));
+    }
+
+    [Fact]
+    public async Task AVatAmountOneCentBeyondTheRounding_IsADiscrepancy_AndBlocksTheCheck()
+    {
+        var invoice = await RegisterAsync(TotalOnly() with { TotalExVat = 400.02m, VatRate = 25m, VatTotal = 100.02m, TotalInclVat = 500.04m });
+
+        var review = await ReviewAsync(invoice);
+
+        var discrepancy = Assert.Single(review.Discrepancies);
+        Assert.Equal((InvoiceDiscrepancyKind.VatRate, 100.01m, 100.02m), (discrepancy.Kind, discrepancy.Expected, discrepancy.Stated));
+        Assert.Equal([PowerInvoiceProblem.UnexplainedDiscrepancy], review.CheckBlockers);
+    }
+
+    [Fact]
+    public async Task ALineAmountOneCentOffQuantityTimesPrice_IsADiscrepancy_AndAHalfCentRoundedUpIsNot()
+    {
+        var rounded = new PowerInvoiceLineInput("Avrundet", 0.50m, InvoiceLineKind.Energy, InvoiceCostType.Variable, 1m, InvoiceLineUnit.Kwh, null, 0.495m);
+        var oneCentOff = rounded with { Amount = 0.49m };
+
+        var fine = await RegisterAsync(TotalOnly() with { DocumentReference = "TEST-A", Lines = [rounded], LineAmountBasis = LineAmountBasis.InclVat, TotalInclVat = 0.50m });
+        var off = await RegisterAsync(TotalOnly() with { DocumentReference = "TEST-B", Lines = [oneCentOff], LineAmountBasis = LineAmountBasis.InclVat, TotalInclVat = 0.49m });
+
+        Assert.Empty((await ReviewAsync(fine)).Discrepancies);
+        var discrepancy = Assert.Single((await ReviewAsync(off)).Discrepancies);
+        Assert.Equal((InvoiceDiscrepancyKind.LineQuantityTimesPrice, 0.50m, 0.49m, 1), (discrepancy.Kind, discrepancy.Expected, discrepancy.Stated, discrepancy.LineNumber));
     }
 
     [Fact]

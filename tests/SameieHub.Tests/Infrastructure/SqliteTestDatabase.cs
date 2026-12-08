@@ -50,6 +50,8 @@ public sealed class SqliteTestDatabase : IAsyncDisposable
 
     public PowerInvoiceService Invoices => _scope.ServiceProvider.GetRequiredService<PowerInvoiceService>();
 
+    public IPowerInvoiceRepository InvoiceRepository => _scope.ServiceProvider.GetRequiredService<IPowerInvoiceRepository>();
+
     public IReadingRoundRepository RoundRepository => _scope.ServiceProvider.GetRequiredService<IReadingRoundRepository>();
 
     public MeterRegisterService MeterRegister => _scope.ServiceProvider.GetRequiredService<MeterRegisterService>();
